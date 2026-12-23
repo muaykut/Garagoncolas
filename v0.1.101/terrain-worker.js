@@ -1,0 +1,8 @@
+import {terrain} from './world-geometry.js';
+import {meshArrays} from './mesh-arrays.js';
+self.onmessage=({data:{ix,iz,detail}})=>{
+ try{
+  let arrays=meshArrays(terrain(ix*480+20,iz*480+20,detail),true);
+  self.postMessage({ix,iz,detail,arrays},Object.values(arrays).map(a=>a.buffer));
+ }catch(error){self.postMessage({ix,iz,detail,error:String(error)})}
+};

@@ -1,0 +1,14 @@
+{
+  "name": "karadeniz-realm",
+  "version": "0.1.101",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "build": "node --check life-system.js && node --check life-config.js && node --check art-direction.js && node --check three-scene.js && node --check world-geometry.js && node --check terrain-worker.js && node --check mesh-arrays.js && node --check ui-interface.js && node --check app.js && node --check server.js",
+    "bake": "node scripts/bake-surfaces.mjs",
+    "test": "node test-life.mjs && node test-life-server.mjs && node test-integration.mjs"
+  },
+  "dependencies": {
+    "three": "^0.188.0"
+  }
+}

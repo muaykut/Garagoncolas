@@ -1,0 +1,2 @@
+# samininyeri
+bizim oyunumzu

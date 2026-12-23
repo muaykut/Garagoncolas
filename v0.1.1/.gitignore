@@ -1,0 +1,12 @@
+node_modules/
+world.json
+world.json.*
+*.log
+.env
+.env.*
+previews/
+integration-preview.png
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

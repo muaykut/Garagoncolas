@@ -1,0 +1,4 @@
+* text=auto
+*.cmd text eol=crlf
+*.bin binary
+*.glb binary

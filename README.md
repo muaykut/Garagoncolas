@@ -2,6 +2,9 @@
 bizim oyunumzu
 kardeşim yeni güncelleme yaparsanız versiyon ekleyip atın üstüne yüklemeyin
 
+KANKA BİR ANDA ÇOK ÖZELLİK EKLEMEYİN KARIŞIYO AQ 
+ÖNCE HARİTA VE OYNANIŞ EKLENTİSİ YAPIN SONRA LİFESKİL EKLERİZ 
+
 ## Güncel sürüm
 
 [v0.1.102 oyun dosyaları ve başlatma talimatları](v0.1.102/README.md)

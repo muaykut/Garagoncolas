@@ -5,11 +5,21 @@ olur
 
 ## Güncel sürüm
 
-[v0.1.101 oyun dosyaları ve başlatma talimatları](v0.1.101/README.md)
+[v0.1.102 oyun dosyaları ve başlatma talimatları](v0.1.102/README.md)
 
 Yeni sürümleri ayrı klasörde yayımlayın. Her gönderimde yapılan değişiklikleri bu dosyadaki değişiklik günlüğünün en üstüne ekleyin.
 
 ## Değişiklik günlüğü
+
+### v0.1.02
+
+[Bu güncellemenin oyun dosyaları](v0.1.102/README.md)
+
+- Fındıklı meydanı ve vadi aynı oyun oturumunda birleşti. Karakter seçimi, sınıf ekipmanları, sahil devriyesi, kaynak toplama ve üretim aynı dünyada çalışıyor.
+- Esc → Ayarlar → Oynanış bölümüne Omuz kamerası ve İzometrik seçenekleri eklendi. V ile oyun sırasında geçiş yapılabiliyor. Tarayıcı son seçimi hatırlıyor.
+- Omuz kamerasında serbest nişan, blok, zıplama ve çömelme kullanılabiliyor. İzometrik modda sol tık yürütüyor veya hedef seçiyor, Boşluk saldırıyor. Otomatik hedef seçimi kapatılabiliyor.
+- Menzilli saldırılarda sunucu merminin izlediği yolu kontrol ediyor. Silahı çıkarınca karakterin görünümü ve saldırı değerleri güncelleniyor.
+- Yüzey dokuları oyun paketine alındı. Gereksiz hareket mesajları, kapalı panellerin güncellemeleri ve kamera dışındaki yaratıkların animasyon işlemleri azaltıldı.
 
 ### v0.1.101
 

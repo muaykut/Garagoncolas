@@ -6,6 +6,14 @@ ZIP dosyasını tamamen çıkarın. Node.js 22 veya daha yeni bir LTS sürümü 
 
 oyunu-ac.cmd veya start-game.cmd dosyasına çift tıklayın. İlk açılışta eksik paketler internet üzerinden otomatik kurulur. Tarayıcı açıldıktan sonra oyun boyunca komut penceresini açık tutun. Kapatmak için Ctrl+C kullanın.
 
+## Yerel ağda oyun
+
+Aynı Wi-Fi veya Ethernet ağında sadece ev sahibi `lan-ac.cmd` dosyasını çalıştırır. Ev sahibi otomatik açılan 127.0.0.1 sayfasını kullanır. Diğer oyuncular konsoldaki bağlantıyı #davet bölümüyle birlikte tarayıcıda açar. Kendi bilgisayarlarında sunucu başlatmazlar. İnternet üzerinden port yönlendirmesi gerekmez.
+
+Oyun açıksa LAN aynı dünyayı paylaşır. İki sürüm açıksa istediğiniz yerel oyun adresinin portunu seçin. Örneğin `.\lan-ac.cmd --world=43227` komutuyla açık olan 43227 dünyasını paylaşabilirsiniz. Bu durumda iki pencereyi de açık tutun. Kayıtlar seçilen dünyada kalır. Farklı ağ kartları varsa `--ip=192.168.1.10` gibi kendi yerel adresinizi belirtin.
+
+Yalnızca güvendiğiniz yerel ağlarda kullanın. Misafir Wi-Fi izolasyonu veya güvenlik duvarı bağlantıyı engelleyebilir. Her açılışta yeni bir davet üretilir.
+
 ## Hamachi ile birlikte oynama
 
 Herkes Hamachi'yi açıp aynı özel ağa katılsın. Sunucu sahibi açık oyunu Ctrl+C ile kapatıp `hamachi-ac.cmd` dosyasını çalıştırsın. Ev sahibi otomatik açılan yerel sayfadan oynar. Arkadaşlar konsoldaki bağlantının tamamını (#davet kısmı dahil) tarayıcıda açar. Onların oyun dosyalarını kurması gerekmez.

@@ -14,8 +14,9 @@ KANKA BİR ANDA ÇOK ÖZELLİK EKLEMEYİN KARIŞIYO AQ
 
 ### v0.1.103
 
-[Oyun dosyaları ve Hamachi ile bağlantı talimatları](v0.1.103/README.md)
+[Oyun dosyaları, LAN ve Hamachi bağlantı talimatları](v0.1.103/README.md)
 
+- Yerel ağ için `lan-ac.cmd` eklendi. Ev sahibi açık dünyayı seçerek LAN ve Hamachi oyuncularını aynı oturumda buluşturabilir.
 - Hamachi üzerinden davet bağlantısıyla aynı dünyaya katılma eklendi. Her oturum için yeni bağlantı üretiliyor. Normal başlatıcı yerel çalışmaya devam ediyor.
 - Karakter hareketleri, silah tutuşu ve saldırı animasyonları güncellendi. Animasyon hesaplarının bir bölümü ayrı bir iş parçacığına taşındı.
 - Envanter ve ekipman tek ekranda birleşti. Takılan eşya kendi yuvasında görünüyor. Çantadan eşya silinebiliyor. Ağırlık ve çanta sınırı kaldırıldı.

@@ -81,5 +81,5 @@ function onConnection(socket,guest=false){
 }
 io.on('connection',socket=>onConnection(socket));
 const {GUEST_HOST,GUEST_PORT,GUEST_INVITE}=process.env;
-if(GUEST_HOST)await serveGuests(root,GUEST_HOST,Number(GUEST_PORT),GUEST_INVITE,socket=>onConnection(socket,true));
+if(GUEST_HOST)await serveGuests(root,GUEST_HOST,Number(GUEST_PORT),GUEST_INVITE,socket=>onConnection(socket,true),process.env.GUEST_MODE);
 const port=Number(process.env.PORT||43228);http.listen(port,'127.0.0.1',()=>console.log(`Local game server http://127.0.0.1:${http.address().port}`));

@@ -1,4 +1,6 @@
-import {hamachiAddress} from '../server/hamachi.mjs';
+import {lanInterface,relayGuest} from '../server/lan.mjs';
+import {randomBytes} from 'node:crypto';
+import {hamachiAddress,serveGuests} from '../server/hamachi.mjs';
 import {io} from 'socket.io-client';
 import {spawn} from 'node:child_process';
 import {once} from 'node:events';
@@ -19,6 +21,7 @@ try{
  assert.equal(hamachiAddress({Hamachi:[{family:'IPv4',address:'25.1.2.3'}]}),'25.1.2.3');
  const proc=spawn(process.execPath,['server/server.mjs'],{cwd:tmp,env:{...process.env,PORT:'0',GUEST_HOST:'127.0.0.1',GUEST_PORT:'0',GUEST_INVITE:'test'},windowsHide:true});
  proc.stderr.pipe(process.stderr);
+ let bridge;
  const clients=[];
  function connect(url,invite){
   const socket=io(url,{auth:{invite},forceNew:true,reconnection:false});
@@ -44,9 +47,30 @@ try{
    const [snapshot]=await once(socket,'state_snapshot',{signal});
    assert.ok(snapshot.players.some(p=>p.name===name));
   }
+  const wifi={address:'192.168.8.10',cidr:'192.168.8.10/24'};
+  const lan=lanInterface(null,{Hamachi:[wifi],WiFi:[wifi]});
+  assert.ok(lan.subnet.check('192.168.8.56'));
+  assert.ok(!lan.subnet.check('192.168.9.56'));
+  assert.throws(()=>lanInterface(null,{Hamachi:[wifi]}));
+  assert.throws(()=>lanInterface(null,{WiFi:[wifi],Ethernet:[wifi]}));
+  const ip=process.argv.includes('--lan')?lanInterface().address:'127.0.0.1';
+  const invite=randomBytes(20).toString('hex');
+  bridge=await serveGuests(tmp,ip,0,invite,socket=>relayGuest(socket,local),ip==='127.0.0.1'?'':'lan');
+  const url='http://'+ip+':'+bridge.httpServer.address().port;
+  assert.equal(await (await fetch(url)).text(),'game');
+  const third=connect(url,invite);
+  const joined=await third.timeout(4000).emitWithAck('select_class',{characterId:'third',name:'Lan',classId:'occultist'});
+  assert.ok(!joined.error);
+  for(const client of [host,friend,third]){
+   let snapshot;
+   do{[snapshot]=await once(client,'state_snapshot',{signal})}while(snapshot.players.length<2);
+   assert.deepEqual([snapshot.me.name,...snapshot.players.map(p=>p.name)].sort(),['Friend','Host','Lan']);
+  }
+  console.log('OK LAN shared with host and Hamachi');
   console.log('OK Hamachi guest isolation, invite and shared world');
  }finally{
   for(const socket of clients)socket.disconnect();
+  if(bridge)await bridge.close();
   if(proc.exitCode===null){const closed=once(proc,'close');proc.kill();await closed}
  }
 }finally{

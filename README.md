@@ -1,5 +1,5 @@
 # samininyeri
-bizim oyunumzu
+bizim oyunumuz
 kardeşim yeni güncelleme yaparsanız versiyon ekleyip atın üstüne yüklemeyin
 
 KANKA BİR ANDA ÇOK ÖZELLİK EKLEMEYİN KARIŞIYO AQ 

@@ -2,15 +2,9 @@
 
 ## İlk çalıştırma
 
-Node.js 22 veya daha yeni bir sürüm ve npm kurulu olmalı. Depo kökünde PowerShell açın.
+ZIP dosyasını tamamen çıkarın. Node.js 22 veya daha yeni bir LTS sürümü ve npm kurulu olmalıdır. [Node.js indir](https://nodejs.org/en/download/)
 
-~~~powershell
-cd .\v0.1.102
-npm.cmd ci
-.\start-game.cmd
-~~~
-
-Sonraki açılışlarda start-game.cmd dosyasına çift tıklayın. Oyun [yerel tarayıcı adresinde](http://127.0.0.1:43227/) açılır. Sunucu 43228 numaralı bağlantı noktasını kullanır.
+oyunu-ac.cmd veya start-game.cmd dosyasına çift tıklayın. İlk açılışta eksik paketler internet üzerinden otomatik kurulur. Tarayıcı açıldıktan sonra oyun boyunca komut penceresini açık tutun. Kapatmak için Ctrl+C kullanın.
 
 ## Oynanış
 

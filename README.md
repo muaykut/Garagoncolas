@@ -11,7 +11,7 @@ Yeni sürümleri ayrı klasörde yayımlayın. Her gönderimde yapılan değişi
 
 ## Değişiklik günlüğü
 
-### v0.1.02
+### v0.1.102
 
 [Bu güncellemenin oyun dosyaları](v0.1.102/README.md)
 

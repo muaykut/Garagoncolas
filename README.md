@@ -1,13 +1,11 @@
 # samininyeri
 bizim oyunumzu
 kardeşim yeni güncelleme yaparsanız versiyon ekleyip atın üstüne yüklemeyin
-olur
 
 ## Güncel sürüm
 
 [v0.1.102 oyun dosyaları ve başlatma talimatları](v0.1.102/README.md)
 
-Yeni sürümleri ayrı klasörde yayımlayın. Her gönderimde yapılan değişiklikleri bu dosyadaki değişiklik günlüğünün en üstüne ekleyin.
 
 ## Değişiklik günlüğü
 

@@ -7,10 +7,21 @@ KANKA BİR ANDA ÇOK ÖZELLİK EKLEMEYİN KARIŞIYO AQ
 
 ## Güncel sürüm
 
-[v0.1.102 oyun dosyaları ve başlatma talimatları](v0.1.102/README.md)
+[v0.1.103 oyun dosyaları ve başlatma talimatları](v0.1.103/README.md)
 
 
 ## Değişiklik günlüğü
+
+### v0.1.103
+
+[Oyun dosyaları ve Hamachi ile bağlantı talimatları](v0.1.103/README.md)
+
+- Hamachi üzerinden davet bağlantısıyla aynı dünyaya katılma eklendi. Her oturum için yeni bağlantı üretiliyor. Normal başlatıcı yerel çalışmaya devam ediyor.
+- Karakter hareketleri, silah tutuşu ve saldırı animasyonları güncellendi. Animasyon hesaplarının bir bölümü ayrı bir iş parçacığına taşındı.
+- Envanter ve ekipman tek ekranda birleşti. Takılan eşya kendi yuvasında görünüyor. Çantadan eşya silinebiliyor. Ağırlık ve çanta sınırı kaldırıldı.
+- Gelişim ve yaşam becerileri aynı sayfada toplandı. Üretim ekranı ve ekipman arayüzü yenilendi. Merkez pazar kaldırıldı.
+- Harita sınırları düzenlendi, düşman sayısı azaltıldı ve şehir içinde toplanabilir kaynak oluşumu engellendi.
+- Kayıt, yeniden bağlanma, hareket ve çok oyunculu oturum kontrolleri için testler eklendi.
 
 ### v0.1.102
 

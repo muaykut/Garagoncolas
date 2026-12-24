@@ -1,0 +1,191 @@
+{
+  "nodes": [
+    {
+      "id": "ore-a",
+      "item": "iron_ore",
+      "x": 703,
+      "y": 488,
+      "respawnMs": 18000,
+      "amount": 3
+    },
+    {
+      "id": "wood-a",
+      "item": "green_wood",
+      "x": 755,
+      "y": 285,
+      "respawnMs": 14000,
+      "amount": 3
+    },
+    {
+      "id": "hemp-a",
+      "item": "hemp_fiber",
+      "x": 694,
+      "y": 615,
+      "respawnMs": 12000,
+      "amount": 3
+    },
+    {
+      "id": "herb-a",
+      "item": "herb",
+      "x": 601,
+      "y": 697,
+      "respawnMs": 13000,
+      "amount": 3
+    },
+    {
+      "id": "stone-a",
+      "item": "stone",
+      "x": 745,
+      "y": 572,
+      "respawnMs": 18000,
+      "amount": 3
+    },
+    {
+      "id": "flint-a",
+      "item": "flint",
+      "x": 824,
+      "y": 369,
+      "respawnMs": 15000,
+      "amount": 3
+    },
+    {
+      "id": "silver-a",
+      "item": "silver_ore",
+      "x": 768,
+      "y": 527,
+      "respawnMs": 35000,
+      "amount": 3
+    },
+    {
+      "id": "wood-b",
+      "item": "green_wood",
+      "x": 780,
+      "y": 440,
+      "respawnMs": 14000,
+      "amount": 3
+    },
+    {
+      "id": "ore-b",
+      "item": "iron_ore",
+      "x": 810,
+      "y": 565,
+      "respawnMs": 18000,
+      "amount": 3
+    },
+    {
+      "id": "fish-a",
+      "item": "fish",
+      "x": 665,
+      "y": 82,
+      "respawnMs": 20000,
+      "amount": 3
+    },
+    {
+      "id": "gem-a",
+      "item": "raw_gem",
+      "x": 890,
+      "y": 490,
+      "respawnMs": 40000,
+      "amount": 3
+    },
+    {
+      "id": "herb-b",
+      "item": "herb",
+      "x": 720,
+      "y": 410,
+      "respawnMs": 12000,
+      "amount": 3
+    }
+  ],
+  "npcs": [
+    {
+      "id": "smith",
+      "name": "Demirci Hasan",
+      "color": "#664a3a",
+      "x": 460,
+      "y": 310
+    },
+    {
+      "id": "quest",
+      "name": "Kâhya İlyas",
+      "color": "#426653",
+      "x": 335,
+      "y": 337
+    },
+    {
+      "id": "inn",
+      "name": "Han İşletmecisi",
+      "color": "#a47742",
+      "x": 258,
+      "y": 395
+    }
+  ],
+  "obstacles": [
+    [
+      240,
+      260,
+      70,
+      59
+    ],
+    [
+      200,
+      440,
+      42,
+      40
+    ],
+    [
+      300,
+      540,
+      40,
+      38
+    ],
+    [
+      460,
+      520,
+      37,
+      36
+    ],
+    [
+      520,
+      280,
+      42,
+      40
+    ],
+    [
+      360,
+      160,
+      38,
+      36
+    ],
+    [
+      390,
+      308,
+      34,
+      15
+    ],
+    [
+      440,
+      420,
+      7,
+      7
+    ],
+    [
+      300,
+      320,
+      7,
+      7
+    ],
+    [
+      420,
+      300,
+      7,
+      7
+    ],
+    [
+      280,
+      440,
+      7,
+      7
+    ]
+  ]
+}

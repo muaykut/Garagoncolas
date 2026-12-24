@@ -7,10 +7,20 @@ KANKA BİR ANDA ÇOK ÖZELLİK EKLEMEYİN KARIŞIYO AQ
 
 ## Güncel sürüm
 
-[v0.1.103 oyun dosyaları ve başlatma talimatları](v0.1.103/README.md)
+[v0.1.104 oyun dosyaları ve başlatma talimatları](v0.1.104/README.md)
 
 
 ## Değişiklik günlüğü
+
+### v0.1.104
+
+[Oyun dosyaları ve başlatma talimatları](v0.1.104/README.md)
+
+- Avcı tek oynanabilir sınıf oldu. Yay atışları, okçu duruşu, sağ tık ve R ile bıçak saldırıları, E ile yönlü atılma ve yetenek süreleri güncellendi.
+- İzometrik kamerada otomatik hedefleme eklendi. Omuz kamerasında oklar nişangâhı izliyor. Kafa isabetleri 2 kat, kalp isabetleri 1,5 kat hasar veriyor.
+- Görevler kaldırıldı. Demirci Hasan’ın modeli yenilendi ve köy kapısına Kapı Ağası Enes eklendi.
+- Kuzu avı ve kasaplığın yanında odunculuk eklendi. Haritada turkuaz üçgenlerle işaretlenen 25 huş ağacı kesilebiliyor.
+- Erzakçı Selim malzeme satın alıyor ve aletleri onarıyor. Kızarmış Pirzola 10 dakika boyunca %15 ek hasar sağlıyor.
 
 ### v0.1.103
 

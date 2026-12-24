@@ -1,0 +1,29 @@
+{
+  "ranger": {
+    "id": "ranger",
+    "name": "Avcı",
+    "weapon": "Yay",
+    "skills": [
+      "Güçlü Atış",
+      "Çevik Atılma",
+      "Keskin Darbe"
+    ],
+    "role": "Menzilli Hasar",
+    "trades": "Toplama · Kasaplık",
+    "primaryAttribute": "dexterity",
+    "baseAttack": 16,
+    "baseArmor": 2,
+    "baseHp": 100,
+    "startingLoadout": {
+      "weapon": "ranger_bow",
+      "offhand": "ranger_dagger"
+    },
+    "skillMultipliers": {
+      "q": 1.8,
+      "r": 2.1
+    },
+    "skillActions": {
+      "e": "dash"
+    }
+  }
+}

@@ -9,7 +9,7 @@ ALLAH AŞKINA DOSYA ATMAYIN RELEASE OLARAK YÜKLEYİN
 
 ## Güncel sürüm
 
-[v0.1.104 oyun dosyaları ve başlatma talimatları](v0.1.104/README.md)
+[v0.1.105 oyun dosyaları ve başlatma talimatları](v0.1.105/README.md)
 
 ## Yeni release nasıl yayımlanır?
 
@@ -27,7 +27,7 @@ Yeni oyun dosyalarını [GitHub Releases](https://github.com/muaykut/samininyeri
 
 ### v0.1.104
 
-[Oyun dosyaları ve başlatma talimatları](v0.1.104/README.md)
+[Oyun dosyaları ve başlatma talimatları](https://github.com/muaykut/Garagoncolas/releases/tag/v0.1.104)
 
 - Avcı tek oynanabilir sınıf oldu. Yay atışları, okçu duruşu, sağ tık ve R ile bıçak saldırıları, E ile yönlü atılma ve yetenek süreleri güncellendi.
 - İzometrik kamerada otomatik hedefleme eklendi. Omuz kamerasında oklar nişangâhı izliyor. Kafa isabetleri 2 kat, kalp isabetleri 1,5 kat hasar veriyor.

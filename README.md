@@ -11,6 +11,17 @@ ALLAH AŞKINA DOSYA ATMAYIN RELEASE OLARAK YÜKLEYİN
 
 [v0.1.104 oyun dosyaları ve başlatma talimatları](v0.1.104/README.md)
 
+## Yeni release nasıl yayımlanır?
+
+Yeni oyun dosyalarını [GitHub Releases](https://github.com/muaykut/samininyeri/releases) üzerinden paylaşın. Aşağıdaki örnekte `v0.1.104` sürümünden `v0.1.105` sürümüne geçiyoruz. Her seferinde son kararlı sürümden daha büyük, kullanılmamış bir sürüm numarası seçin.
+
+1. **Sürümü hazırlayın.** Bilgisayarınızda güncel oyun klasörünün bir kopyasını oluşturun ve adını `v0.1.105` yapın. Değişikliklerinizi bu kopyaya uygulayın. Klasörün içinde `npm version 0.1.105 --no-git-tag-version` çalıştırın. Böylece `package.json` ve `package-lock.json` güncellenir. Oyunu açıp deneyin.
+2. **ZIP oluşturun.** Oyun klasörünü `samininyeri-v0.1.105.zip` olarak sıkıştırın. ZIP’i açtığınızda `v0.1.105/package.json` yolunu görmelisiniz. Tüm oyun dosyalarını ekleyin. `node_modules`, `.git`, `.github`, `.env`, `.env.*` ve yerel kayıt dosyalarını (`world.json` dahil) dışarıda bırakın.
+3. **[Yeni release sayfasını açın](https://github.com/muaykut/samininyeri/releases/new).** **Choose a tag** menüsüne `v0.1.105` yazıp yeni etiket oluşturun. **Target** olarak `main` seçin. Etiketin başında `v` bulunur, `package.json` içindeki sürüm ise `0.1.105` olmalıdır.
+4. **Yayımlayın.** Başlığa sürüm numarasını ve kısa bir özet yazın. Açıklamaya değişiklikleri ekleyin. Hazırladığınız tek ZIP’i dosya ekleme alanına sürükleyin. Yükleme bitince **Set as a pre-release** kutusunu boş bırakıp **Publish release** düğmesine basın.
+5. **[GitHub Actions sonucunu kontrol edin](https://github.com/muaykut/samininyeri/actions/workflows/release.yml).** Yeşil onaydan sonra `main` dalında yeni klasörü ve yukarıdaki güncel sürüm bağlantısını kontrol edin. Otomasyon eski sürüm klasörünü kaldırır. Önceki release’ler korunur.
+
+**Aktarım başarısız olursa** Actions sayfasında başarısız çalışmayı açıp `promote` adımındaki hatayı okuyun. ZIP’in klasör yapısını ve sürüm numarasını kontrol edin. Gerekirse release’i düzenleyip hatalı ZIP’i değiştirin. Kaydettikten sonra otomasyon başlamazsa Actions sayfasından **Run workflow** ile `main` dalında yeniden çalıştırın. Taslaklar ve ön sürümler aktarılmaz.
 
 ## Değişiklik günlüğü
 

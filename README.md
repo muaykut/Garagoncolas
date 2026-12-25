@@ -13,7 +13,7 @@ ALLAH AŞKINA DOSYA ATMAYIN RELEASE OLARAK YÜKLEYİN
 
 ## Güncel sürüm
 
-[v0.1.106 oyun dosyaları ve başlatma talimatları](v0.1.106/README.md)
+[v0.1.107 oyun dosyaları ve başlatma talimatları](v0.1.107/README.md)
 
 ## Yeni release nasıl yayımlanır?
 
@@ -28,6 +28,19 @@ Yeni oyun dosyalarını [GitHub Releases](https://github.com/muaykut/Garagoncola
 **Aktarım başarısız olursa** Actions sayfasında başarısız çalışmayı açıp `promote` adımındaki hatayı okuyun. ZIP’in klasör yapısını ve sürüm numarasını kontrol edin. Gerekirse release’i düzenleyip hatalı ZIP’i değiştirin. Kaydettikten sonra otomasyon başlamazsa Actions sayfasından **Run workflow** ile `main` dalında yeniden çalıştırın. Taslaklar ve ön sürümler aktarılmaz.
 
 ## Değişiklik günlüğü
+
+### v0.1.107
+
+[Garagoncolas v0.1.107](https://github.com/muaykut/Garagoncolas/releases/tag/v0.1.107)
+
+- Kapı Ağası Enes artık Warden modeliyle görünüyor. Modelin boyu ve tabanı eski karaktere göre ayarlanıyor. Model yüklenemezse eski görünüm korunuyor.
+- Oyun penceresini farklı piksel yoğunluğuna sahip bir ekrana taşıdığınızda görüntü çözünürlüğü pencere boyutu değişmese bile güncelleniyor. Piksel oranı en fazla 2 oluyor. Tarayıcı bu değeri bildirmezse oyun 1 kullanıyor.
+
+### v0.1.106
+
+[Garagoncolas v0.1.106](https://github.com/muaykut/Garagoncolas/releases/tag/v0.1.106)
+
+- Yerel oyuncunun Warden modeli için gölge, doku renk uzayı ve anizotropi ayarlarını yöneten ortak GLB yükleyicisi eklendi.
 
 ### v0.1.105
 

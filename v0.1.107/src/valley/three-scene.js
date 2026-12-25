@@ -44,8 +44,8 @@ export class RealmScene{
   try{this.renderer=new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance'});}
   catch(e){console.warn('3D görüntü açılamadı',e);return}
   this.gl=this.renderer.getContext();
-  this.quality=1;this.resolution=Math.min(window.devicePixelRatio,2);
-  this.renderer.setPixelRatio(this.resolution);
+  this.quality=1;
+  this.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
   this.renderer.outputColorSpace=THREE.SRGBColorSpace;
   this.renderer.toneMapping=THREE.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.06;
   this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=THREE.PCFShadowMap;
@@ -76,6 +76,27 @@ export class RealmScene{
   }catch{this.terrainWorker=null}
   this.updateTerrain(0,0);
   this.loadModels();
+  this.loadGuard();
+ }
+ async loadGuard(){
+  try{
+   const model=await loadAsset('/assets/models/warden.glb',this.renderer);
+   if(this.disposed){disposeTree(model);return}
+   const root=this.actors.guard;
+   const target=new THREE.Box3().setFromObject(root);
+   const bounds=new THREE.Box3().setFromObject(model,true);
+   const height=bounds.max.y-bounds.min.y;
+   if(!Number.isFinite(height)||height<=0){disposeTree(model);return}
+   const scale=(target.max.y-target.min.y)/height;
+   // Kapı nöbetçisinin konumunu, yönünü ve mesafe kontrolünü koru.
+   root.userData.release();
+   root.clear();
+   root.scale.setScalar(scale);
+   model.position.y-=bounds.min.y;
+   root.add(model);
+   root.userData.release=()=>disposeTree(model);
+   this.shadowDirty=true;
+  }catch(error){console.warn('Nöbetçi modeli yüklenemedi',error)}
  }
  updateTerrain(cx,cz){
   if(this.chunkCenter===cx+','+cz)return;
@@ -186,9 +207,10 @@ export class RealmScene{
  }
  resize(){
   let w=Math.max(1,this.canvas.clientWidth),h=Math.max(1,this.canvas.clientHeight);
-  if(this._w!==w||this._h!==h){
-   this._w=w;this._h=h;
-   this.resolution=Math.min(window.devicePixelRatio,2,Math.sqrt(2100000/(w*h)))*this.quality;
+  const dpr=Math.min(window.devicePixelRatio||1,2);
+  if(this._w!==w||this._h!==h||this._dpr!==dpr){
+   this._w=w;this._h=h;this._dpr=dpr;
+   this.resolution=Math.min(dpr,Math.sqrt(2100000/(w*h)))*this.quality;
    this.renderer.setDrawingBufferSize(w,h,this.resolution);
    this.view.aspect=w/h;this.view.updateProjectionMatrix();
    this.labels.width=this.canvas.width;this.labels.height=this.canvas.height;this.lastLabels=0;

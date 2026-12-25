@@ -1,4 +1,9 @@
-# Saim’in Yeri · v0.1.106
+# Garagoncolas · v0.1.107
+
+## Kapı Ağası Enes ve ekran çözünürlüğü
+
+- Kapı Ağası Enes artık Warden modeliyle görünüyor. Modelin boyu ve tabanı eski karaktere göre ayarlanıyor. Model yüklenemezse eski görünüm korunuyor.
+- Oyun penceresini farklı piksel yoğunluğuna sahip bir ekrana taşıdığınızda görüntü çözünürlüğü pencere boyutu değişmese bile güncelleniyor. Piksel oranı en fazla 2 oluyor. Tarayıcı bu değeri bildirmezse oyun 1 kullanıyor.
 
 ## Odunculuk, erzak ve izometrik nişan
 

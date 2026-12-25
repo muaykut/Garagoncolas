@@ -26,7 +26,7 @@ ALLAH AŞKINA DOSYA ATMAYIN RELEASE OLARAK YÜKLEYİN
 
 ### v0.1.103
 
-[Oyun dosyaları, LAN ve Hamachi bağlantı talimatları](v0.1.103/README.md)
+[Oyun dosyaları, LAN ve Hamachi bağlantı talimatları](https://github.com/muaykut/samininyeri/releases/tag/v0.1.103)
 
 - Yerel ağ için `lan-ac.cmd` eklendi. Ev sahibi açık dünyayı seçerek LAN ve Hamachi oyuncularını aynı oturumda buluşturabilir.
 - Hamachi üzerinden davet bağlantısıyla aynı dünyaya katılma eklendi. Her oturum için yeni bağlantı üretiliyor. Normal başlatıcı yerel çalışmaya devam ediyor.
@@ -38,7 +38,7 @@ ALLAH AŞKINA DOSYA ATMAYIN RELEASE OLARAK YÜKLEYİN
 
 ### v0.1.102
 
-[Bu güncellemenin oyun dosyaları](v0.1.102/README.md)
+[Bu güncellemenin oyun dosyaları](https://github.com/muaykut/samininyeri/releases/tag/v0.1.102)
 
 - Fındıklı meydanı ve vadi aynı oyun oturumunda birleşti. Karakter seçimi, sınıf ekipmanları, sahil devriyesi, kaynak toplama ve üretim aynı dünyada çalışıyor.
 - Esc → Ayarlar → Oynanış bölümüne Omuz kamerası ve İzometrik seçenekleri eklendi. V ile oyun sırasında geçiş yapılabiliyor. Tarayıcı son seçimi hatırlıyor.

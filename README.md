@@ -1,13 +1,15 @@
 # GARAGONCOLAS
 OYUNUN YENİ ADI
-bizim oyunumuz
+
+RELEASE ATARKEN SAİMİN YERİ YAZMAYIN.
+
 kardeşim yeni güncelleme yaparsanız versiyon ekleyip atın üstüne yüklemeyin
 
 KANKA BİR ANDA ÇOK ÖZELLİK EKLEMEYİN KARIŞIYO AQ 
 ÖNCE HARİTA VE OYNANIŞ EKLENTİSİ YAPIN SONRA LİFESKİL EKLERİZ 
 
 ALLAH AŞKINA DOSYA ATMAYIN RELEASE OLARAK YÜKLEYİN 
-KARDEŞİM ŞURAYI
+
 
 ## Güncel sürüm
 

@@ -5,6 +5,8 @@ kardeşim yeni güncelleme yaparsanız versiyon ekleyip atın üstüne yüklemey
 KANKA BİR ANDA ÇOK ÖZELLİK EKLEMEYİN KARIŞIYO AQ 
 ÖNCE HARİTA VE OYNANIŞ EKLENTİSİ YAPIN SONRA LİFESKİL EKLERİZ 
 
+ALLAH AŞKINA DOSYA ATMAYIN RELEASE OLARAK YÜKLEYİN 
+
 ## Güncel sürüm
 
 [v0.1.104 oyun dosyaları ve başlatma talimatları](v0.1.104/README.md)

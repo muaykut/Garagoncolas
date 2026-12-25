@@ -1,4 +1,4 @@
-# Saim’in Yeri · v0.1.105
+# Saim’in Yeri · v0.1.106
 
 ## Odunculuk, erzak ve izometrik nişan
 

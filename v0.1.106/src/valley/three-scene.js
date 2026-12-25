@@ -8,7 +8,7 @@ const labelNodes=[...map.npcs,guard];
 const preview={x:150,y:150};
 import {landscape,dress} from './art-direction.js';
 import * as THREE from 'three';
-import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {loadAsset} from './asset-loader.js';
 import {landHeight,pos,terrain,clamp,smoothstep} from './world-geometry.js';
 import {meshArrays} from '../realm/mesh-arrays.js';
 export {predictPosition} from './world-geometry.js';
@@ -140,18 +140,18 @@ export class RealmScene{
  async loadModels(){
   try{
    let r=await fetch('/assets/models/manifest.json');if(!r.ok)throw Error('Model listesi açılamadı');
-   let manifest=await r.json(),loader=new GLTFLoader();
+   let manifest=await r.json();
    await Promise.all(Object.entries(manifest).map(async([slot,entry])=>{
     try{
      let spec=typeof entry==='string'?{file:entry}:entry;
      let url=new URL(spec.file,location.origin+'/assets/models/');
      if(url.origin!==location.origin||!url.pathname.startsWith('/assets/models/'))throw Error('Model yolu geçersiz');
-     let gltf=await loader.loadAsync(url.href),obj=gltf.scene,bones=[];
+     let obj=await loadAsset(url.href,this.renderer),bones=[];
      if(this.disposed){disposeTree(obj);return}
      obj.traverse(o=>{
       if(o.isBone)bones.push(o);
       if(o.isMesh){
-       o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;
+       o.frustumCulled=false;
        // The separate staff is placed in the left hand.
        let n=o,staff=false;while(n&&n!==obj){if(n.name.startsWith('Staff'))staff=true;n=n.parent}
        if(spec.file==='warden.glb')dress(o,this.environment.atlas);

@@ -1,4 +1,10 @@
-# Garagoncolas · v0.1.107
+# Garagoncolas · v0.1.108
+
+## Başlatıcılar
+
+- Normal oyun için tek başlatıcı `oyunu-ac.cmd`. İlk kurulum ve oyun başlatma adımları bu dosyada birleştirildi.
+- `lan-ac.cmd` ve `hamachi-ac.cmd` aynı başlatıcıyı ilgili ağ moduyla çalıştırıyor.
+- `start-game.cmd`, eski yönlendirme sayfası ve kullanılmayan köylü listesi kaldırıldı.
 
 ## Kapı Ağası Enes ve ekran çözünürlüğü
 
@@ -22,7 +28,7 @@ Omuz kamerası yukarı bakarken zemine göre yaklaşır. Yay ve ok nişan yükse
 
 ZIP dosyasını tamamen çıkarın. Node.js 22 veya daha yeni bir LTS sürümü ve npm kurulu olmalıdır. [Node.js indir](https://nodejs.org/en/download/)
 
-oyunu-ac.cmd veya start-game.cmd dosyasına çift tıklayın. İlk açılışta eksik paketler internet üzerinden otomatik kurulur. Tarayıcı açıldıktan sonra oyun boyunca komut penceresini açık tutun. Kapatmak için Ctrl+C kullanın.
+`oyunu-ac.cmd` dosyasına çift tıklayın. İlk açılışta eksik paketler internet üzerinden otomatik kurulur. Tarayıcı açıldıktan sonra oyun boyunca komut penceresini açık tutun. Kapatmak için Ctrl+C kullanın.
 
 ## Yerel ağda oyun
 

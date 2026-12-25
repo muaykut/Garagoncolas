@@ -13,7 +13,7 @@ ALLAH AŞKINA DOSYA ATMAYIN RELEASE OLARAK YÜKLEYİN
 
 ## Güncel sürüm
 
-[v0.1.107 oyun dosyaları ve başlatma talimatları](v0.1.107/README.md)
+[v0.1.108 oyun dosyaları ve başlatma talimatları](v0.1.108/README.md)
 
 ## Yeni release nasıl yayımlanır?
 
@@ -28,6 +28,14 @@ Yeni oyun dosyalarını [GitHub Releases](https://github.com/muaykut/Garagoncola
 **Aktarım başarısız olursa** Actions sayfasında başarısız çalışmayı açıp `promote` adımındaki hatayı okuyun. ZIP’in klasör yapısını ve sürüm numarasını kontrol edin. Gerekirse release’i düzenleyip hatalı ZIP’i değiştirin. Kaydettikten sonra otomasyon başlamazsa Actions sayfasından **Run workflow** ile `main` dalında yeniden çalıştırın. Taslaklar ve ön sürümler aktarılmaz.
 
 ## Değişiklik günlüğü
+
+### v0.1.108
+
+[Garagoncolas v0.1.108](https://github.com/muaykut/Garagoncolas/releases/tag/v0.1.108)
+
+- Normal oyun için tek başlatıcı `oyunu-ac.cmd`. İlk kurulum ve oyun başlatma adımları bu dosyada birleştirildi.
+- `lan-ac.cmd` ve `hamachi-ac.cmd` aynı başlatıcıyı ilgili ağ moduyla çalıştırıyor.
+- `start-game.cmd`, eski yönlendirme sayfası ve kullanılmayan köylü listesi kaldırıldı.
 
 ### v0.1.107
 

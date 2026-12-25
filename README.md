@@ -13,7 +13,7 @@ ALLAH AŞKINA DOSYA ATMAYIN RELEASE OLARAK YÜKLEYİN
 
 ## Güncel sürüm
 
-[v0.1.105 oyun dosyaları ve başlatma talimatları](v0.1.105/README.md)
+[v0.1.106 oyun dosyaları ve başlatma talimatları](v0.1.106/README.md)
 
 ## Yeni release nasıl yayımlanır?
 

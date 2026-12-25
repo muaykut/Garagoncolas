@@ -13,7 +13,7 @@ ALLAH AŞKINA DOSYA ATMAYIN RELEASE OLARAK YÜKLEYİN
 
 ## Güncel sürüm
 
-[v0.1.108 oyun dosyaları ve başlatma talimatları](v0.1.108/README.md)
+[v0.1.109 oyun dosyaları ve başlatma talimatları](v0.1.109/README.md)
 
 ## Yeni release nasıl yayımlanır?
 
@@ -28,6 +28,14 @@ Yeni oyun dosyalarını [GitHub Releases](https://github.com/muaykut/Garagoncola
 **Aktarım başarısız olursa** Actions sayfasında başarısız çalışmayı açıp `promote` adımındaki hatayı okuyun. ZIP’in klasör yapısını ve sürüm numarasını kontrol edin. Gerekirse release’i düzenleyip hatalı ZIP’i değiştirin. Kaydettikten sonra otomasyon başlamazsa Actions sayfasından **Run workflow** ile `main` dalında yeniden çalıştırın. Taslaklar ve ön sürümler aktarılmaz.
 
 ## Değişiklik günlüğü
+
+### v0.1.109
+
+[Garagoncolas v0.1.109](https://github.com/muaykut/Garagoncolas/releases/tag/v0.1.109)
+
+- Fındıklı kıyısı için yeni bir karakter seçim ekranı hazırlandı. Pusula ve yetenek çubuğu yenilendi.
+- Vadiye sonbahar renkleri, meydana savrulan yapraklar ve kale kapısına flamalar eklendi.
+- Çevre ışığı, yumuşak gölgeler ve zemin dokularının filtreleme ayarları güncellendi.
 
 ### v0.1.108
 

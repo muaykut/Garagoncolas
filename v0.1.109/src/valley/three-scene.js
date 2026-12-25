@@ -8,6 +8,7 @@ const labelNodes=[...map.npcs,guard];
 const preview={x:150,y:150};
 import {landscape,dress} from './art-direction.js';
 import * as THREE from 'three';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {loadAsset} from './asset-loader.js';
 import {landHeight,pos,terrain,clamp,smoothstep} from './world-geometry.js';
 import {meshArrays} from '../realm/mesh-arrays.js';
@@ -17,6 +18,7 @@ function disposeTree(root){
  const resources=new Set();
  root.traverse(o=>{
   if(o.geometry)resources.add(o.geometry);
+  if(o.isInstancedMesh)resources.add(o);
   if(o.skeleton)resources.add(o.skeleton);
   if(o.material)for(const mat of Array.isArray(o.material)?o.material:[o.material]){
    resources.add(mat);
@@ -39,7 +41,7 @@ export class RealmScene{
   this.chunks=new Map();this.time=0;this.projected=new THREE.Vector3();this.screen=new Float32Array(2);
   this.stats={calls:0,geometries:0,textures:0,frameMs:0,cpuMs:0,delta:0};
   this.scene=new THREE.Scene();this.scene.background=new THREE.Color(0xa1b9c2);
-  this.scene.fog=new THREE.FogExp2(0xb9c6c2,.019);
+  this.scene.fog=new THREE.FogExp2(0x99b5b4,.016);
   this.view=new THREE.PerspectiveCamera(2*Math.atan(1/1.95)*180/Math.PI,1,.2,230);
   try{this.renderer=new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance'});}
   catch(e){console.warn('3D görüntü açılamadı',e);return}
@@ -47,19 +49,38 @@ export class RealmScene{
   this.quality=1;
   this.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
   this.renderer.outputColorSpace=THREE.SRGBColorSpace;
-  this.renderer.toneMapping=THREE.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.06;
-  this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=THREE.PCFShadowMap;
-  this.scene.add(new THREE.HemisphereLight(0xc7e1ff,0xc59876,1.24));
-  this.sun=new THREE.DirectionalLight(0xffdeb0,3.65);this.sun.castShadow=true;
-  this.sun.shadow.mapSize.set(1024,1024);this.sun.shadow.radius=1.75;
+  this.renderer.toneMapping=THREE.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.05;
+  const room=new RoomEnvironment();
+  const pmrem=new THREE.PMREMGenerator(this.renderer);
+  try{
+   this.environmentTarget=pmrem.fromScene(room,.04);
+   this.scene.environment=this.environmentTarget.texture;
+   this.scene.environmentIntensity=.25;
+  }finally{
+   room.dispose();
+   pmrem.dispose();
+  }
+  this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  this.scene.add(new THREE.HemisphereLight(0xadd4e5,0xa67858,.9));
+  this.sun=new THREE.DirectionalLight(0xffcd8d,4.2);this.sun.castShadow=true;
+  this.sun.shadow.mapSize.set(1024,1024);
   this.renderer.shadowMap.autoUpdate=false;this.renderer.shadowMap.needsUpdate=true;this.lastShadow=0;
-  Object.assign(this.sun.shadow.camera,{left:-23,right:23,top:23,bottom:-23,near:1,far:100});
-  this.sun.shadow.camera.updateProjectionMatrix();this.sun.shadow.bias=-.00085;this.sun.shadow.normalBias=0;
+  // Gölge alanı oyuncuyu izler. Meydanın yarıçapı 15,5 birimdir.
+  Object.assign(this.sun.shadow.camera,{left:-19,right:19,top:19,bottom:-19,near:5,far:78});
+  this.sun.shadow.camera.updateProjectionMatrix();this.sun.shadow.bias=-.00035;this.sun.shadow.normalBias=.018;
   this.scene.add(this.sun,this.sun.target);
   this.surface=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
   this.effects=new Effects(this.scene);
   this.actors=new Actors(this.scene,this.surface);this.actors.initNPCs(map);
   this.environment=landscape(this.scene);
+  this.environment.loaded.then(loaded=>{
+   if(!loaded||this.disposed)return;
+   // Atlas renk yerine ton, yüzey eğimi ve maske verileri taşıyor.
+   const atlas=this.environment.atlas.value;
+   atlas.colorSpace=THREE.NoColorSpace;
+   atlas.anisotropy=Math.max(1,Math.min(8,this.renderer.capabilities.getMaxAnisotropy()));
+   atlas.needsUpdate=true;
+  });
   this.labels=document.createElement('canvas');this.labels.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
   canvas.parentElement.append(this.labels);this.ctx=this.labels.getContext('2d');
   this.npcTags=[['traderTag',trader.x,trader.y],['keeperTag',325,430],['merchantTag',390,330]].map(([id,x,y])=>({el:document.getElementById(id),x,y}));
@@ -201,6 +222,8 @@ export class RealmScene{
   disposeTree(this.scene);
   this.environment.depth.dispose();this.environment.terrain.dispose();
   this.environment.loaded.then(()=>this.environment.atlas.value.dispose());
+  this.scene.environment=null;
+  this.environmentTarget.dispose();
   this.renderer.dispose();this.labels.remove();this.scene.clear();
   this.models.clear();this.chunks.clear();this.desiredChunks.clear();this.terrainQueue.length=0;
   if(window.saimPerf===this.stats)delete window.saimPerf;
@@ -277,7 +300,7 @@ export class RealmScene{
   this.camera=this.view;
   this.environment.update(this.view,now*.001);
   if(this.shadowDirty||now-this.lastShadow>(this.quality<.9?220:125)||!this.lastShadow){
-   this.sun.position.set(x-31,ground+27,z+17);this.sun.target.position.set(x,ground,z);
+   this.sun.position.set(x-31,ground+18,z+17);this.sun.target.position.set(x,ground,z);
    this.renderer.shadowMap.needsUpdate=true;this.lastShadow=now;this.shadowDirty=false;
   }
   this.frustum.setFromProjectionMatrix(this.clipMatrix.multiplyMatrices(this.view.projectionMatrix,this.view.matrixWorldInverse));

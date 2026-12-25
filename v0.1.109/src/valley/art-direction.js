@@ -2,6 +2,7 @@ import {atlasBytes} from '../atlas.js';
 import * as T from 'three';
 
 const declarations=`
+uniform float breeze;
 uniform highp sampler2DArray surfaces;
 varying vec3 vSite;
 varying vec3 vTile;
@@ -61,6 +62,9 @@ function sceneryShader(shader,atlas,time,depth){
    float rut=1.-.24*exp(-42.*pow(abs(bank-.69),2.));
    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.34,.248,.15)*tone*rut*(.7+.59*fleck),track);
   }
+  // Hareketli bulut gölgeleri arazi ve yapılarda aynı yönde ilerler.
+  float cloud=texture(surfaces,vec3(vSite.xz*.022+breeze*vec2(.003,.001),0.)).a;
+  diffuseColor.rgb*=mix(vec3(.56,.68,.76),vec3(1.12,1.04,.94),smoothstep(.31,.64,cloud));
   if(kind==4.)diffuseColor.rgb*=.55+.52*grain.a;
   if(kind==7.)totalEmissiveRadiance+=vec3(1.55,.61,.125)*tone;
  }
@@ -94,12 +98,12 @@ function skyline(scene,atlas){
   fragmentShader:`varying vec3 ray;uniform highp sampler2DArray surfaces;
   void main(){
    vec3 d=normalize(ray);
-   float glow=max(dot(d,normalize(vec3(-.7,.68,.37))),0.);
-   vec3 sky=mix(vec3(.83,.77,.62),vec3(.135,.37,.595),smoothstep(-.1,.55,d.y));
+   float glow=max(dot(d,normalize(vec3(-.7,.41,.38))),0.);
+   vec3 sky=mix(vec3(1.,.74,.46),vec3(.046,.18,.22),smoothstep(-.1,.55,d.y));
    vec2 p=d.xz/max(.06,d.y+.12)*.16;
    float n=texture(surfaces,vec3(p,0.)).a*.8+texture(surfaces,vec3(2.3*p,0.)).a*.2;
-   sky=mix(sky,vec3(1.,.92,.79),smoothstep(.46,.68,n)*smoothstep(.0,.17,d.y)*.8);
-   sky+=vec3(1.,.72,.38)*(.6*pow(glow,12.)+2.*pow(glow,650.));
+   sky=mix(sky,vec3(.76,.72,.60),smoothstep(.38,.66,n)*smoothstep(.0,.17,d.y)*.8);
+   sky+=vec3(1.,.72,.38)*(.85*pow(glow,17.)+3.*pow(glow,480.)+5.*smoothstep(.99945,.99965,glow));
    gl_FragColor=vec4(sky,1.);
    #include <tonemapping_fragment>
    #include <colorspace_fragment>
@@ -130,6 +134,36 @@ function skyline(scene,atlas){
  scene.add(ridges);return {sky,ridges};
 }
 
+// Meydanda tek çizim çağrısıyla rüzgârda süzülen yapraklar.
+function autumnLeaves(group){
+ const shape=new T.Shape();
+ shape.moveTo(0,-.08);
+ shape.quadraticCurveTo(.079,.016,0,.08);
+ shape.quadraticCurveTo(-.079,.016,0,-.08);
+ const leaves=new T.InstancedMesh(new T.ShapeGeometry(shape,3),
+  new T.MeshLambertMaterial({side:T.DoubleSide}),150);
+ const leaf=new T.Object3D();
+ leaves.instanceMatrix.setUsage(T.DynamicDrawUsage);
+ leaves.frustumCulled=false;
+ group.add(leaves);
+ for(let i=0;i<leaves.count;i++){
+  leaves.setColorAt(i,new T.Color([0xcc6627,0xcca140,0x914121][i%3]));
+ }
+ return time=>{
+  if(!group.visible)return;
+  for(let i=0;i<leaves.count;i++){
+   const phase=time+i*2.399,fall=(time*(.42+.05*(i%7))+i*3.71)%10;
+   leaf.position.set(-12+11*Math.sin(i*47)+fall*.44+Math.cos(phase),10-fall,
+    12*Math.sin(i*17)+Math.sin(phase*.8));
+   leaf.rotation.set(phase*2,phase*.7,phase);
+   leaf.scale.setScalar(Math.min(1,fall,10-fall));
+   leaf.updateMatrix();
+   leaves.setMatrixAt(i,leaf.matrix);
+  }
+  leaves.instanceMatrix.needsUpdate=true;
+ };
+}
+
 function firelight(scene){
  let c=document.createElement('canvas');c.width=c.height=96;
  let brush=c.getContext('2d'),g=brush.createRadialGradient(48,48,0,48,48,48);
@@ -143,7 +177,7 @@ function firelight(scene){
   let halo=new T.Sprite(bloom);halo.position.set(x,2.18,z);halo.scale.setScalar(1.85);group.add(halo);
   let light=new T.Mesh(disk,pool);light.position.set(x,.061,z);light.rotation.x=-Math.PI/2;group.add(light);
  }
- scene.add(group);return {group,bloom};
+ scene.add(group);return {group,bloom,fall:autumnLeaves(group)};
 }
 
 export function landscape(scene){
@@ -171,7 +205,7 @@ export function landscape(scene){
    vec2 ripple=texture(surfaces,vec3(uv+time*.009,0.)).gb+texture(surfaces,vec3(uv.yx*.44-time*.014,0.)).gb-1.;
    vec3 n=normalize(vec3(ripple.x,1.,ripple.y));
    vec3 eye=normalize(cameraPosition-site);
-   float light=pow(max(0.,dot(reflect(-eye,n),normalize(vec3(-.78,.67,.43)))),95.);
+   float light=pow(max(0.,dot(reflect(-eye,n),normalize(vec3(-.7,.41,.38)))),95.);
    float horizon=pow(1.-max(dot(n,eye),0.),3.);
    vec3 sea=mix(vec3(.024,.115,.12),vec3(.19,.33,.35),horizon)+ripple.x*.32+vec3(1.,.78,.48)*light;
    gl_FragColor=vec4(mix(sea,vec3(.37,.43,.41),smoothstep(29.,85.,distance(cameraPosition,site))),1.);
@@ -183,6 +217,7 @@ export function landscape(scene){
  return {terrain,depth,loaded,atlas,update(camera,seconds){
   time.value=seconds;sky.position.copy(camera.position);ridges.position.set(camera.position.x,0,camera.position.z);
   lamps.group.visible=Math.hypot(camera.position.x+12,camera.position.z)<46;
+  lamps.fall(seconds);
   lamps.bloom.opacity=.69+.055*Math.sin(seconds*5.5)+.025*Math.sin(seconds*12);
  }};
 }

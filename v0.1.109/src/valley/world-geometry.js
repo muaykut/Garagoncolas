@@ -123,15 +123,15 @@ function meadow(m,x,y,z,size,r){
   r()<.5?'#88994b':'#677b36');
 }
 function woodland(m,x,z,s,conifer,detail,r){
- let height=(conifer?4.6:4)*s,lean=(r()-.5)*.4*s;
+ let height=(conifer?6.5:4.7)*s,lean=(r()-.5)*.4*s;
  surface(m,MAT.wood,()=>{
   m.limb([x,-.24,z],[x+lean,height*.68,z],.185*s,.079*s,'#624735',detail?7:4);
   m.limb([x+lean,height*.65,z],[x+lean,height*.95,z],.08*s,.015*s,'#564230',4);
  });
  if(conifer){
-  let levels=detail?7:4,branches=detail?5:4;
+  let levels=detail?9:5,branches=detail?5:4;
   for(let k=0;k<levels;k++){
-   let t=k/levels,y=height*(.21+.77*t),R=s*(1.55-1.22*t);
+   let t=k/levels,y=height*(.21+.77*t),R=s*(1.85-1.52*t);
    for(let j=0;j<branches;j++){
     let a=j*Math.PI*2/branches+k*2.2+r()*.32,d=R*(.87+r()*.23);
     let X=x+lean*(.3+t*.7),Y=y+s*(.47+r()*.23);
@@ -141,6 +141,9 @@ function woodland(m,x,z,s,conifer,detail,r){
   }
   for(let j=0;j<3;j++)spray(m,11,[x+lean,height*.76,z],[x+lean,height*1.09,z],.39*s,j*1.047,'#4d784c');
  }else{
+  const leaves=Math.sin(x*.72+z*.28)>.12
+   ? ['#70381e','#a75221','#cc8026','#e9b449']
+   : ['#263f30','#436040','#698044','#acaa53'];
   for(let j=0;j<(detail?10:6);j++){
    let a=j*2.399+r()*.45,t=j/(detail?10:6),d=(1.27-t)*s;
    let X=x+lean+Math.cos(a)*d,Z=z+Math.sin(a)*d,y=height*(.55+.44*t),R=(.83+r()*.42)*s;
@@ -149,7 +152,7 @@ function woodland(m,x,z,s,conifer,detail,r){
     let b=a+k*1.25,tilt=k===2?.94:.38;
     spray(m,10,[X-R*Math.sin(b)*tilt,y-R*(1-tilt*.64),Z+R*Math.cos(b)*tilt],
      [X+R*Math.sin(b)*tilt,y+R*(1-tilt*.64),Z-R*Math.cos(b)*tilt],R,b,
-     ['#35542d','#4f7239','#638341','#80964a'][Math.floor(t*4)]);
+     leaves[Math.floor(t*4)]);
    }
   }
  }
@@ -352,6 +355,17 @@ function castle(m,x,z){
     wall.quad([A[0],A[1],.48],[B[0],B[1],.48],[B[0],4.03,.48],[A[0],4.03,.48],stone);
     wall.quad([A[0],A[1],-.48],[B[0],B[1],-.48],[B[0],4.03,-.48],[A[0],4.03,-.48],stone);
    }
+   for(const side of [-1,1]){
+    standard(wall,side*3.5,3.99,.69,1.24);
+    surface(wall,MAT.wood,()=>wall.limb([side*2.12,3.9,0],[side*2.12,6,0],.095,.055,'#482e1c',6));
+   }
+   // Kapının üzerinde iki direk arasına gerilmiş flama dizisi.
+   const line=u=>[u,5.1+.16*u*u,.13];
+   for(let n=-4;n<=4;n++){
+    const a=line(n*.47-.23),b=line(n*.47+.23);
+    wall.limb(a,b,.022,.022,'#594024',4);
+    surface(wall,13,()=>wall.tri(a,b,[n*.47,a[1]-.64,.24],n%2?'#b37a36':'#193f44'));
+   }
    wall.box(0,4.02,0,4.3,.22,1.1,light);
   }else {
    panel(0,len);
@@ -394,7 +408,7 @@ function terrain(px,py,detail=true,models=null){
   coloredQuad(m,a.p,b.p,c.p,d.p,a.c,b.c,c.c,d.c);
  }
  let grass=random(882+cx*197+cz*431);
- for(let i=0;i<(detail?310:0);i++){
+ for(let i=0;i<(detail?460:0);i++){
   let x=x0+grass()*24,z=z0+grass()*24,h=landHeight(x,z);
   if(h<-.45||Math.hypot(x+12,z)<15||x>0&&Math.abs(z-trailZ(x))<1.6)continue;
   meadow(m,x,h,z,.2+grass()*.4,grass);

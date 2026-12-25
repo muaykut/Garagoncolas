@@ -1,0 +1,53 @@
+/* Fındıklı kıyısı */
+#overlay {
+ background:linear-gradient(90deg,#040908ed,rgba(4,10,10,.77) 24%,transparent 60%),
+  linear-gradient(0deg,#03070899,transparent 30%),url('/assets/findikli.webp') 65% center/cover;
+ padding:3vh 6vw;
+}
+#roster {
+ width:min(38vw,560px);padding:14px 4px;max-height:94vh;
+ background:none;border:0;box-shadow:none;color:#f6e7c7;text-shadow:0 2px 8px #000;
+}
+#roster small {display:flex;align-items:center;gap:15px;letter-spacing:.32em;font:12px Georgia;color:#edcc88;letter-spacing:.32em}
+#roster small::before {content:"";width:42px;height:1px;background:#e0bc72}
+#roster h1 {
+ font:normal clamp(30px,4.1vw,62px)/1.2 Georgia,serif;text-transform:uppercase;
+ letter-spacing:.027em;margin:14px 0 5vh;color:#faebcb;
+}
+#profiles,#newHero,#joinStatus {max-width:360px}
+#newHero {border-top:1px solid #cca26199;padding-top:22px}
+#roster input,#profiles button {
+ background:linear-gradient(100deg,#172122eb,#0c1414dc);
+ border:1px solid #ad926480;border-left:3px solid #c39655;
+ padding:14px;color:#fff4de;font-size:16px;
+}
+#roster input::placeholder {color:#cabfa9}
+#roster strong {display:block;margin-top:20px;font:21px Georgia;color:#f3d8a1}
+#specialty {color:#ccc6b8;line-height:1.6;margin:6px 0 22px}
+#newHero button {
+ background:linear-gradient(115deg,#ae7533,#ebc581 52%,#bb8744);
+ color:#201507;font:bold 14px Georgia;letter-spacing:.075em;
+ padding:16px 6px;border:1px solid #ffdfa2;box-shadow:inset 0 0 0 3px #42290f85;
+}
+#newHero button:hover,#profiles button:hover {filter:brightness(1.18)}
+.hud .glass,.hud .compass {
+ background:linear-gradient(105deg,#071318ec,#132222dc);
+ border-color:#c5a46b90;box-shadow:inset 0 1px #ffdd9640,0 4px 15px #0006;
+}
+.hud .compass {
+ background:linear-gradient(90deg,transparent,#0a1115ce 23% 77%,transparent);
+ border:0;border-bottom:1px solid #e1bd76;box-shadow:none;text-shadow:0 2px 4px #000;
+}
+.hud .character {border-left:3px solid #d3aa65;background:linear-gradient(90deg,#071013ed,#0e1b1c9c)}
+.hud .actionbar {background:none;box-shadow:none;border:0;gap:calc(7 * var(--u))}
+.hud .actionbar .ability {
+ background:linear-gradient(150deg,#303c35,#101717 70%);
+ border:1px solid #cbab72;box-shadow:inset 0 0 0 3px #080d10aa,0 3px 6px #0009;
+}
+.hud .actionbar .special {background:radial-gradient(ellipse at top,#296661,#0e2020 85%)}
+.hud .actionbar .ability:hover {border-color:#ffdd91;filter:brightness(1.3)}
+@media(max-width:850px){
+ #overlay {padding:4vw;background-position:73% center}
+ #roster {width:min(92vw,420px);padding:20px;background:#060e10bc}
+ #roster h1 {font-size:min(8vw,38px);margin-bottom:24px}
+}

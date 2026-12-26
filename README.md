@@ -29,6 +29,16 @@ Yeni oyun dosyalarını [GitHub Releases](https://github.com/muaykut/Garagoncola
 
 ## Değişiklik günlüğü
 
+### v0.1.113
+
+[Garagoncolas v0.1.113](https://github.com/muaykut/Garagoncolas/releases/tag/v0.1.113)
+
+- Ana karakter artık Wolfmark. Modelin özgün lacivert kıyafeti ve dokuları korundu.
+- WASD veya ok tuşlarıyla yürüyün. Koşmak için Shift’i basılı tutun. Kaçınma tuşu Ctrl oldu.
+- Bekleme, yürüme ve koşma animasyonları arasında 0,2 saniyelik geçişler eklendi. Adımlar hareket hızına, ayaklar zemine uyum sağlıyor.
+- Karakter hareket yönüne yumuşak biçimde dönüyor. Üçüncü şahıs kamera ve çarpışma sistemi korundu.
+- Kıyıya hareketli dalgalar ve köpük eklendi. Gölgeler, gökyüzü, yansımalar ve bitki örtüsü güncellendi.
+
 ### v0.1.112
 
 [Garagoncolas v0.1.112](https://github.com/muaykut/Garagoncolas/releases/tag/v0.1.112)

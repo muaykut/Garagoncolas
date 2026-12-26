@@ -1,3 +1,5 @@
+import {wolfMotion} from './wolf-motion.js';
+import {optics} from './optics.js';
 import {bounds,trader,trees} from './life-config.js';
 import {shoulder,sight} from './aiming.js';
 import {Actors} from './actors.js';
@@ -6,7 +8,7 @@ import map from '../../shared/settlement.json';
 import {guard} from './hasan.js';
 const labelNodes=[...map.npcs,guard];
 const preview={x:150,y:150};
-import {landscape,dress,actorSurface,quiver} from './art-direction.js';
+import {landscape,dress,actorSurface} from './art-direction.js';
 import * as THREE from 'three';
 import {loadAsset} from './asset-loader.js';
 import {landHeight,pos,terrain,clamp,smoothstep,woodlandAttempts} from './world-geometry.js';
@@ -45,17 +47,18 @@ export class RealmScene{
   try{this.renderer=new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance'});}
   catch(e){console.warn('3D görüntü açılamadı',e);return}
   this.gl=this.renderer.getContext();
+  this.optics=optics(this.renderer,this.view);
   this.quality=1;
   this.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
   this.renderer.outputColorSpace=THREE.SRGBColorSpace;
   this.renderer.toneMapping=THREE.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.05;
   this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-  this.scene.add(new THREE.HemisphereLight(0xafd9ff,0x664738,1.14));
+  this.scene.add(new THREE.HemisphereLight(0xc2dcff,0x795e50,1.46));
   this.sun=new THREE.DirectionalLight(0xffc078,4.65);this.sun.castShadow=true;
   const rim=new THREE.DirectionalLight(0x9bd9ff,1.08);
   rim.position.set(4,2,-7);
   this.scene.add(rim);
-  this.sun.shadow.mapSize.set(1536,1536);
+  this.sun.shadow.mapSize.set(2048,2048);
   this.renderer.shadowMap.autoUpdate=false;this.renderer.shadowMap.needsUpdate=true;this.lastShadow=0;
   // Gölge alanı oyuncuyu izler. Meydanın yarıçapı 15,5 birimdir.
   Object.assign(this.sun.shadow.camera,{left:-19,right:19,top:19,bottom:-19,near:5,far:78});
@@ -114,6 +117,7 @@ export class RealmScene{
    model.position.y-=bounds.min.y;
    model.traverse(o=>{if(o.isMesh)dress(o,this.environment.atlas)});
    root.add(model);
+   this.actors.guardBones=[];model.traverse(o=>{if(o.isBone)this.actors.guardBones.push(o)});
    root.userData.release=()=>disposeTree(model);
    this.shadowDirty=true;
   }catch(error){console.warn('Nöbetçi modeli yüklenemedi',error)}
@@ -256,9 +260,9 @@ export class RealmScene{
        if(staff){o.geometry=o.geometry.clone();o.geometry.translate(-.233,0,.012)}
       }
      });
-     if(slot==='hero:local')quiver(obj);
+     const locomotion=slot==='hero:local'?wolfMotion(obj,bones):null;
      obj.scale.setScalar(Number(spec.scale)||1);obj.rotation.y=Number(spec.rotation)||0;
-     this.scene.add(obj);obj.visible=false;this.models.set(slot,{obj,bones,offset:spec.offset||[0,0,0]});
+     this.scene.add(obj);obj.visible=false;this.models.set(slot,{obj,bones,locomotion,offset:spec.offset||[0,0,0]});
      if(this.snapshot)this.sync(this.snapshot,this.colors);
     }catch(e){console.warn('Model yüklenemedi',slot,e)}
    }));
@@ -276,12 +280,13 @@ export class RealmScene{
   if(this.disposed||!this.ready)return;
   this.disposed=true;this.ready=false;this.terrainWorker?.terminate();
   this.effects.dispose();this.actors.dispose();this.sun.shadow.dispose();
+  for(const model of this.models.values())model.locomotion?.dispose();
   disposeTree(this.scene);
   this.environment.depth.dispose();this.environment.terrain.dispose();
   this.environment.loaded.then(()=>this.environment.atlas.value.dispose());
   this.scene.environment=null;
   this.environmentTarget?.dispose();
-  this.renderer.dispose();this.labels.remove();this.scene.clear();
+  this.optics?.dispose();this.renderer.dispose();this.labels.remove();this.scene.clear();
   this.models.clear();this.chunks.clear();this.desiredChunks.clear();this.terrainQueue.length=0;
   if(window.saimPerf===this.stats)delete window.saimPerf;
  }
@@ -365,13 +370,14 @@ export class RealmScene{
    this.glareLevel=level;
    this.canvas.parentElement.style.setProperty('--glare',String(level/1000));
   }
-  if(this.shadowDirty||now-this.lastShadow>(this.quality<.9?220:125)||!this.lastShadow){
+  if(this.shadowDirty||now-this.lastShadow>(this.quality<.9?150:50)||!this.lastShadow){
    this.sun.position.set(x-31,ground+18,z-17);this.sun.target.position.set(x,ground,z);
    this.renderer.shadowMap.needsUpdate=true;this.lastShadow=now;this.shadowDirty=false;
   }
   this.frustum.setFromProjectionMatrix(this.clipMatrix.multiplyMatrices(this.view.projectionMatrix,this.view.matrixWorldInverse));
   this.actors.update(this,p,target,now,clock,alpha);
-  this.renderer.render(this.scene,this.view);
+  if(this.optics)this.optics.render(this.scene,this.quality);
+  else this.renderer.render(this.scene,this.view);
   if(this.hoverId!==target||!this.lastLabels||start-this.lastLabels>=32){
    this.lastLabels=start;this.hoverId=target;this.drawLabels(data,p);
   }

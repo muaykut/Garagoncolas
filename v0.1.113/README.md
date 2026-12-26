@@ -1,6 +1,16 @@
-# Garagoncolas · v0.1.112
+# Garagoncolas · v0.1.113
 
 ## Değişiklik günlüğü
+
+### v0.1.113
+
+- Ana karakter artık Wolfmark. Modelin özgün lacivert kıyafeti ve dokuları korundu.
+- WASD veya ok tuşlarıyla yürüyün. Koşmak için Shift’i basılı tutun. Kaçınma tuşu Ctrl oldu.
+- Bekleme, yürüme ve koşma animasyonları arasında 0,2 saniyelik geçişler eklendi. Adımlar hareket hızına, ayaklar zemine uyum sağlıyor.
+- Karakter hareket yönüne yumuşak biçimde dönüyor. Üçüncü şahıs kamera ve çarpışma sistemi korundu.
+- Kıyıya hareketli dalgalar ve köpük eklendi. Gölgeler, gökyüzü, yansımalar ve bitki örtüsü güncellendi.
+
+### v0.1.112
 
 - Kıyıya en fazla 2 metre uzaktan veya suyun içinden olta atılabiliyor. Şamandıra menzili 2,5–5,5 metre.
 - Balık 10–60 saniyede vuruyor. Çekiş göstergesi sağa ve sola gidip geliyor.
@@ -12,7 +22,7 @@
 
 Windows 10/11, Node.js 22 veya daha güncel bir LTS sürümü ve npm gerekir. İlk kurulum internet bağlantısı gerektirebilir.
 
-1. Oyunu kalıcı, yalnızca kendi hesabınızın yazabildiği bir klasöre çıkarın. Klasörde `otomatik-sunucu.cmd` yoksa [kurucuyu indirin](https://github.com/muaykut/Garagoncolas/releases/download/v0.1.112/otomatik-sunucu.cmd) ve `oyunu-ac.cmd` yanına koyun.
+1. Oyunu kalıcı, yalnızca kendi hesabınızın yazabildiği bir klasöre çıkarın. Klasörde `otomatik-sunucu.cmd` yoksa [kurucuyu indirin](https://github.com/muaykut/Garagoncolas/releases/download/v0.1.113/otomatik-sunucu.cmd) ve `oyunu-ac.cmd` yanına koyun.
 2. `otomatik-sunucu.cmd` dosyasına çift tıklayıp **1** seçin. Oyun sunucusu şimdi ve her Windows oturum açılışında arka planda başlar. Beklenmedik kapanmada yaklaşık 15 saniye içinde yeniden denenir.
 3. Tarayıcıda oynamak için `oyunu-ac.cmd` dosyasını çalıştırın. Açık oyun dünyası otomatik bulunur.
 4. Kaldırmak için aynı kurucuda **2** seçin. Açık oyun Windows oturumu kapanana kadar çalışabilir. Kayıtlar korunur. Klasörü taşımadan veya başka bir sürüme geçmeden önce kaldırın.
@@ -86,6 +96,7 @@ Esc → Ayarlar → Oynanış bölümünden kontrol biçimini seçin. V ile ayn�
 
 | Eylem | Omuz kamerası | İzometrik |
 | --- | --- | --- |
+| Koşma / Kaçınma | Shift / Ctrl | Shift / Ctrl |
 | Hareket | WASD veya ok tuşları | Sol tık, WASD veya ok tuşları |
 | Kamera | Sahneye tıklayıp fareyi hareket ettirin | Sağ tuşla sürükleyin |
 | Temel saldırı | Nişan alıp sol tıklayın | Sol tıkla hedef seçip Boşluk tuşuna basın |

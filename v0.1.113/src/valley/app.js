@@ -508,7 +508,7 @@ window.addEventListener('keydown',e=>{
  if(!$('panels').classList.contains('hidden'))return;
  let k=e.key.toLowerCase();if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();
  if(!e.repeat){
-  if(k==='shift'||k==='control')dodge();
+  if(k==='control')dodge();
   if(k==='g'&&data.me.life.nearTrader)return openService('supply');
   if(k==='g')return interact(socket,data.me,openPanel);
   if(k==='c'){crouch=!crouch;sendMovement()}
@@ -608,7 +608,7 @@ canvas.onclick=e=>{
  if(m){target=m.id;mouse={x,y};dest=null;sendMovement()}
  else{const point=scene.ground(x,y);if(point){dest=point;sendMovement()}}
 };
-const movementKeys=new Set(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright']);
+const movementKeys=new Set(['shift','w','a','s','d','arrowup','arrowdown','arrowleft','arrowright']);
 function sendMovement(){
  if(!data)return;
  let x=+(keys.has('d')||keys.has('arrowright'))-+(keys.has('a')||keys.has('arrowleft'));
@@ -620,8 +620,9 @@ function sendMovement(){
   else{x=dx/d;y=dy/d}
  }
  let mag=Math.hypot(x,y)||1;x/=mag;y/=mag;
- if(Math.abs(x-motion.x)>.01||Math.abs(y-motion.y)>.01)motion={x,y,since:performance.now()};
- if(shouldSend({x,y,crouch,block},performance.now()))action('input',{x,y,crouch,block,seq:++inputSequence});
+ const walk=!keys.has('shift');
+ if(Math.abs(x-motion.x)>.01||Math.abs(y-motion.y)>.01||walk!==motion.walk)motion={x,y,walk,since:performance.now()};
+ if(shouldSend({x,y,walk,crouch,block},performance.now()))action('input',{x,y,walk,crouch,block,seq:++inputSequence});
 }
 const movementTimer=setInterval(sendMovement,75);
 
@@ -642,6 +643,7 @@ function frame(t=0){
   const ms=lastDraw?elapsed:rafDelta,delta=Math.min(ms*.001,.05);
   interfaceUI?.compass(scene.yaw);
   const predicted=!data?null:data.me.effect?.kind==='dash'&&data.me.effect.until>Date.now()?data.me:predict(data.me,motion,snapshotAt,t,delta);
+  scene.sprinting=keys.has('shift');
   scene.render(data,target,delta,ms,predicted);
   fishingHUD(data?.me.life?.cast,(data?.serverNow||0)+performance.now()-snapshotAt,audio,toast,scene);
   lastDraw=t;

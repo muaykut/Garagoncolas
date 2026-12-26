@@ -182,7 +182,7 @@ function act(p,a){
   if(Number.isFinite(a.seq)&&a.seq<(p.inputSeq||0))return;
   if(Number.isFinite(a.seq))p.inputSeq=a.seq;
   p.crouch=a.crouch===true;p.block=a.block===true&&!!p.offhand;
-  p.input={x:Math.max(-1,Math.min(1,+a.x||0)),y:Math.max(-1,Math.min(1,+a.y||0))};p.last=now;if(p.input.x||p.input.y)life.cancel(p,now);return;
+  p.input={walk:a.walk===true,x:Math.max(-1,Math.min(1,+a.x||0)),y:Math.max(-1,Math.min(1,+a.y||0))};p.last=now;if(p.input.x||p.input.y)life.cancel(p,now);return;
  }
  if(a.type==='dodge'){
   const x=Math.max(-1,Math.min(1,+a.x||0)),y=Math.max(-1,Math.min(1,+a.y||0)),d=Math.hypot(x,y);
@@ -387,7 +387,7 @@ setInterval(()=>{
  if(!clients.size)return;const now=Date.now(), online=[...new Set(clients.values())];
  for(const p of online){
   const v=p.input&&now-p.last<1200?p.input:{x:0,y:0};const mag=Math.hypot(v.x,v.y)||1;
-  const speed=p.crouch?2:p.block?3:5;
+  const speed=p.crouch?2:p.block?3:v.walk?2:5;
   const leap=leaps.get(p);
   if(leap){
    const t=Math.min(1,(now-leap.start)/(leap.until-leap.start)),f=1-(1-t)**2;
@@ -464,7 +464,7 @@ return function join(socket,profile){
   for(const [key,n] of Object.entries(recipe.output))bag[key]=(bag[key]||0)+n;
   p.bag=bag;save();socket.emit('game:toast',recipe.label+' üretildi.');
  });
- socket.on('move',a=>dispatch({type:'input',x:a?.x,y:a?.y,seq:a?.seq,crouch:a?.crouch,block:a?.block}));
+ socket.on('move',a=>dispatch({type:'input',walk:a?.walk===true,x:a?.x,y:a?.y,seq:a?.seq,crouch:a?.crouch,block:a?.block}));
  socket.on('attack_enemy',a=>{
   const slot=a?.skillSlot;
   dispatch({type:slot==='basic'||slot==='knife'?'attack':'skill',slot:['r','e','knife'].includes(slot)?slot:'q',

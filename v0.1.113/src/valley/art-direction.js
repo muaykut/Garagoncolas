@@ -1,3 +1,4 @@
+import {daylight,ocean} from './coast-light.js';
 import {fishing as F} from '../../shared/fishing.js';
 import {atlasBytes} from '../atlas.js';
 import * as T from 'three';
@@ -37,7 +38,14 @@ function sceneryShader(shader,atlas,time,depth,anchor){
  #include <clipping_planes_fragment>
  float kind=floor(vTile.z+.5);
  bool cutout=kind>=10. && kind<=12.;
- vec4 grain=texture(surfaces,vTile);
+ vec3 sampleTile=vTile;
+ if(kind==12.){
+  float tip=vTile.y*vTile.y;
+  sampleTile.x+=tip*(.053*sin(vSite.x*7.+vSite.z*4.+breeze*2.)+.067*cos(vTile.x*15.));
+  sampleTile.y+=tip*(.12+.11*cos(vSite.z*9.+vSite.x*5.));
+ }
+ vec4 grain=texture(surfaces,sampleTile);
+ if(kind==12. && sampleTile.y>=.997)discard;
  if(cutout && grain.a < (kind==11.?.29:.42))discard;
  `);
  if(depth)return;
@@ -49,6 +57,11 @@ function sceneryShader(shader,atlas,time,depth,anchor){
    diffuseColor.rgb*=mix(.48,1.21,vTile.y)*mix(.42,1.34,grain.r);
    diffuseColor.rgb*=mix(vec3(.56,.81,.92),vec3(1.18,.96,.68),smoothstep(.22,.74,fleck));
    if(kind==11.)diffuseColor.rgb*=.8+.33*sin(vSite.y*5.+fleck*6.);
+   if(kind==12.){
+    float patchTone=texture(surfaces,vec3(vSite.xz*.41,0.)).a;
+    diffuseColor.rgb*=mix(vec3(.35,.53,.36),vec3(1.23,1.01,.71),smoothstep(.17,.82,patchTone));
+    diffuseColor.rgb*=.48+.67*smoothstep(.03,.63,vTile.y);
+   }
  }else{
    diffuseColor.rgb*=tone*(.49+.87*fleck);
   if(kind==2. || kind==8.){
@@ -111,11 +124,14 @@ function sceneryShader(shader,atlas,time,depth,anchor){
  vec3 U=cross(dp2,normal),V=cross(normal,dp1);
  vec3 t=U*du.x+V*dv.x,b=U*du.y+V*dv.y;
  vec2 slope=grain.gb*2.-1.;
+ vec4 micro=texture(surfaces,vec3(vTile.xy*4.27,9.));
+ slope+=(micro.gb-.5)*(kind==8.||kind==2.?.68:.32)*(1.-smoothstep(3.,13.,length(vViewPosition)));
  float scale=inversesqrt(max(1.e-14,max(dot(t,t),dot(b,b))));
  normal=normalize(normal+(slope.x*t+slope.y*b)*scale*1.19);
  if(cutout){
   normal=normalize(mat3(viewMatrix)*vec3(.13,1.,.14));
-  totalEmissiveRadiance+=diffuseColor.rgb*.22;
+  float backLight=pow(max(0.,dot(normalize(vSite-cameraPosition),normalize(vec3(-31.,18.,-17.)))),4.);
+  totalEmissiveRadiance+=diffuseColor.rgb*(.16+vec3(1.52,1.14,.42)*backLight)*(.6+.55*grain.r);
  }
  `).replace('#include <opaque_fragment>',`
  // Görüş ışını üzerindeki dört örnek, bulut aralıklarından düşen ışığı yakalar.
@@ -141,16 +157,9 @@ function skyline(scene,atlas,time){
   vertexShader:`varying vec3 ray;
   void main(){ray=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
   fragmentShader:`varying vec3 ray;uniform float time;uniform highp sampler2DArray surfaces;
+  ${daylight}
   void main(){
-   vec3 d=normalize(ray);
-   float glow=max(dot(d,normalize(vec3(-.7,.41,-.38))),0.);
-   vec3 sky=mix(vec3(.74,.65,.5),vec3(.018,.085,.162),smoothstep(-.1,.55,d.y));
-   vec2 p=d.xz/max(.06,d.y+.12)*.16+time*vec2(.0018,.0006);
-   float n=texture(surfaces,vec3(p,0.)).a*.8+texture(surfaces,vec3(2.3*p,0.)).a*.2;
-   sky=mix(sky,mix(vec3(.29,.4,.51),vec3(1.,.68,.36),glow*glow),smoothstep(.38,.66,n)*smoothstep(.0,.17,d.y)*.8);
-   sky+=vec3(1.,.72,.38)*(.85*pow(glow,17.)+3.*pow(glow,480.)+5.*smoothstep(.99945,.99965,glow));
-   sky=mix(vec3(.054,.063,.049),sky,smoothstep(-.15,.01,d.y));
-   gl_FragColor=vec4(sky,1.);
+   gl_FragColor=vec4(skyLight(normalize(ray)),1.);
    #include <tonemapping_fragment>
    #include <colorspace_fragment>
   }`
@@ -179,7 +188,7 @@ function skyline(scene,atlas,time){
   }
   let geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(v,3));
   geo.setAttribute('color',new T.Float32BufferAttribute(color,3));geo.setIndex(indices);
-  ridges.add(new T.Mesh(geo,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,fog:false,toneMapped:false})));
+  ridges.add(new T.Mesh(geo,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,fog:false})));
  }
  scene.add(ridges);return {sky,ridges};
 }
@@ -275,24 +284,7 @@ export function landscape(scene){
  terrain.onBeforeCompile=s=>sceneryShader(s,atlas,time,false,anchor);
  depth.onBeforeCompile=s=>sceneryShader(s,atlas,time,true,anchor);
  const {sky,ridges}=skyline(scene,atlas,time),lamps=firelight(scene),dust=motes(scene,time);
- let sea=new T.Mesh(new T.PlaneGeometry(650,650),new T.ShaderMaterial({
-  uniforms:{surfaces:atlas,time},vertexShader:`varying vec3 site;
-  void main(){site=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(site,1.);}`,
-  fragmentShader:`varying vec3 site;uniform highp sampler2DArray surfaces;uniform float time;
-  void main(){
-   vec2 uv=site.xz*vec2(.052,.18);
-   vec2 ripple=texture(surfaces,vec3(uv+time*.009,0.)).gb+texture(surfaces,vec3(uv.yx*.44-time*.014,0.)).gb-1.;
-   vec3 n=normalize(vec3(ripple.x,1.,ripple.y));
-   vec3 eye=normalize(cameraPosition-site);
-   float light=pow(max(0.,dot(reflect(-eye,n),normalize(vec3(-.7,.41,-.38)))),95.);
-   float horizon=pow(1.-max(dot(n,eye),0.),3.);
-   vec3 sea=mix(vec3(.007,.057,.077),vec3(.14,.31,.36),horizon)+ripple.x*.32+vec3(1.,.78,.48)*light;
-   gl_FragColor=vec4(mix(sea,vec3(.21,.35,.44),smoothstep(29.,85.,distance(cameraPosition,site))),1.);
-   #include <tonemapping_fragment>
-   #include <colorspace_fragment>
-  }`
- }));
- sea.rotation.x=-Math.PI/2;sea.position.set(90,F.seaLevel,30);sea.renderOrder=20;scene.add(sea);
+ scene.add(ocean(atlas,time,F.seaLevel));
  return {terrain,depth,loaded,atlas,reflections(renderer){
   // Göğü ve uzak sırtları bir kez yakala. Yakındaki oyuncuları yansımaya sabitleme.
   const backdrop=new T.Scene();
@@ -331,7 +323,7 @@ export function dress(mesh,atlas){
  mat.customProgramCacheKey=()=> 'warden-surface-'+layer+(cape?'-cape':'');
  mat.onBeforeCompile=s=>{
   if(cape)s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',
-   'outgoingLight=mix(diffuseColor.rgb*0.62,outgoingLight,0.38);\n#include <opaque_fragment>');
+   'outgoingLight=mix(diffuseColor.rgb*0.56,outgoingLight,0.81);\n#include <opaque_fragment>');
   s.uniforms.surfaces=atlas;
   s.vertexShader='varying vec3 garment;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n garment=position;');
   s.fragmentShader='varying vec3 garment;uniform highp sampler2DArray surfaces;\n'+s.fragmentShader.replace('#include <color_fragment>',`

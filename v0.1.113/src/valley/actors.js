@@ -21,6 +21,7 @@ function geometry(frame,next){
 }
 export class Actors{
  constructor(scene,surface){
+  this.arrows=[];
   this.scene=scene;this.surface=surface;
   this.flash=new T.MeshLambertMaterial({color:0xffb392,emissive:0xa63219});
   this.normal=new T.Vector3();this.tilt=new T.Quaternion();
@@ -133,7 +134,7 @@ export class Actors{
     q.knife=q.model.obj.getObjectByName('R_Hand')?.getObjectByName('grip');
     q.weapon=src.weapon;q.offhand=src.offhand;q.equipped=q.model;
    }
-  }else{
+  }else if(!local){
    const type=player?'hero':src.kind==='lamb'?'lamb':'mob';
    q.set=this.appearance(type,player?colors[src.cls]||'#e7b66e':'',local,player?1:src.level>5?6:1);
    if(type==='lamb')this.request(q.set[src.hp<=0?'Dead':src.state]||q.set.Idle);
@@ -147,6 +148,7 @@ export class Actors{
  smooth(q,x,y,alpha,clock){
   const dx=x-q.x,dy=y-q.y,e=q.src.effect;
   if(dx*dx+dy*dy>4225||e?.kind==='dodge'&&e.until>clock)alpha=1;
+  q.travel=Math.min(.32,Math.hypot(dx,dy)*alpha/20);
   q.x+=dx*alpha;q.y+=dy*alpha;
   q.walk=(dx*dx+dy*dy)*alpha*alpha>.0001;
   if(q.walk)q.angle=Math.atan2(dx,dy);
@@ -170,6 +172,7 @@ export class Actors{
   this.grove?.update(p.src||p,clock);
   this.ring.visible=false;
   if(this.guard)this.guard.visible=Math.hypot(p.x-guard.x,p.y-guard.y)<700;
+  if(this.guard?.visible&&this.guardBones)animateHero(this.guardBones,{guard:true},now);
   if(this.smith){
    const m=this.smith,dx=p.x/20-30-m.position.x,dz=p.y/20-18-m.position.z;
    m.visible=Math.hypot(dx,dz)<35;
@@ -224,6 +227,7 @@ export class Actors{
  player(q,view,now,clock){
   const s=q.src,e=s.effect,m=q.model;
   q.mesh.visible=false;
+  if(q.local&&!m)return;
   const shot=e?.projectile&&clock<e.release+285?e:null;
   let hit=e?.start&&!e.projectile&&e.kind===s.cls?(clock-e.start)/(e.until-e.start):0;
   if(!(hit>0&&hit<1))hit=0;
@@ -235,7 +239,7 @@ export class Actors{
   const evade=e?.kind==='dash'&&clock<e.until;
   const blade=s.cls==='ranger'&&e?.blade&&clock<e.until;
   if(hit)q.angle=Math.atan2(e.x-q.x,e.y-q.y);
-  if(q.local&&!view.tactical&&!work&&!hit)q.angle=(view.freeYaw??view.yaw)+Math.PI;
+  if(q.local&&!view.tactical&&blade)q.angle=(view.freeYaw??view.yaw)+Math.PI;
   if(shot)q.angle=Math.atan2(e.x-e.fromX,e.y-e.fromY);
   if(evade)q.angle=e.facing;
   if(cast)q.angle=Math.atan2(cast.x-q.x,cast.y-q.y);
@@ -249,18 +253,27 @@ export class Actors{
     if(q.knife)q.knife.visible=!!blade&&!work&&!cast;
    }
    pose.blade=!!blade;pose.heavy=blade&&e.skill;
-   pose.walk=q.walk&&!evade&&!hit&&!react&&!work;pose.phase=now*Math.PI/500;
+   pose.walk=q.walk&&!evade&&!hit&&!react&&!work;
+   const dt=clamp((now-(q.gaitAt??now-16))*.001,.001,.08);
+   q.gaitAt=now;
+   const speed=pose.walk?q.travel/dt:0;
+   q.gait=(q.gait||0)+(clamp(speed/1.7,0,1)-(q.gait||0))*(1-Math.exp(-dt*14));
+   q.phase=((q.phase||0)+(pose.walk?Math.min(13*dt,q.travel*3.55):0))%(2*Math.PI);
+   pose.phase=q.phase;pose.weight=q.gait*(1-4*jump*(1-jump));
    pose.attack=work||react?0:hit;pose.react=work?0:Math.sin(react*Math.PI);pose.work=!!work;pose.chopping=!!work?.chopping;
    pose.dodge=e?.kind==='dodge'&&e.until>clock?Math.sin(Math.PI*clamp((clock-e.start)/(e.until-e.start),0,1)):0;
    pose.crouch=s.crouch;pose.block=s.block;pose.cls=s.cls;pose.weapon=blade?null:s.weapon;pose.offhand=s.cls==='ranger'&&!blade?null:s.offhand;pose.jump=4*jump*(1-jump);
    if(evade)pose.jump=Math.sin(Math.PI*clamp((clock-e.start)/(e.until-e.start),0,1));
    m.obj.visible=true;
-   m.obj.position.set(q.a+m.offset[0],q.h+m.offset[1]-(work&&!work.chopping ? .23 : 0)+(pose.walk?Math.abs(Math.sin(pose.phase))*.035:0)
+   const floor=m.locomotion?terrainHeight(q.a,q.b):q.h;
+   m.obj.position.set(q.a+m.offset[0],floor+m.offset[1]-(work&&!work.chopping ? .23 : 0)
      +(evade?.14*pose.jump:3.8*jump*(1-jump))-(s.crouch?.32:0),q.b+m.offset[2]);
-   m.obj.rotation.set(s.crouch?.14:0,q.angle,0,'YXZ');
+   if(!m.locomotion)m.obj.rotation.set(s.crouch?.14:0,q.angle,0,'YXZ');
    pose.fishing=!!cast;
    pose.swing=cast?Math.max(0,1-(view.snapshot.serverNow+performance.now()-view.receivedAt-cast.castTime)/450):0;
-   animateHero(m.bones,pose,now);
+   pose.directed=!!(hit||shot||evade||cast||work||blade);
+   if(m.locomotion)m.locomotion.step(q,pose,dt,now,view.sprinting,(view.freeYaw??view.yaw)+Math.PI);
+   else animateHero(m.bones,pose,now);
    if(!work&&!cast&&!blade)drawPose(m,q.bow,shot,clock,pose);
   }else{
    this.show(q,work?'work':react?'react':hit?'hit':q.walk?'walk':'idle',

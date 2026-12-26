@@ -29,6 +29,16 @@ Yeni oyun dosyalarını [GitHub Releases](https://github.com/muaykut/Garagoncola
 
 ## Değişiklik günlüğü
 
+### v0.1.112
+
+[Garagoncolas v0.1.112](https://github.com/muaykut/Garagoncolas/releases/tag/v0.1.112)
+
+- Kıyıya en fazla 2 metre uzaktan veya suyun içinden olta atılabiliyor. Şamandıra menzili 2,5–5,5 metre.
+- Balık 10–60 saniyede vuruyor. Çekiş göstergesi sağa ve sola gidip geliyor.
+- Olta, L menüsündeki yaşam becerisi aletlerine taşındı. Eski çanta ve depo kayıtları girişte dönüştürülüyor. Erzakçı Selim oltayı onarabiliyor.
+- Okların hedefin içinden geçmesine yol açan isabet sorunları düzeltildi. Yayın yürüyüşteki açısı ve çekişte iki elin konumu güncellendi.
+- Pelerinin yürürken kararmasını azaltmak için kumaşın gölgelendirmesi düzenlendi.
+
 ### v0.1.111
 
 - [Windows otomatik sunucu kurucusu](https://github.com/muaykut/Garagoncolas/releases/download/v0.1.111/otomatik-sunucu.cmd) eklendi. [Kurulum ve kaldırma](https://github.com/muaykut/Garagoncolas/releases/tag/v0.1.111)

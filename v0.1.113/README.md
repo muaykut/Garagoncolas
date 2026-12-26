@@ -4,11 +4,31 @@
 
 ### v0.1.113
 
-- Ana karakter artık Wolfmark. Modelin özgün lacivert kıyafeti ve dokuları korundu.
-- WASD veya ok tuşlarıyla yürüyün. Koşmak için Shift’i basılı tutun. Kaçınma tuşu Ctrl oldu.
-- Bekleme, yürüme ve koşma animasyonları arasında 0,2 saniyelik geçişler eklendi. Adımlar hareket hızına, ayaklar zemine uyum sağlıyor.
-- Karakter hareket yönüne yumuşak biçimde dönüyor. Üçüncü şahıs kamera ve çarpışma sistemi korundu.
-- Kıyıya hareketli dalgalar ve köpük eklendi. Gölgeler, gökyüzü, yansımalar ve bitki örtüsü güncellendi.
+#### v0.1.112’den sonra neler değişti?
+
+##### Wolfmark ve hareket
+- Ana karakter Wolfmark ile değiştirildi. Model yaklaşık 1,85 oyun birimine ölçeklendi. Özgün kıyafeti, malzemeleri ve dokuları korundu. Renkli dokular sRGB olarak işleniyor.
+- WASD veya yön tuşlarıyla yürüyün. Koşmak için Shift’i basılı tutun. Kaçınma Ctrl’ye taşındı. Ekrandaki tuş ipuçları ve yardım metinleri güncellendi.
+- Yürüme hızı saniyede 2, koşma hızı 5 birim. İstemci ve sunucu aynı hızları kullanıyor. Çömelme ve savunma sırasında hız sınırları korunuyor.
+- Bekleme, yürüme ve koşma arasında 0,2 saniyelik geçişler eklendi. Adım ritmi alınan mesafeye göre ayarlanıyor. Yürüyüşten koşuya geçerken adım döngüsü devam ediyor.
+- Ayak kaymasını azaltmak için yere basan ayak temas süresince sabitleniyor. Dizler ve ayak bilekleri zeminin eğimine uyum sağlıyor. Kalça, gövde ve kollar adımlarla birlikte hareket ediyor.
+- Karakter hareket yönüne yumuşak dönüyor. Tuşu bıraktığınızda sunucudan gelen küçük konum düzeltmelerinin karakteri ters yöne çevirmesi giderildi. Üçüncü şahıs kamera takibi ve çarpışma sistemi korundu.
+
+##### Silahlar ve aletler
+- Parmak eklemleri ve avuç içi tutuş noktaları eklendi. Bilek ve dirsek açıları kabzanın konumuna göre hesaplanıyor.
+- Yay tutuşu ile kirişi çeken elin hareketi yeniden düzenlendi. Okun arkası kirişi takip ediyor. Nişan alırken üst gövde ve bacaklar ayrı hareket ediyor.
+- Avcı bıçağının boyu, tutuş açısı ve gövdeye uzaklığı ayarlandı. Odun keserken iki el de balta sapını takip ediyor.
+
+##### Balıkçılık
+- Olta iki elle tutuluyor. Geri savurma, ileri atış, bekleme ve çekme hareketleri birbirine bağlandı. Geri savurma sırasında oltanın başa çarpmasını önlemek için açı düzeltildi.
+- Misina hareket boyunca oltanın ucundan çıkıyor. Şamandıraya uzanan bölümün sarkması olta hareketine göre güncelleniyor.
+
+##### Kıyı ve aydınlatma
+- Kıyıya hareketli dalgalar ve köpük eklendi. Su yüzeyindeki yansımalar ve kıyı aydınlatması yenilendi.
+- Gökyüzü, ortam ışığı, gölgeler ve bitki örtüsü güncellendi. Destekleyen ekran kartlarında görüntünün ışık ve renk işlemesi son aşamada yapılıyor.
+
+##### Testler
+- Ayak teması, dönüşler, silah tutuşu, ok ile kirişin hizası ve misinanın çıkış noktası için otomatik kontroller eklendi. Dört yönde yürürken ve koşarken duruş yönü de sınanıyor.
 
 ### v0.1.112
 
@@ -22,7 +42,7 @@
 
 Windows 10/11, Node.js 22 veya daha güncel bir LTS sürümü ve npm gerekir. İlk kurulum internet bağlantısı gerektirebilir.
 
-1. Oyunu kalıcı, yalnızca kendi hesabınızın yazabildiği bir klasöre çıkarın. Klasörde `otomatik-sunucu.cmd` yoksa [kurucuyu indirin](https://github.com/muaykut/Garagoncolas/releases/download/v0.1.113/otomatik-sunucu.cmd) ve `oyunu-ac.cmd` yanına koyun.
+1. GitHub Releases sayfasından **Source code (zip)** veya **Source code (tar.gz)** arşivini indirip kalıcı, yalnızca kendi hesabınızın yazabildiği bir klasöre çıkarın. İçindeki `v0.1.113` klasöründe `otomatik-sunucu.cmd` ile `oyunu-ac.cmd` birlikte bulunur.
 2. `otomatik-sunucu.cmd` dosyasına çift tıklayıp **1** seçin. Oyun sunucusu şimdi ve her Windows oturum açılışında arka planda başlar. Beklenmedik kapanmada yaklaşık 15 saniye içinde yeniden denenir.
 3. Tarayıcıda oynamak için `oyunu-ac.cmd` dosyasını çalıştırın. Açık oyun dünyası otomatik bulunur.
 4. Kaldırmak için aynı kurucuda **2** seçin. Açık oyun Windows oturumu kapanana kadar çalışabilir. Kayıtlar korunur. Klasörü taşımadan veya başka bir sürüme geçmeden önce kaldırın.
@@ -72,7 +92,7 @@ Omuz kamerası yukarı bakarken zemine göre yaklaşır. Yay ve ok nişan yükse
 
 ## İlk çalıştırma
 
-ZIP dosyasını tamamen çıkarın. Node.js 22 veya daha yeni bir LTS sürümü ve npm kurulu olmalıdır. [Node.js indir](https://nodejs.org/en/download/)
+Kaynak arşivini tamamen çıkarın. Node.js 22 veya daha yeni bir LTS sürümü ve npm kurulu olmalıdır. [Node.js indir](https://nodejs.org/en/download/)
 
 `oyunu-ac.cmd` dosyasına çift tıklayın. İlk açılışta eksik paketler internet üzerinden otomatik kurulur. Tarayıcı açıldıktan sonra oyun boyunca komut penceresini açık tutun. Kapatmak için Ctrl+C kullanın.
 

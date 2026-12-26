@@ -15,7 +15,13 @@ ALLAH AŞKINA DOSYA ATMAYIN RELEASE OLARAK YÜKLEYİN
 
 [v0.1.113 oyun dosyaları ve başlatma talimatları](v0.1.113/README.md)
 
-## Yeni release nasıl yayımlanır?
+## Kaynak arşivleriyle yayınlama
+
+v0.1.113 için **Source code (zip)** veya **Source code (tar.gz)** arşivini çıkarın. İçindeki `v0.1.113` klasöründen `oyunu-ac.cmd` dosyasını çalıştırın. Node.js 22 veya daha yeni bir LTS sürümü ve npm gereklidir.
+
+GitHub iki arşivi de sürüm etiketinin gösterdiği koddan oluşturur. Bu yöntemle yayınlarken sürüm klasörü ve güncel değişiklik günlüğü etikete dahil olmalıdır. Yayına ayrıca dosya eklemeyin.
+
+## Harici ZIP kullanan eski yayın yöntemi
 
 Yeni oyun dosyalarını [GitHub Releases](https://github.com/muaykut/Garagoncolas/releases) üzerinden paylaşın. Aşağıdaki örnekte `v0.1.104` sürümünden `v0.1.105` sürümüne geçiyoruz. Her seferinde son kararlı sürümden daha büyük, kullanılmamış bir sürüm numarası seçin.
 
@@ -33,11 +39,31 @@ Yeni oyun dosyalarını [GitHub Releases](https://github.com/muaykut/Garagoncola
 
 [Garagoncolas v0.1.113](https://github.com/muaykut/Garagoncolas/releases/tag/v0.1.113)
 
-- Ana karakter artık Wolfmark. Modelin özgün lacivert kıyafeti ve dokuları korundu.
-- WASD veya ok tuşlarıyla yürüyün. Koşmak için Shift’i basılı tutun. Kaçınma tuşu Ctrl oldu.
-- Bekleme, yürüme ve koşma animasyonları arasında 0,2 saniyelik geçişler eklendi. Adımlar hareket hızına, ayaklar zemine uyum sağlıyor.
-- Karakter hareket yönüne yumuşak biçimde dönüyor. Üçüncü şahıs kamera ve çarpışma sistemi korundu.
-- Kıyıya hareketli dalgalar ve köpük eklendi. Gölgeler, gökyüzü, yansımalar ve bitki örtüsü güncellendi.
+#### v0.1.112’den sonra neler değişti?
+
+##### Wolfmark ve hareket
+- Ana karakter Wolfmark ile değiştirildi. Model yaklaşık 1,85 oyun birimine ölçeklendi. Özgün kıyafeti, malzemeleri ve dokuları korundu. Renkli dokular sRGB olarak işleniyor.
+- WASD veya yön tuşlarıyla yürüyün. Koşmak için Shift’i basılı tutun. Kaçınma Ctrl’ye taşındı. Ekrandaki tuş ipuçları ve yardım metinleri güncellendi.
+- Yürüme hızı saniyede 2, koşma hızı 5 birim. İstemci ve sunucu aynı hızları kullanıyor. Çömelme ve savunma sırasında hız sınırları korunuyor.
+- Bekleme, yürüme ve koşma arasında 0,2 saniyelik geçişler eklendi. Adım ritmi alınan mesafeye göre ayarlanıyor. Yürüyüşten koşuya geçerken adım döngüsü devam ediyor.
+- Ayak kaymasını azaltmak için yere basan ayak temas süresince sabitleniyor. Dizler ve ayak bilekleri zeminin eğimine uyum sağlıyor. Kalça, gövde ve kollar adımlarla birlikte hareket ediyor.
+- Karakter hareket yönüne yumuşak dönüyor. Tuşu bıraktığınızda sunucudan gelen küçük konum düzeltmelerinin karakteri ters yöne çevirmesi giderildi. Üçüncü şahıs kamera takibi ve çarpışma sistemi korundu.
+
+##### Silahlar ve aletler
+- Parmak eklemleri ve avuç içi tutuş noktaları eklendi. Bilek ve dirsek açıları kabzanın konumuna göre hesaplanıyor.
+- Yay tutuşu ile kirişi çeken elin hareketi yeniden düzenlendi. Okun arkası kirişi takip ediyor. Nişan alırken üst gövde ve bacaklar ayrı hareket ediyor.
+- Avcı bıçağının boyu, tutuş açısı ve gövdeye uzaklığı ayarlandı. Odun keserken iki el de balta sapını takip ediyor.
+
+##### Balıkçılık
+- Olta iki elle tutuluyor. Geri savurma, ileri atış, bekleme ve çekme hareketleri birbirine bağlandı. Geri savurma sırasında oltanın başa çarpmasını önlemek için açı düzeltildi.
+- Misina hareket boyunca oltanın ucundan çıkıyor. Şamandıraya uzanan bölümün sarkması olta hareketine göre güncelleniyor.
+
+##### Kıyı ve aydınlatma
+- Kıyıya hareketli dalgalar ve köpük eklendi. Su yüzeyindeki yansımalar ve kıyı aydınlatması yenilendi.
+- Gökyüzü, ortam ışığı, gölgeler ve bitki örtüsü güncellendi. Destekleyen ekran kartlarında görüntünün ışık ve renk işlemesi son aşamada yapılıyor.
+
+##### Testler
+- Ayak teması, dönüşler, silah tutuşu, ok ile kirişin hizası ve misinanın çıkış noktası için otomatik kontroller eklendi. Dört yönde yürürken ve koşarken duruş yönü de sınanıyor.
 
 ### v0.1.112
 

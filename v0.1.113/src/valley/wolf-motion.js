@@ -1,70 +1,115 @@
-import {AnimationMixer,MathUtils} from 'three';
+import * as T from 'three';
 import {animateHero} from './rig.js';
 import {terrainHeight} from './world-geometry.js';
+import {articulate,solveChain} from './grip.js';
 
-// Keep game actions separate from the in-place clips so aiming cannot move the camera.
+const V=T.Vector3,Q=T.Quaternion;
+const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
+const smooth=T.MathUtils.smoothstep;
+const mix=T.MathUtils.lerp;
+
+// The mixer owns the base pose. IK, weight transfer and aiming are applied once,
+// in that order, and never fed back into the next mixer sample.
 export function wolfMotion(root,bones){
- const mixer=new AnimationMixer(root);
- const actions=Object.fromEntries(root.animations.map(clip=>[clip.name,mixer.clipAction(clip)]));
+ const hands=articulate(root);
+ const mixer=new T.AnimationMixer(root);
+ const actions=Object.fromEntries(root.animations.map(c=>[c.name,mixer.clipAction(c)]));
  const {idle,walk,run}=actions;
  if(!idle||!walk||!run)throw new Error('Wolfmark hareket klipleri eksik');
  const cache=bones.map(b=>b.quaternion.clone());
  const rig=Object.fromEntries(bones.map(b=>[b.name,b]));
- const legs=['L_','R_'].map((s,i)=>({side:i?-1:1,thigh:rig[s+'Thigh'],shin:rig[s+'Shin'],foot:rig[s+'Foot']}));
- const upper=Math.hypot(.415,.026),lower=Math.hypot(.395,.084);
- function plant(){
-  const yaw=root.rotation.y,c=Math.cos(yaw),s=Math.sin(yaw);
-  for(const {thigh,shin,foot,side} of legs){
-   const a=Math.atan2(.026,.415)-thigh.rotation.x;
-   const b=-Math.atan2(.084,.395)-thigh.rotation.x-shin.rotation.x;
-   const forward=upper*Math.sin(a)+lower*Math.sin(b);
-   const down=upper*Math.cos(a)+lower*Math.cos(b);
-   const x=root.position.x+.17*side*c+forward*s,z=root.position.z-.17*side*s+forward*c;
-   const delta=terrainHeight(x,z)-root.position.y;
-   if(Math.abs(delta)<.0005)continue;
-   const vertical=down-delta;
-   const bend=Math.acos(MathUtils.clamp((vertical*vertical+forward*forward-upper*upper-lower*lower)/(2*upper*lower),-1,1));
-   const angle=Math.atan2(forward,vertical)+Math.atan2(lower*Math.sin(bend),upper+lower*Math.cos(bend));
-   const pitch=thigh.rotation.x+shin.rotation.x+foot.rotation.x;
-   thigh.rotation.x=Math.atan2(.026,.415)-angle;
-   shin.rotation.x=bend-Math.atan2(.026,.415)-Math.atan2(.084,.395);
-   foot.rotation.x=pitch-thigh.rotation.x-shin.rotation.x;
+ const legs=['L_','R_'].map((s,i)=>({side:i?-1:1,thigh:rig[s+'Thigh'],shin:rig[s+'Shin'],foot:rig[s+'Foot'],anchor:null}));
+ let current=idle.play(),facing=null,phase=0,turn=0;
+ const baseHip=rig.Hips.position.clone();
+ const hip=rig.Hips;
+
+ function plant(leg,amount,running,deltaYaw){
+  const {thigh,shin,foot,side}=leg;
+  const a=Math.atan2(.026,.415)-thigh.rotation.x;
+  const b=-Math.atan2(.084,.395)-thigh.rotation.x-shin.rotation.x;
+  const forward=Math.hypot(.415,.026)*Math.sin(a)+Math.hypot(.395,.084)*Math.sin(b);
+  const down=Math.hypot(.415,.026)*Math.cos(a)+Math.hypot(.395,.084)*Math.cos(b);
+  const yaw=root.rotation.y;
+  const cycle=(phase+(side<0?.5:0))%1,stance=mix(.51,.29,running);
+  const support=cycle<stance&&amount>.8;
+  const lift=Math.max(0,baseHip.y-down-.11);
+  const pitch=thigh.rotation.x+shin.rotation.x+foot.rotation.x;
+  const target=root.localToWorld(new V(side*mix(.17,.101,amount),0,forward));
+  if(!support||Math.abs(deltaYaw)>.14)leg.anchor=null;
+  if(support){
+   if(!leg.anchor)leg.anchor=target.clone();
+   const offset=leg.anchor.clone().sub(target);
+   offset.y=0;
+   if(offset.length()>.125)leg.anchor.copy(target);
+   else target.addScaledVector(offset,1-smooth(cycle,stance-.046,stance));
   }
+  const floor=terrainHeight(target.x,target.z);
+  target.y=floor+.11+lift;
+  const s=Math.sin(yaw),c=Math.cos(yaw);
+  const gradient=(terrainHeight(target.x+s*.12,target.z+c*.12)-terrainHeight(target.x-s*.12,target.z-c*.12))/.24;
+  const slope=T.MathUtils.clamp(Math.atan(gradient),-.32,.32)*(1-smooth(lift,0,.09));
+  const rotation=new Q().setFromEuler(new T.Euler(pitch-slope,yaw+side*.05*(1-amount),0,'YXZ'));
+  solveChain(thigh,shin,foot,target,new V(s+.045*side*c,0,c-.045*side*s),rotation);
  }
- let current=idle.play(),facing=null;
- const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
- const stride=new Map([[walk,1.4],[run,2.8]]);
+
  function step(q,pose,dt,now,sprinting,initialYaw){
-  if(facing===null)facing=q.walk?q.angle:initialYaw;
-  const directed=pose.directed||q.walk;
-  if(directed)facing+=wrap(q.angle-facing)*(1-Math.exp(-dt*(pose.directed?26:15)));
-  root.rotation.set(0,facing,0);
   const speed=q.travel/dt;
-  const moving=speed>(current===idle?.21:.085)&&!pose.work&&!pose.fishing&&!pose.dodge;
+  const moving=speed>(current===idle?.24:.105)&&!pose.work&&!pose.fishing&&!pose.dodge;
+  const direction=moving&&!pose.directed?(q.travelAngle??q.angle):q.angle;
+  if(facing===null)facing=moving?direction:initialYaw;
+  const error=moving||pose.directed?wrap(direction-facing):0;
+  const change=error*(1-Math.exp(-dt*(pose.directed?27:19)));
+  facing+=change;
+  turn=mix(turn,T.MathUtils.clamp(change/dt,-4,4),1-Math.exp(-dt*10));
+  root.rotation.set(0,facing,0);
   const next=!moving?idle:sprinting&&!pose.crouch&&!pose.block?run:walk;
   if(next!==current){
-   const phase=current===idle?0:current.time/current.getClip().duration;
+   const other=[idle,walk,run].find(a=>a!==next&&a!==current);
+   other.stop();
    next.reset().setEffectiveWeight(1).play();
-   if(next!==idle)next.time=phase*next.getClip().duration;
    next.crossFadeFrom(current,.2,false);
    current=next;
   }
-  for(const [action,length] of stride){
-   action.timeScale=MathUtils.clamp(speed,0,7)*action.getClip().duration/length;
+  const runWeight=run.isRunning()?run.getEffectiveWeight():0;
+  const length=mix(1.4,2.8,runWeight);
+  const advance=moving?Math.min(q.travel,dt*7)/length:0;
+  for(const action of [walk,run]){
+   const duration=action.getClip().duration;
+   action.time=phase*duration;
+   action.timeScale=advance*duration/dt;
   }
-  // Restore mixer output before applying the next frame of hand IK or combat.
-  bones.forEach((b,i)=>b.quaternion.copy(cache[i]));
+  phase=(phase+advance)%1;
+  bones.forEach((bone,i)=>bone.quaternion.copy(cache[i]));
+  hip.position.copy(baseHip);
   mixer.update(dt);
-  bones.forEach((b,i)=>cache[i].copy(b.quaternion));
-  pose.phase=current===idle?0:Math.PI*2*current.time/current.getClip().duration;
-  if(pose.attack||pose.work||pose.fishing||pose.react||pose.block||pose.blade||pose.dodge||pose.jump||pose.crouch){
+  baseHip.copy(hip.position);
+  bones.forEach((bone,i)=>cache[i].copy(bone.quaternion));
+  const weight=a=>a.isRunning()?a.getEffectiveWeight():0;
+  const amount=Math.min(1,weight(walk)+weight(run)),running=weight(run);
+  pose.phase=phase*Math.PI*2;pose.weight=amount;
+  const swing=Math.cos(pose.phase)*amount,shift=Math.sin(pose.phase)*amount;
+  hip.position.x+=.022*shift;
+  hip.rotation.set(0,-.065*swing,.033*shift);
+  rig.Spine.rotation.y=.106*swing;
+  rig.Chest.rotation.y=.065*swing;
+  rig.Chest.rotation.z=-.029*shift-.017*turn;
+  rig.Neck.rotation.y=-.059*swing+.04*turn;
+  rig.Head.rotation.y=-.044*swing+.049*turn;
+  for(const side of ['L','R']){
+   const sign=side==='L'?1:-1;
+   const arm=rig[side+'_UpperArm'],elbow=rig[side+'_Forearm'];
+   arm.rotation.x=mix(arm.rotation.x,.065+sign*swing*(.365+.228*running),amount);
+   arm.rotation.z=-sign*(.104+.053*running);
+   elbow.rotation.x=mix(elbow.rotation.x,-.29-.65*running+.115*sign*swing,amount);
+  }
+  if(pose.attack||pose.work||pose.react||pose.block||pose.blade||pose.dodge||pose.jump||pose.crouch){
    animateHero(bones,pose,now);
    bones.forEach((b,i)=>{
-    const legs=/Thigh|Shin|Foot/.test(b.name);
-    if(legs&&!pose.jump&&!pose.dodge)b.quaternion.copy(cache[i]);
+    if(/Thigh|Shin|Foot/.test(b.name)&&!pose.jump&&!pose.dodge)b.quaternion.copy(cache[i]);
    });
   }
-  if(!pose.jump&&!pose.dodge)plant();
+  if(!pose.jump&&!pose.dodge)for(const leg of legs)plant(leg,amount,running,change);
+  else for(const leg of legs)leg.anchor=null;
  }
- return {step,get state(){return current.getClip().name},dispose(){mixer.stopAllAction();mixer.uncacheRoot(root)}};
+ return {step,hands,get state(){return current.getClip().name},dispose(){mixer.stopAllAction();mixer.uncacheRoot(root)}};
 }

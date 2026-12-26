@@ -644,7 +644,7 @@ function frame(t=0){
   interfaceUI?.compass(scene.yaw);
   const predicted=!data?null:data.me.effect?.kind==='dash'&&data.me.effect.until>Date.now()?data.me:predict(data.me,motion,snapshotAt,t,delta);
   scene.sprinting=keys.has('shift');
-  scene.render(data,target,delta,ms,predicted);
+  scene.render(data,target,delta,ms,predicted,motion);
   fishingHUD(data?.me.life?.cast,(data?.serverNow||0)+performance.now()-snapshotAt,audio,toast,scene);
   lastDraw=t;
  }

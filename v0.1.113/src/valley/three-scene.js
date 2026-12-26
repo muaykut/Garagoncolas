@@ -342,14 +342,14 @@ export class RealmScene{
  }
  pickMerchant(x,y){return this.pickService(x,y)==='shop'}
  pickKeeper(x,y){return this.pickService(x,y)==='storage'}
- render(data,target,delta,ms,predicted){
+ render(data,target,delta,ms,predicted,motion){
   if(!this.ready)return;
   const start=performance.now(),clock=Date.now(),alpha=1-Math.exp(-delta*18);
   this.resize();this.time+=delta*1000;
   const now=this.time,players=this.actors.players;
   for(let i=0;i<players.length;i++){
    const q=players[i],src=i===0?predicted:q.src;
-   this.actors.smooth(q,src.x,src.y,alpha,clock);
+   this.actors.smooth(q,src.x,src.y,alpha,clock,i===0?motion:null);
   }
   const p=players[0]||preview,x=p.x/20-30,z=p.y/20-18,ground=landHeight(x,z);
   let s=Math.sin(this.yaw),c=Math.cos(this.yaw),d=this.distance;

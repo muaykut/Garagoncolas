@@ -1,3 +1,4 @@
+import {mount} from './grip.js';
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {trees} from './life-config.js';
@@ -69,8 +70,7 @@ export function grove(scene){
 }
 export function axe(hand){
  if(!hand)return;
- const group=new T.Group();hand.add(group);group.position.set(-.042,-.055,.012);
- group.rotation.x=1.23;
+ const group=new T.Group();hand.add(group);mount(group,'R');
  function add(g,c,y,z=0){
   const m=new T.Mesh(g,new T.MeshStandardMaterial({color:c,roughness:.51}));
   m.position.set(0,y,z);m.castShadow=true;group.add(m);

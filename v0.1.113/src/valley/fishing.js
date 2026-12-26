@@ -1,3 +1,4 @@
+import {rodPose} from './rod-pose.js';
 import * as T from 'three';
 import {fishing as F,phase,needle} from '../../shared/fishing.js';
 const clamp=x=>Math.max(0,Math.min(1,x));
@@ -12,7 +13,7 @@ export class FishingRig{
   this.float=mesh(new T.SphereGeometry(.11,12,8),0xff4420);
   mesh(new T.CylinderGeometry(.021,.021,.29,6),0xffe8a1,this.float).position.y=.15;
   mesh(new T.SphereGeometry(.048,8,6),0xff3426,this.float).position.y=.31;
-  this.line=new T.Line(new T.BufferGeometry().setAttribute('position',new T.BufferAttribute(new Float32Array(6),3)),new T.LineBasicMaterial({color:0xffefd0}));
+  this.line=new T.Line(new T.BufferGeometry().setAttribute('position',new T.BufferAttribute(new Float32Array(51),3)),new T.LineBasicMaterial({color:0xffefd0}));
   this.line.frustumCulled=false;root.add(this.line);
   this.wave=mesh(new T.RingGeometry(.94,1,40),0xffffff);
   this.wave.rotation.x=-Math.PI/2;this.wave.material.transparent=true;
@@ -26,21 +27,21 @@ export class FishingRig{
   const stage=phase(s,t),beat=Math.min(2,Math.floor((t-s.biteTime)/F.dipMs));
   const elapsed=beat<0?t-s.land:t-s.biteTime-beat*F.dipMs;
   const dip=beat<0?0:Math.sin(Math.PI*clamp(elapsed/380))*(.12+.145*beat);
-  const a=q.angle;
-  if(this.model!==q.model){this.model=q.model;this.arm=q.model?.obj.getObjectByName('R_Hand')}
-  const arm=this.arm;
-  if(arm)arm.getWorldPosition(hand);
-  else hand.set(q.a+.35*Math.sin(a),q.h+1.12,q.b+.35*Math.cos(a));
-  const angle=.36+1.76*Math.cos(Math.PI*.5*clamp(f*1.8))+back;
-  dir.set(Math.sin(a)*Math.cos(angle),Math.sin(angle),Math.cos(a)*Math.cos(angle));
+  const pull=back*back*(3-2*back);
+  rodPose(q,hand,dir,f,pull,age);
   rod.position.copy(hand).addScaledVector(dir,1.04);rod.scale.y=2.4;
   rod.quaternion.setFromUnitVectors(rod.up,dir);
   tip.copy(hand).addScaledVector(dir,2.24);
-  const k=f*(1-back),bob=this.float.position;
+  const release=clamp((f-.46)/.54);
+  const k=release*(2-release)*(1-pull),bob=this.float.position;
   bob.set(x,y+.064+.028*Math.sin(t*.006)-dip,z).lerp(tip,1-k);
-  bob.y+=4*k*(1-k)*1.65;
+  bob.y+=4*k*(1-k)*(s.result?.42:.86)-.39*(1-k);
   const pos=line.geometry.attributes.position;
-  pos.setXYZ(0,tip.x,tip.y,tip.z);pos.setXYZ(1,bob.x,bob.y,bob.z);pos.needsUpdate=true;
+  for(let i=0;i<pos.count;i++){
+   const t=i/(pos.count-1),sag=(.025+.095*k)*(1-pull)*4*t*(1-t);
+   pos.setXYZ(i,tip.x+(bob.x-tip.x)*t,tip.y+(bob.y-tip.y)*t-sag,tip.z+(bob.z-tip.z)*t);
+  }
+  pos.needsUpdate=true;
   const u=elapsed/440,power=beat<0?.9:.5+.44*beat;
   wave.visible=u>=0&&u<1&&!s.result;
   if(wave.visible){

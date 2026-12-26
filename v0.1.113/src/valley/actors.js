@@ -1,3 +1,4 @@
+import {bladePose,shaftPose} from './aim-pose.js';
 import {FishingRig} from './fishing.js';
 import {grove,axe} from './birch.js';
 import {trader} from './life-config.js';
@@ -145,13 +146,16 @@ export class Actors{
   }
   (player?this.players:this.mobs).push(q);
  }
- smooth(q,x,y,alpha,clock){
+ smooth(q,x,y,alpha,clock,motion){
   const dx=x-q.x,dy=y-q.y,e=q.src.effect;
   if(dx*dx+dy*dy>4225||e?.kind==='dodge'&&e.until>clock)alpha=1;
-  q.travel=Math.min(.32,Math.hypot(dx,dy)*alpha/20);
+  // Reconcile position even after key-up, but don't animate a backwards
+  // step when a late snapshot corrects local prediction.
+  const advancing=!motion||dx*motion.x+dy*motion.y>0;
+  q.travel=advancing?Math.min(.32,Math.hypot(dx,dy)*alpha/20):0;
   q.x+=dx*alpha;q.y+=dy*alpha;
-  q.walk=(dx*dx+dy*dy)*alpha*alpha>.0001;
-  if(q.walk)q.angle=Math.atan2(dx,dy);
+  q.walk=advancing&&(dx*dx+dy*dy)*alpha*alpha>.0001;
+  if(q.walk)q.angle=q.travelAngle=Math.atan2(dx,dy);
   q.a=q.x/20-30;q.b=q.y/20-18;q.h=landHeight(q.a,q.b);
  }
  show(q,state,f,angle,shadow){
@@ -274,7 +278,18 @@ export class Actors{
    pose.directed=!!(hit||shot||evade||cast||work||blade);
    if(m.locomotion)m.locomotion.step(q,pose,dt,now,view.sprinting,(view.freeYaw??view.yaw)+Math.PI);
    else animateHero(m.bones,pose,now);
-   if(!work&&!cast&&!blade)drawPose(m,q.bow,shot,clock,pose);
+   if(m.locomotion?.hands){
+    m.locomotion.hands.L((cast||q.bow?.visible||work?.chopping) ? .96 : .06);
+    m.locomotion.hands.R((cast||blade||work?.chopping) ? .96 : .06);
+   }
+   if(blade)bladePose(m.obj,hit,pose.heavy);
+   else if(work?.chopping&&m.axe)shaftPose(m.obj,m.axe,'R',.5-.5*Math.cos(now*Math.PI/400));
+   else if(!work&&!cast){
+    if(q.bow?.userData.draw)drawPose(m,q.bow,shot,clock,pose);
+    else if(q.bow&&/hammer|spear|staff|musket|greataxe/.test(s.weapon)){
+     shaftPose(m.obj,q.bow,'L',hit);m.locomotion?.hands?.R(.96);
+    }
+   }
   }else{
    this.show(q,work?'work':react?'react':hit?'hit':q.walk?'walk':'idle',
     work?0:react?react*4:hit?hit*6:q.walk?now/125%8:0,q.angle,true);

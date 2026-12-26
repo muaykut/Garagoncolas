@@ -371,7 +371,17 @@ function castle(m,x,z){
    panel(0,len);
    if(i%2)standard(wall,0,3.6,.49,1.14);
   }
-  for(let q=-half+.45;q<half;q+=1.25)wall.box(q,i===0?4.24:3.84,0,.67,.72,1.02,stone);
+  for(let q=-half+.45;q<half;q+=1.25){
+   const base=i===0?4.24:3.84;
+   wall.box(q,base,0,.67,.61,1.02,stone);
+   wall.box(q,base+.61,0,.75,.11,1.095,light);
+   if(i!==0&&Math.sin(q*11+i)>.23){
+    for(let k=0;k<6;k++){
+     const X=q+.15*k-.38,H=.45+.68*(1+Math.cos(i+q*7+k*.84));
+     spray(wall,10,[X,base-H,.595],[X,base+.24,.57],.27,k*.12,'#475f38');
+    }
+   }
+  }
   transformMesh(m,wall,(ax+bx)/2,(az+bz)/2,angle);
  }
  for(let [tx,tz] of points){
@@ -385,12 +395,22 @@ function castle(m,x,z){
   }
   m.cone(tx,5.3,tz,1.85,1.85,.3,light,12);
   for(let j=0;j<10;j++){let a=j*Math.PI/5;m.box(tx+Math.cos(a)*1.55,5.6,tz+Math.sin(a)*1.55,.52,.7,.52,stone)}
-  surface(m,MAT.roof,()=>m.cone(tx,5.6,tz,1.57,.05,2.86,roof,16));
+  surface(m,MAT.roof,()=>{
+   for(let k=0;k<6;k++){
+    const r=1.57-k*.254;
+    m.cone(tx,5.6+k*.475,tz,r,Math.max(.04,r-.31),.51,roof,16);
+   }
+  });
+  for(let k=0;k<12;k++){
+   const a=k*Math.PI/6,dx=Math.cos(a),dz=Math.sin(a);
+   m.limb([tx+1.49*dx,4.67,tz+1.49*dz],[tx+1.74*dx,5.33,tz+1.74*dz],.094,.182,dark,5);
+  }
   surface(m,MAT.metal,()=>m.cone(tx,8.37,tz,.078,.018,.47,'#a48146',7));
  }
  hall(m,x-6,z-5);
 }
-function terrain(px,py,detail=true,models=null){
+export const woodlandAttempts=19;
+function terrain(px,py,detail=true,models=null,pines=null){
  let m=new Mesh(),cx=Math.floor(px/480),cz=Math.floor(py/480);
  m.material=MAT.earth;
  let x0=-30+cx*24,z0=-18+cz*24,r=random(411+cx*1931+cz*731);
@@ -408,16 +428,30 @@ function terrain(px,py,detail=true,models=null){
   coloredQuad(m,a.p,b.p,c.p,d.p,a.c,b.c,c.c,d.c);
  }
  let grass=random(882+cx*197+cz*431);
- for(let i=0;i<(detail?460:0);i++){
+ for(let i=0;i<(detail?1120:0);i++){
   let x=x0+grass()*24,z=z0+grass()*24,h=landHeight(x,z);
   if(h<-.45||Math.hypot(x+12,z)<15||x>0&&Math.abs(z-trailZ(x))<1.6)continue;
-  meadow(m,x,h,z,.2+grass()*.4,grass);
-  if(grass()<.064)m.ball(x,h+.32,z,.049,.056,.049,grass()<.5?'#f2ca6a':'#bf9dc2');
+  meadow(m,x,h,z,.13+grass()**2*.47,grass);
+  if(grass()<.048){
+   const tint=grass()<.5?'#e0ae58':'#ad93bb';
+   m.limb([x,h,z],[x+.045,h+.34,z],.008,.005,'#435734',3);
+   for(let j=0;j<5;j++){
+    const a=j*1.257;
+    m.tri([x+.045,h+.34,z],[x+.045+.067*Math.cos(a),h+.369,z+.067*Math.sin(a)],
+      [x+.045+.067*Math.cos(a+1),h+.37,z+.067*Math.sin(a+1)],tint);
+   }
+  }
  }
- for(let i=0;i<19;i++){
+ for(let i=0;i<woodlandAttempts;i++){
   let x=x0+r()*24,z=z0+r()*24;
   if(trees.some(t=>Math.hypot(x+30-t.x/20,z+18-t.y/20)<2.8)||inPasture(x,z)||landHeight(x,z)<-.42||Math.hypot(x+12,z)<19||x>0&&Math.abs(z-trailZ(x))<3)continue;
   let scale=.65+r()*.85,kind=r(),treeSeed=Math.floor(r()*100000);
+  if(pines && kind>=.18){
+   // Aynı tohum dizisini ve iki ağaç türünün boy oranlarını koru.
+   const height=(kind<.58?6.5:4.7)*scale*1.27;
+   pines.push({x,y:landHeight(x,z),z,height,yaw:treeSeed*.001});
+   continue;
+  }
   onLand(m,x,z,()=>{
    if(kind<.18)surface(m,9,()=>m.ball(x,.25*scale,z,scale,scale*.72,scale*.82,'#747b68'));
    else woodland(m,x,z,scale*1.27,kind<.58,detail,random(treeSeed));
@@ -466,6 +500,14 @@ function terrain(px,py,detail=true,models=null){
   let [kx,,kz]=pos(325,430);
   for(let j=0;j<3;j++){m.box(kx-1.7+j*.85,0,kz-1.2,.78,.85,.78,'#876043');m.box(kx-1.7+j*.85,.65,kz-1.2,.82,.12,.82,'#bb9160')}
   m.box(kx-.9,.85,kz-1.2,.78,.8,.78,'#946c48');
+  for(let i=0;i<4;i++){
+   const X=kx+(i===3?-.9:-1.7+i*.85),Y=i===3?.85:0,Z=kz-1.2;
+   for(let side of [-1,1]){
+    for(let h of [.06,.68])m.box(X,Y+h,Z+side*.39,.79,.075,.042,'#503827');
+    m.limb([X-.33,Y+.14,Z+side*.397],[X+.33,Y+.65,Z+side*.397],.052,.052,'#ac7950',4);
+    surface(m,MAT.metal,()=>m.box(X+side*.305,Y,Z,.063,.854,.82,'#514638'));
+   }
+  }
  }
  return m;
 }
@@ -493,6 +535,10 @@ function hero(m,p,col,pose={},me=false){
  profile(m,P,[[.68,.305,.218],[.78,.292,.204],[1,.211,.169],[1.24,.266,.191,lean],[1.4,.283,.157,lean],[1.485,.102,.103,lean]],col);
  profile(m,P,[[.95,.241,.192],[1.043,.233,.18]],leather);
  profile(m,P,[[.67,.31,.222],[.7,.306,.22]],trim);
+ for(let side of [-1,1]){
+  m.limb(P(side*.12,1.451,lean),P(side*.311,1.356,lean),.098,.112,leather,10);
+  m.limb(P(side*.27,1.378,lean),P(side*.289,1.369,lean),.118,.121,trim,10);
+ }
  m.box(x,.966+bob,z+.18,.106,.065,.025,trim);
  m.limb(P(-.205,1.395,lean+.112),P(.174,1,.125),.047,.045,leather,7);
  m.limb(P(0,1.416,lean),P(0,1.57,lean),.096,.09,skin);
@@ -548,7 +594,12 @@ function creature(m,p,selected,pose={}){
   let ext=s===1?hit:0,shoulder=P(s*.48,1.56,0);
   let elbow=P(s*(.66-.08*ext),1.19+ext*.21,-w*s*.16+ext*.4);
   let hand=P(s*(.67-.18*ext),.90+ext*.55,-w*s*.23+ext*.86);
-  m.ball(...shoulder,.226,.212,.234,'#564236');
+  m.ball(...shoulder,.218,.202,.226,'#3a3935');
+  for(let j=0;j<3;j++){
+   const r=.22-j*.027;
+   m.limb(P(s*.48,1.51+j*.074,0),P(s*.48,1.59+j*.074,0),r,r-.024,j%2?'#917046':'#46535a',10);
+  }
+  m.limb(P(.14*s,1.99,.391+hit*.14),P(.14*s,1.99,.411+hit*.14),.022,.016,'#291f13',6);
   m.limb(P(s*.477,1.55,0),P(s*.49,1.597,0),.235,.23,'#ae8b52',9);
   m.limb(P(s*.52,1.71,0),P(s*.64,1.88,.022),.088,.004,tusk,7);m.limb(shoulder,elbow,.20,.16,skin);
   m.limb(elbow,hand,.17,.14,skin);
@@ -658,6 +709,10 @@ export function lamb(m,pose,selected){
  for(let i=-1;i<=1;i++){
   ball(0,.74+bob,i*.224,.25,.165,.232,fleece);
   for(let d of [-1,1])ball(d*.155,.58+bob,i*.23,.163,.218,.201,i===0?fleece:'#ede0c5');
+ }
+ for(let j=0;j<16;j++){
+  const a=j*2.4;
+  ball(.219*Math.sin(a),.675+bob+.15*Math.cos(a),.044*(j-7.5),.096,.086,.094,j%3?fleece:'#ded2b9');
  }
  ball(0,.60+bob,-.475,.103,.143,.09,shadow);
  for(let side of [-1,1])for(let front of [-1,1]){

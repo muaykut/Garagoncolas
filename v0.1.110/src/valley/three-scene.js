@@ -6,11 +6,10 @@ import map from '../../shared/settlement.json';
 import {guard} from './hasan.js';
 const labelNodes=[...map.npcs,guard];
 const preview={x:150,y:150};
-import {landscape,dress} from './art-direction.js';
+import {landscape,dress,actorSurface,quiver} from './art-direction.js';
 import * as THREE from 'three';
-import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {loadAsset} from './asset-loader.js';
-import {landHeight,pos,terrain,clamp,smoothstep} from './world-geometry.js';
+import {landHeight,pos,terrain,clamp,smoothstep,woodlandAttempts} from './world-geometry.js';
 import {meshArrays} from '../realm/mesh-arrays.js';
 export {predictPosition} from './world-geometry.js';
 
@@ -41,7 +40,7 @@ export class RealmScene{
   this.chunks=new Map();this.time=0;this.projected=new THREE.Vector3();this.screen=new Float32Array(2);
   this.stats={calls:0,geometries:0,textures:0,frameMs:0,cpuMs:0,delta:0};
   this.scene=new THREE.Scene();this.scene.background=new THREE.Color(0xa1b9c2);
-  this.scene.fog=new THREE.FogExp2(0x99b5b4,.016);
+  this.scene.fog=new THREE.FogExp2(0x8bafbc,.021);
   this.view=new THREE.PerspectiveCamera(2*Math.atan(1/1.95)*180/Math.PI,1,.2,230);
   try{this.renderer=new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance'});}
   catch(e){console.warn('3D görüntü açılamadı',e);return}
@@ -50,31 +49,29 @@ export class RealmScene{
   this.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
   this.renderer.outputColorSpace=THREE.SRGBColorSpace;
   this.renderer.toneMapping=THREE.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.05;
-  const room=new RoomEnvironment();
-  const pmrem=new THREE.PMREMGenerator(this.renderer);
-  try{
-   this.environmentTarget=pmrem.fromScene(room,.04);
-   this.scene.environment=this.environmentTarget.texture;
-   this.scene.environmentIntensity=.25;
-  }finally{
-   room.dispose();
-   pmrem.dispose();
-  }
   this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-  this.scene.add(new THREE.HemisphereLight(0xadd4e5,0xa67858,.9));
-  this.sun=new THREE.DirectionalLight(0xffcd8d,4.2);this.sun.castShadow=true;
-  this.sun.shadow.mapSize.set(1024,1024);
+  this.scene.add(new THREE.HemisphereLight(0xafd9ff,0x664738,1.14));
+  this.sun=new THREE.DirectionalLight(0xffc078,4.65);this.sun.castShadow=true;
+  const rim=new THREE.DirectionalLight(0x9bd9ff,1.08);
+  rim.position.set(4,2,-7);
+  this.scene.add(rim);
+  this.sun.shadow.mapSize.set(1536,1536);
   this.renderer.shadowMap.autoUpdate=false;this.renderer.shadowMap.needsUpdate=true;this.lastShadow=0;
   // Gölge alanı oyuncuyu izler. Meydanın yarıçapı 15,5 birimdir.
   Object.assign(this.sun.shadow.camera,{left:-19,right:19,top:19,bottom:-19,near:5,far:78});
   this.sun.shadow.camera.updateProjectionMatrix();this.sun.shadow.bias=-.00035;this.sun.shadow.normalBias=.018;
   this.scene.add(this.sun,this.sun.target);
-  this.surface=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
+  this.environment=landscape(this.scene);
+  this.scene.userData.landscape=this.environment;
+  this.surface=actorSurface(this.environment.atlas);
   this.effects=new Effects(this.scene);
   this.actors=new Actors(this.scene,this.surface);this.actors.initNPCs(map);
-  this.environment=landscape(this.scene);
   this.environment.loaded.then(loaded=>{
-   if(!loaded||this.disposed)return;
+   if(this.disposed)return;
+   this.environmentTarget=this.environment.reflections(this.renderer);
+   this.scene.environment=this.environmentTarget.texture;
+   this.scene.environmentIntensity=.46;
+   if(!loaded)return;
    // Atlas renk yerine ton, yüzey eğimi ve maske verileri taşıyor.
    const atlas=this.environment.atlas.value;
    atlas.colorSpace=THREE.NoColorSpace;
@@ -96,6 +93,7 @@ export class RealmScene{
     this.terrainBusy=false;this.terrainJob=null;setTimeout(()=>this.pumpTerrain(),16)};
   }catch{this.terrainWorker=null}
   this.updateTerrain(0,0);
+  this.loadPines();
   this.loadModels();
   this.loadGuard();
  }
@@ -114,10 +112,63 @@ export class RealmScene{
    root.clear();
    root.scale.setScalar(scale);
    model.position.y-=bounds.min.y;
+   model.traverse(o=>{if(o.isMesh)dress(o,this.environment.atlas)});
    root.add(model);
    root.userData.release=()=>disposeTree(model);
    this.shadowDirty=true;
   }catch(error){console.warn('Nöbetçi modeli yüklenemedi',error)}
+ }
+ async loadPines(){
+  try{
+   const model=await loadAsset('/assets/models/tree_pilot.glb',this.renderer);
+   if(this.disposed){disposeTree(model);return}
+   const pine=model.getObjectByName('TreePilot');
+   if(!pine?.isMesh){disposeTree(model);return}
+   const bounds=new THREE.Box3().setFromObject(model);
+   this.pineHeight=bounds.max.y-bounds.min.y;
+   if(!(this.pineHeight>0)){disposeTree(model);return}
+   // Tek mesh'in yerel dönüşümünü geometriye bir kez uygula.
+   pine.geometry.applyMatrix4(pine.matrixWorld);
+   pine.geometry.translate(0,-bounds.min.y,0);
+   const uv=pine.geometry.attributes.uv,tiles=[];
+   for(let i=0;i<uv.count;i++){
+    const u=uv.getX(i),v=uv.getY(i);
+    tiles.push(u<0?pine.geometry.attributes.position.getX(i):u,u<0?v*3:v,u<0?3:11);
+   }
+   pine.geometry.setAttribute('surfaceUV',new THREE.Float32BufferAttribute(tiles,3));
+   pine.material.dispose();
+   this.pines=new THREE.InstancedMesh(pine.geometry,this.environment.terrain,this.desiredChunks.size*woodlandAttempts);
+   this.pines.customDepthMaterial=this.environment.depth;
+   this.pines.count=0;
+   this.pines.castShadow=this.pines.receiveShadow=true;
+   this.scene.add(this.pines);
+   // Yükleme sırasında oluşan parçalar yenilenene kadar eski ağaçları göster.
+   const [cx,cz]=this.chunkCenter.split(',').map(Number);
+   this.chunkCenter=null;
+   this.updateTerrain(cx,cz);
+  }catch(error){console.warn('Çam modeli yüklenemedi, eski ağaçlar kullanılacak.',error)}
+ }
+ refreshPines(){
+  const batch=this.pines;
+  if(!batch)return;
+  const tree=new THREE.Object3D();
+  batch.count=0;
+  for(const {obj,pines} of this.chunks.values()){
+   if(!obj.visible||!pines)continue;
+   for(const {x,y,z,height,yaw} of pines){
+    tree.position.set(x,y,z);
+    tree.rotation.y=yaw;
+    tree.scale.setScalar(height/this.pineHeight);
+    tree.updateMatrix();
+    batch.setMatrixAt(batch.count++,tree.matrix);
+   }
+  }
+  batch.instanceMatrix.needsUpdate=true;
+  batch.computeBoundingSphere();
+  this.shadowDirty=true;
+ }
+ needsTerrain(item,detail){
+  return !item||(detail&&!item.detail)||(this.pines&&!item.pines);
  }
  updateTerrain(cx,cz){
   if(this.chunkCenter===cx+','+cz)return;
@@ -126,7 +177,7 @@ export class RealmScene{
    let distance=(ix-cx)**2+(iz-cz)**2,detail=distance<=2,key=ix+','+iz;
    let job={ix,iz,detail,key,distance};this.desiredChunks.set(key,job);
    let item=this.chunks.get(key);
-   if(!item||detail&&!item.detail)this.terrainQueue.push(job);
+   if(this.needsTerrain(item,detail))this.terrainQueue.push(job);
   }
   this.terrainQueue.sort((a,b)=>a.distance-b.distance);
   for(let [key,item] of this.chunks){
@@ -135,6 +186,7 @@ export class RealmScene{
     this.scene.remove(item.obj);item.obj.geometry.dispose();this.chunks.delete(key);
    }
   }
+  this.refreshPines();
   this.pumpTerrain();
  }
  pumpTerrain(){
@@ -142,26 +194,27 @@ export class RealmScene{
   let job;
   while((job=this.terrainQueue.shift())){
    let wanted=this.desiredChunks.get(job.key),item=this.chunks.get(job.key);
-   if(wanted&&(!item||wanted.detail&&!item.detail)){job=wanted;break}
+   if(wanted&&this.needsTerrain(item,wanted.detail)){job=wanted;break}
   }
   if(!job)return;
+  job={...job,pines:this.pines?[]:null};
   this.terrainBusy=true;this.terrainJob=job;
   if(this.terrainWorker)this.terrainWorker.postMessage(job);
   else setTimeout(()=>{
    if(this.disposed)return;
-   try{this.finishTerrain({...job,arrays:meshArrays(terrain(job.ix*480+20,job.iz*480+20,job.detail),true)})}
+   try{this.finishTerrain({...job,arrays:meshArrays(terrain(job.ix*480+20,job.iz*480+20,job.detail,null,job.pines),true)})}
    catch(error){this.finishTerrain({...job,error:String(error)})}
   },0);
  }
- finishTerrain({ix,iz,detail,arrays,error}){
+ finishTerrain({ix,iz,detail,arrays,pines,error}){
   let key=ix+','+iz,wanted=this.desiredChunks.get(key);
   if(!error&&arrays&&wanted){
-   this.addTerrain(ix,iz,detail,arrays);
+   this.addTerrain(ix,iz,detail,arrays,pines);
   }else if(error)console.warn('Arazi parçası oluşturulamadı',error);
   this.terrainBusy=false;this.terrainJob=null;
   setTimeout(()=>this.pumpTerrain(),16);
  }
- addTerrain(ix,iz,detail,arrays){
+ addTerrain(ix,iz,detail,arrays,pines){
   let key=ix+','+iz,old=this.chunks.get(key);
   if(old){this.scene.remove(old.obj);old.obj.geometry.dispose()}
   let geo=geometryFromArrays(arrays);
@@ -169,13 +222,16 @@ export class RealmScene{
   let obj=new THREE.Mesh(geo,this.environment.terrain);obj.receiveShadow=true;obj.castShadow=detail;
   obj.customDepthMaterial=this.environment.depth;this.scene.add(obj);
   if(detail)this.shadowDirty=true;
-  this.chunks.set(key,{obj,detail});
+  this.chunks.set(key,{obj,detail,pines});
+  this.refreshPines();
  }
  primePreviewTerrain(x,y){
   // The visual preview needs a complete first frame for screen captures.
   this.updateTerrain(Math.floor(x/480),Math.floor(y/480));
   for(let {ix,iz,detail,key} of this.desiredChunks.values()){
-   if(!this.chunks.has(key))this.addTerrain(ix,iz,detail,meshArrays(terrain(ix*480+20,iz*480+20,detail),true));
+   if(!this.needsTerrain(this.chunks.get(key),detail))continue;
+   const pines=this.pines?[]:null;
+   this.addTerrain(ix,iz,detail,meshArrays(terrain(ix*480+20,iz*480+20,detail,null,pines),true),pines);
   }
   this.terrainQueue=[];
  }
@@ -200,6 +256,7 @@ export class RealmScene{
        if(staff){o.geometry=o.geometry.clone();o.geometry.translate(-.233,0,.012)}
       }
      });
+     if(slot==='hero:local')quiver(obj);
      obj.scale.setScalar(Number(spec.scale)||1);obj.rotation.y=Number(spec.rotation)||0;
      this.scene.add(obj);obj.visible=false;this.models.set(slot,{obj,bones,offset:spec.offset||[0,0,0]});
      if(this.snapshot)this.sync(this.snapshot,this.colors);
@@ -223,7 +280,7 @@ export class RealmScene{
   this.environment.depth.dispose();this.environment.terrain.dispose();
   this.environment.loaded.then(()=>this.environment.atlas.value.dispose());
   this.scene.environment=null;
-  this.environmentTarget.dispose();
+  this.environmentTarget?.dispose();
   this.renderer.dispose();this.labels.remove();this.scene.clear();
   this.models.clear();this.chunks.clear();this.desiredChunks.clear();this.terrainQueue.length=0;
   if(window.saimPerf===this.stats)delete window.saimPerf;
@@ -298,9 +355,18 @@ export class RealmScene{
   this.view.lookAt(x-s*5*d,ground,z-c*5*d);this.view.updateMatrixWorld();
   }
   this.camera=this.view;
-  this.environment.update(this.view,now*.001);
+  this.environment.update(this.view,now*.001,x,z);
+  // Bakış güneşe dönerken yalnızca mercek parlamasını yumuşat.
+  const e=this.view.matrixWorld.elements;
+  const glare=Math.max(0,(31*e[8]-18*e[9]+17*e[10])/Math.hypot(31,18,17))**8;
+  this.glare=(this.glare||0)+(glare-(this.glare||0))*(1-Math.exp(-delta*5));
+  const level=Math.round(this.glare*70);
+  if(level!==this.glareLevel){
+   this.glareLevel=level;
+   this.canvas.parentElement.style.setProperty('--glare',String(level/1000));
+  }
   if(this.shadowDirty||now-this.lastShadow>(this.quality<.9?220:125)||!this.lastShadow){
-   this.sun.position.set(x-31,ground+18,z+17);this.sun.target.position.set(x,ground,z);
+   this.sun.position.set(x-31,ground+18,z-17);this.sun.target.position.set(x,ground,z);
    this.renderer.shadowMap.needsUpdate=true;this.lastShadow=now;this.shadowDirty=false;
   }
   this.frustum.setFromProjectionMatrix(this.clipMatrix.multiplyMatrices(this.view.projectionMatrix,this.view.matrixWorldInverse));
@@ -322,9 +388,9 @@ export class RealmScene{
  label(x,y,z,text,width,color){
    const c=this.ctx;
    let v=this.screenPoint(x,y,z);if(!v||v[0]<0||v[0]>this.canvas.width||v[1]<0||v[1]>this.canvas.height)return;
-   c.font='600 15px Segoe UI';c.textAlign='center';let w=Math.max(width,c.measureText(text).width+18);
-   c.fillStyle='#14221ddd';c.fillRect(v[0]-w/2,v[1]-21,w,23);c.fillStyle='#f3e5c6';c.fillText(text,v[0],v[1]-4);
-   c.fillStyle='#232b22';c.fillRect(v[0]-w/2-1,v[1]-31,w+2,8);c.fillStyle=color;c.fillRect(v[0]-w/2,v[1]-30,w,6);
+   c.font='600 15px Vadi, sans-serif';c.textAlign='center';let w=Math.max(width,c.measureText(text).width+18);
+   c.fillStyle='#081c27e8';c.fillRect(v[0]-w/2,v[1]-21,w,23);c.fillStyle='#f3e5c6';c.fillText(text,v[0],v[1]-4);
+   c.fillStyle='#623f24';c.fillRect(v[0]-w/2-1,v[1]-31,w+2,8);c.fillStyle=color;c.fillRect(v[0]-w/2,v[1]-30,w,6);
  }
  drawLabels(data,p){
   let c=this.ctx;c.clearRect(0,0,this.labels.width,this.labels.height);
@@ -340,7 +406,7 @@ export class RealmScene{
    const [x,h,z]=pos(t.x,t.y);
    const mark=this.screenPoint(x,h+1.55,z);
    if(!mark)continue;
-   c.save();c.font='600 14px Segoe UI';c.textAlign='center';c.lineWidth=4;c.strokeStyle='#221d15';
+   c.save();c.font='600 14px Vadi, sans-serif';c.textAlign='center';c.lineWidth=4;c.strokeStyle='#221d15';
    const title=data.me.life?.tree===t.id?'Huş':'Huş · Kesilebilir';
    c.strokeText(title,mark[0],mark[1]);c.fillStyle='#ffe4ac';c.fillText(title,mark[0],mark[1]);c.restore();
   }
@@ -363,7 +429,7 @@ export class RealmScene{
     this.damageLabel(q.damageEvent,a,h+1.6,b,false);
     if(q.fade||Math.hypot(q.x-p.x,q.y-p.y)>315)continue;
     const tag=this.screenPoint(a,h+(q.hp?1.39:.85),b);if(!tag)continue;
-    c.save();c.font='600 13px Segoe UI';c.textAlign='center';c.lineWidth=3;c.strokeStyle='#272419';
+    c.save();c.font='600 13px Vadi, sans-serif';c.textAlign='center';c.lineWidth=3;c.strokeStyle='#272419';
     const name=q.hp?'Kuzu  '+q.hp+'/'+q.max:'Kuzu cesedi';
     c.strokeText(name,tag[0],tag[1]);c.fillStyle=q.hp?'#fff6cc':'#deb283';c.fillText(name,tag[0],tag[1]);c.restore();continue;
    }
@@ -374,7 +440,7 @@ export class RealmScene{
  damageLabel(event,x,y,z,received){
   if(!event)return;let t=(Date.now()-event.start)/1000;if(t<0||t>1)return;
   let v=this.screenPoint(x,y+t*1.15,z);if(!v)return;let c=this.ctx;
-  c.save();c.globalAlpha=1-smoothstep(.55,1,t);c.textAlign='center';c.font='bold '+(received?23:19)+'px Segoe UI';
+  c.save();c.globalAlpha=1-smoothstep(.55,1,t);c.textAlign='center';c.font='bold '+(received?23:19)+'px Vadi, sans-serif';
   c.lineWidth=3;c.strokeStyle='#29221d';const text=(event.zone==='head'?'KAFA  ':event.zone==='heart'?'KALP  ':'')+'−'+event.amount;
   c.strokeText(text,v[0],v[1]);
   c.fillStyle=received?'#ff8774':event.zone==='head'?'#ffbb56':event.zone==='heart'?'#ff817c':'#ffe2a0';c.fillText(text,v[0],v[1]);c.restore();

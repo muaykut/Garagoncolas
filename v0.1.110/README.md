@@ -1,4 +1,12 @@
-# Garagoncolas · v0.1.109
+# Garagoncolas · v0.1.110
+
+## Fındıklı’da yeni görünüm
+
+- Fındıklı Kalesi’nde taş, ahşap ve metal yüzeyler yenilendi. Islak zeminler gökyüzünü ve dağları yansıtıyor.
+- Vadiye yeni çam ve huş silüetleri, rüzgârda salınan bitkiler, ışık huzmeleri ve havada süzülen tozlar eklendi.
+- Avcıya işlemeli pelerin ve ok sadağı eklendi. Goblinlerin zırhı ve kuzuların yünü ayrıntılandırıldı.
+- Karakter seçimi, pusula ve yetenek simgeleri yenilendi. Türkçe karakterleri destekleyen yazı tipleri pakete eklendi.
+- Oynanış, kontroller ve kayıt biçimi korundu.
 
 ## Başlatıcılar
 

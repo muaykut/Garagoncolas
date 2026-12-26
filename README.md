@@ -29,6 +29,15 @@ Yeni oyun dosyalarını [GitHub Releases](https://github.com/muaykut/Garagoncola
 
 ## Değişiklik günlüğü
 
+### v0.1.111
+
+[Garagoncolas v0.1.111](https://github.com/muaykut/Garagoncolas/releases/tag/v0.1.111)
+
+- Fındıklı kıyısında balıkçılık eklendi. Üçüncü dalıştan sonra E, Boşluk veya sol tıkla çekiş yapılabilir. Balıkçılık seviyesi, XP ve av sayıları kaydedilir.
+- Erzakçı Selim sudak için 20, istiridye için 10, yosun için 3 ve Ham Post için 8 altın ödüyor.
+- Kasaplıkta her 2 kuzu eti için 1 Ham Post kazanılır. Tek kalan etin payı sonraki kesime aktarılır.
+- v0.1.110’daki kıyı, çevre ışığı, karakter ve yüzey güncellemeleri korundu.
+
 ### v0.1.110
 
 [Garagoncolas v0.1.110](https://github.com/muaykut/Garagoncolas/releases/tag/v0.1.110)

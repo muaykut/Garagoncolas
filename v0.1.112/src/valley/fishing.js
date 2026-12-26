@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {fishing as F,phase} from '../../shared/fishing.js';
+import {fishing as F,phase,needle} from '../../shared/fishing.js';
 const clamp=x=>Math.max(0,Math.min(1,x));
 export class FishingRig{
  constructor(scene){
@@ -85,7 +85,7 @@ export function fishingHUD(s,t,audio,toast,scene){
   alert.style.left=(point?clamp(point[0]/scene.canvas.width)*100:50)+'%';
   alert.style.top=(point?clamp(point[1]/scene.canvas.height)*100:36)+'%';
  }
- if(!bar.hidden)$('fishNeedle').style.left=100*clamp(((r?.at??t)-s.reel)*s.barSpeed)+'%';
+ if(!bar.hidden)$('fishNeedle').style.left=100*needle(s,r?.at??t)+'%';
  if(step===last)return;
  last=step;
  if(step>=0)sound(audio,step);

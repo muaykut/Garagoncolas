@@ -3,14 +3,17 @@ import {fishingSpot,pos,trailZ,terrainHeight} from '../../src/valley/world-geome
 import {randomUUID} from 'node:crypto';
 const dist=(p,q)=>Math.hypot(p.x-q.x,p.y-q.y)/20;
 const profile=C.loot.ButcherKnife;
-import {fishing as F,catches,phase} from '../../shared/fishing.js';
-export const products={basic_fishing_rod:'Temel Olta',rawhide:'Ham Post',...Object.fromEntries(catches.filter(([,v])=>v.sellPrice).map(([k,v])=>[k,v.name])),...Object.fromEntries(Object.entries(profile).map(([k,v])=>[k,v.name])),green_wood:'Yeşil Odun',grilledChop:'Kızarmış Pirzola'};
+import {fishing as F,catches,phase,needle} from '../../shared/fishing.js';
+export const products={rawhide:'Ham Post',...Object.fromEntries(catches.filter(([,v])=>v.sellPrice).map(([k,v])=>[k,v.name])),...Object.fromEntries(Object.entries(profile).map(([k,v])=>[k,v.name])),green_wood:'Yeşil Odun',grilledChop:'Kızarmış Pirzola'};
 export const registry={Gathering:{Butchering:butcher,Lumbering:chop}};
 const levels=C.ranks.flatMap(([rank,n])=>Array.from({length:n},(_,i)=>({rank,level:i+1})));
 function index(p){return Math.max(0,levels.findIndex(l=>l.rank===p.gatheringRank&&l.level===p.gatheringLevel))}
 export function initLife(p){
  p.fishingXP??=0;p.fishingRank??=levels[0].rank;p.fishingLevel??=1;p.totalCasts??=0;p.catchesById??={};p.baitId??=F.baitId;
- if(p.bag&&!p.rodIssued){p.bag.basic_fishing_rod??=1;p.rodIssued=true}
+ // Migrate the former free item into a permanent life tool, once per character.
+ p.rodDurability??=C.toolMaxDurability;
+ delete p.rodIssued;
+ for(const bag of [p.bag,p.storage?.bag])if(bag)delete bag.basic_fishing_rod;
  p.gatheringXP??=0;p.gatheringRank??=levels[0].rank;p.gatheringLevel??=1;p.butcheredCount??=0;
  p.axeDurability??=C.toolMaxDurability;p.choppedCount??=0;
  p.currentEnergy??=C.maxEnergy;
@@ -89,9 +92,9 @@ export class LifeSkillSystem{
   }
   if(!this.nearTrader(p))return {error:'Erzakçı Selim’e yaklaş.'};
   if(a.type==='repairTools'){
-   if(p.gold<10||p.axeDurability>=C.toolMaxDurability&&p.toolDurability>=C.toolMaxDurability)return {error:'Onarım yapılamıyor.'};
-   p.gold-=10;p.axeDurability=p.toolDurability=C.toolMaxDurability;
-   return {message:'Balta ve bıçak onarıldı.'};
+   if(p.gold<10||p.axeDurability>=C.toolMaxDurability&&p.toolDurability>=C.toolMaxDurability&&p.rodDurability>=C.toolMaxDurability)return {error:'Onarım yapılamıyor.'};
+   p.gold-=10;p.rodDurability=p.axeDurability=p.toolDurability=C.toolMaxDurability;
+   return {message:'Olta, balta ve bıçak onarıldı.'};
   }
   const k=a.item,n=a.qty;
   if(typeof k!=='string'||!Object.hasOwn(prices,k)||!Number.isSafeInteger(n)||n<1||!(p.bag[k]>=n))return {error:'Geçersiz satış.'};
@@ -130,14 +133,14 @@ export class LifeSkillSystem{
  cast(p,yaw,now){
   if(this.jobs.has(p.id)||this.fishing.has(p.id)||p.hp<=0||p.drawUntil>now||now-p.jumpAt<900)return;
   if(now-p.last<1200&&(p.input?.x||p.input?.y))return {error:'Önce dur'};
-  if(F.requireRod&&!p.bag.basic_fishing_rod)return {error:'Temel Olta gerekli'};
+  if(F.requireRod&&!(p.rodDurability>0))return {error:'Oltanı Erzakçı Selim’de onar'};
   if(F.requireBait&&(!p.baitId||!p.bag[p.baitId]))return {error:'Yem gerekli'};
   const spot=fishingSpot(p,yaw);
   if(!spot)return {error:'Olta atmak için su kenarına yaklaş'};
   const land=now+F.castMs,biteTime=land+1000*(F.minWaitSec+Math.random()*(F.maxWaitSec-F.minWaitSec));
   const reel=biteTime+2*F.dipMs,duration=F.pullWindowSec*1000;
   const center=F.mode==='bobber_only'?0:.45+Math.random()*.35;
-  this.fishing.set(p.id,{...spot,id:randomUUID(),castTime:now,land,biteTime,reel,end:reel+duration,barSpeed:1/duration,
+  this.fishing.set(p.id,{...spot,id:randomUUID(),castTime:now,land,biteTime,reel,barSpeed:1/duration,
    zoneStart:center-F.goodWidth/2,zoneEnd:center+F.goodWidth/2,perfectStart:center-F.perfectWidth/2,perfectEnd:center+F.perfectWidth/2,
    ox:p.x,oy:p.y,hp:p.hp,mode:F.mode});
   p.totalCasts++;
@@ -145,13 +148,14 @@ export class LifeSkillSystem{
  pull(p,id,now){
   const s=this.fishing.get(p.id);
   if(!s||s.id!==id||s.result)return;
-  if(p.x!==s.ox||p.y!==s.oy||p.hp<s.hp||F.requireRod&&!p.bag.basic_fishing_rod){this.cancel(p);return}
+  if(p.x!==s.ox||p.y!==s.oy||p.hp<s.hp||F.requireRod&&!(p.rodDurability>0)){this.cancel(p);return}
   const q=quality(s,now),item=roll(q),v=F.catches[item],xp=q==='miss'?0:v.xp;
   s.result={q,item,xp,at:now};s.clear=now+F.resolveMs;
   if(item!=='nothing'){
    p.bag[item]=(p.bag[item]||0)+1;
    p.catchesById[item]=(p.catchesById[item]||0)+1;
   }
+  if(F.requireRod)p.rodDurability--;
   p.fishingXP+=xp;
   let i=Math.max(0,levels.findIndex(l=>l.rank===p.fishingRank&&l.level===p.fishingLevel));
   while(i<levels.length-1&&p.fishingXP>=F.xpNeeded(i))p.fishingXP-=F.xpNeeded(i++);
@@ -182,8 +186,8 @@ export class LifeSkillSystem{
    const s=this.fishing.get(p.id);
    if(s){
     if(s.result){if(now>=s.clear)this.fishing.delete(p.id)}
-    else if(p.x!==s.ox||p.y!==s.oy||p.hp<s.hp||F.requireRod&&!p.bag.basic_fishing_rod)this.cancel(p);
-    else if(now>s.end+F.latencyGraceMs)this.pull(p,s.id,now);
+    else if(p.x!==s.ox||p.y!==s.oy||p.hp<s.hp||F.requireRod&&!(p.rodDurability>0))this.cancel(p);
+
    }
    p.currentEnergy=Math.min(C.maxEnergy,p.currentEnergy+C.energyRegenRate*dt);
    const job=this.jobs.get(p.id);if(!job)continue;
@@ -235,9 +239,10 @@ export function roll(q,random=Math.random){
  return 'nothing';
 }
 export function quality(s,now){
- if(now<s.reel||now>s.end+F.latencyGraceMs)return 'miss';
+ if(now<s.reel)return 'miss';
  if(s.mode==='bobber_only')return now-s.reel<=300+F.latencyGraceMs?'perfect':'good';
- const t=(now-s.reel)*s.barSpeed,g=F.latencyGraceMs*s.barSpeed;
- if(t>=s.perfectStart&&t<=s.perfectEnd+g)return 'perfect';
- return t>=s.zoneStart&&t<=s.zoneEnd+g?'good':'miss';
+ const a=needle(s,now),b=needle(s,now-F.latencyGraceMs);
+ const min=Math.min(a,b),max=Math.max(a,b);
+ if(max>=s.perfectStart&&min<=s.perfectEnd)return 'perfect';
+ return max>=s.zoneStart&&min<=s.zoneEnd?'good':'miss';
 }

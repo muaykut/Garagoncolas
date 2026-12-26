@@ -8,16 +8,16 @@ export {trailZ};
 export function fishingSpot(p,yaw){
  if(!Number.isFinite(yaw)||p.zone!=='findikli')return null;
  const x=p.x/20-30,z=p.y/20-18;
- if(terrainHeight(x,z)<F.seaLevel-.04)return null;
+ const inWater=terrainHeight(x,z)<=F.seaLevel;
  const dx=Math.sin(yaw),dz=Math.cos(yaw);
- let spot=null,wet=false;
+ let spot=null,wet=inWater;
  for(let i=1;i<=F.castMaxDistance*2;i++){
   const a=x+dx*i/2,b=z+dz*i/2,X=(a+30)*20,Y=(b+18)*20;
   if(wallBlocked(X,Y)||X<0||X>bounds.width||Y>bounds.height)break;
   const depth=F.seaLevel-terrainHeight(a,b);
-  if(depth<=0){if(wet)break;continue}
+  if(depth<=0){if(wet||i/2>=F.shoreRange)break;continue}
   wet=true;
-  if(depth>=F.minDepth)spot={x:X,y:Y};
+  if(i/2>=F.castMinDistance&&depth>=F.minDepth)spot={x:X,y:Y};
  }
  return spot;
 }

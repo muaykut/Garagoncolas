@@ -1,4 +1,4 @@
-import {trace,point,multiplier,floor} from '../../src/valley/ballistics.js';
+import {trace,point,multiplier,floor,movingStart} from '../../src/valley/ballistics.js';
 import {settlement} from './settlement.mjs';
 import {LifeSkillSystem,initLife,products} from './life-system.js';
 import {config as lifeConfig,bounds} from '../../src/valley/life-config.js';
@@ -240,7 +240,10 @@ function act(p,a){
    const shot={x:p.x+dx*ratio,y:p.y+dy*ratio,h:fromH+(height-fromH)*ratio,fromH,fromX:p.x,fromY:p.y,start:now,release,
     until:release+Math.max(115,length*ratio/(skill?800:640)*1000),kind:'ranger',projectile:true,skill};
    p.drawUntil=release;p.hitReady=release+155;p.effect=shot;
-   shots.push({p,shot,previous:0,lock:a.autoAim?enemy:null});return;
+   // Preserve the actual aim offset during the draw only for a confirmed contact.
+   const marked=!a.autoAim&&end.hitId!=null&&[...mobs,...life.lambs].find(t=>t.id===end.hitId&&t.hp>0&&t.z===p.zone);
+   const follow=marked&&trace(point(shot,0),point(shot,1),marked)?{m:marked,x:marked.x,y:marked.y}:null;
+   shots.push({p,shot,previous:0,lock:a.autoAim?enemy:null,follow,positions:new Map()});return;
   }
   if(!a.impact&&skill&&p.mana<15)return {error:'Bu yetenek için 15 mana gerekli.'};
   let m=(typeof a.target==='string'&&a.target.startsWith('lamb')?life.lambs:mobs).find(m=>m.id===a.target&&m.state!=='Hidden'&&m.z===p.zone&&m.hp>0);
@@ -328,19 +331,33 @@ function advanceShots(now,online){
      s.until=s.release+Math.max(115,d/(s.skill?800:640)*1000);
     }
    }
+   const f=entry.follow;
+   if(f&&f.m.hp>0&&Math.hypot(f.m.x-f.x,f.m.y-f.y)<=50){
+    s.x+=f.m.x-f.x;s.y+=f.m.y-f.y;
+    s.h+=floor(f.m.x,f.m.y)-floor(f.x,f.y);
+   }
    const yaw=Math.atan2(s.x-p.x,s.y-p.y);
    s.fromX=p.x-2.04*Math.cos(yaw);s.fromY=p.y+2.04*Math.sin(yaw);
-   s.fromH=floor(p.x,p.y)+(p.crouch?1.27:1.59);entry.released=true;
+   s.fromH=floor(p.x,p.y)+(p.crouch?1.27:1.59);
+   // A sight point defines a direction, not the end of the projectile.
+   const dx=s.x-s.fromX,dy=s.y-s.fromY,dh=s.h-s.fromH;
+   const range=classes[p.cls].range+(s.skill?110:0);
+   const scale=range/Math.max(.001,Math.hypot(dx,dy,dh*20));
+   s.x=s.fromX+dx*scale;s.y=s.fromY+dy*scale;s.h=s.fromH+dh*scale;
+   s.until=s.release+range/(s.skill?800:640)*1000;
+   entry.released=true;
   }
   const t=Math.min(1,(now-s.release)/(s.until-s.release));
   const start=point(s,previous),end=point(s,t),finish=point(s,1);
   let first=null,best=Infinity,zone='body';
   for(const mob of [...mobs,...life.lambs]){
    if(mob.hp<=0||mob.state==='Hidden'||mob.z!==p.zone)continue;
-   const hit=trace(start,end,mob);
+   const relative=movingStart(start,mob,entry.positions.get(mob));
+   entry.positions.set(mob,{x:mob.x,y:mob.y});
+   const hit=trace(relative,end,mob);
    if(!hit||hit.t>=best)continue;
    first=mob;best=hit.t;
-   zone=trace(start,finish,mob)?.zone||hit.zone;
+   zone=trace(relative,finish,mob)?.zone||hit.zone;
   }
   const steps=Math.max(1,Math.ceil(Math.hypot(end.x-start.x,end.z-start.z)*6));
   let ground=false;

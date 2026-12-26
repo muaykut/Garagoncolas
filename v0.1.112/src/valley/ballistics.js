@@ -12,7 +12,8 @@ export function volumes(m){
  }
  const h=landHeight(x,z);
  return [['head',x,h+1.96,z,.34,.34,.34],['heart',x,h+1.46,z,.19,.155,.285],
-  ['body',x,h+1.32,z,.52,.47,.34],['body',x,h+.92,z,.38,.31,.31],
+  ['body',x,h+1.36,z,.55,.47,.39],['body',x,h+.96,z,.4,.33,.39],
+  ...[-1,1].flatMap(s=>[['body',x+s*.48,h+1.55,z,.235,.23,.235],['body',x+s*.63,h+1.17,z,.2,.45,.21]]),
   ...[-1,1].map(s=>['body',x+s*.22,h+.47,z,.18,.56,.2])];
 }
 // Earliest entry on a finite segment. A vital area can lie inside the torso.
@@ -32,4 +33,10 @@ export function trace(a,b,m){
 }
 export function point(s,t){
  return {x:(s.fromX+(s.x-s.fromX)*t)/20-30,y:s.fromH+(s.h-s.fromH)*t,z:(s.fromY+(s.y-s.fromY)*t)/20-18};
+}
+
+// Test in the target's moving frame so a crossing between ticks counts.
+export function movingStart(a,m,prev){
+ if(!prev||Math.hypot(m.x-prev.x,m.y-prev.y)>40)return a;
+ return {x:a.x+(m.x-prev.x)/20,z:a.z+(m.y-prev.y)/20,y:a.y+floor(m.x,m.y)-floor(prev.x,prev.y)};
 }

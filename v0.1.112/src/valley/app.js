@@ -155,7 +155,7 @@ const sounds=new Map();
 function castYaw(){return scene.yaw+Math.PI}
 function readyToCast(p){
  return !p.life.cast&&!p.life.job&&!p.life.tree&&!p.life.corpse&&!p.life.nearTrader&&
-  (!F.requireRod||p.bag.basic_fishing_rod)&&fishingSpot(p,castYaw());
+  fishingSpot(p,castYaw());
 }
 function updateLife(p){
  const life=p.life;if(!life)return;
@@ -164,6 +164,7 @@ function updateLife(p){
  const remaining=Math.ceil((p.mealUntil-data.serverNow)/1000);
  const food=remaining>0?'  ·  +%15 hasar '+Math.floor(remaining/60)+':'+String(remaining%60).padStart(2,'0'):p.bag.grilledChop?'  ·  [3] Pirzola ×'+p.bag.grilledChop:'';
  setText('lifeHud','Enerji '+Math.floor(p.currentEnergy)+'/'+C.maxEnergy+' · Balta '+p.axeDurability+' [L]'+food);
+ setText('rodLife',p.rodDurability+'/'+C.toolMaxDurability);
  setText('axeLife',p.axeDurability+'/'+C.toolMaxDurability);setText('treesCut',p.choppedCount);
  const rank=p.gatheringRank+' '+p.gatheringLevel;
  setText('rankName',rank);setText('lifeXp',life.next?p.gatheringXP+' / '+life.next+' XP':'En yüksek seviye');
@@ -174,7 +175,7 @@ function updateLife(p){
  setText('fishCount',p.totalCasts+' / '+Object.values(p.catchesById).reduce((a,b)=>a+b,0));
  const ready=readyToCast(p);
  $('gatherBox').classList.toggle('hidden',!!life.cast||!(ready||life.corpse||life.tree||life.nearTrader));
- if(ready){setText('gatherLabel','[E / Space] Olta At');$('gatherBar').hidden=true}
+ if(ready){setText('gatherLabel',F.requireRod&&!p.rodDurability?'Oltanı Erzakçı Selim’de onar':'[E / Space] Olta At');$('gatherBar').hidden=true}
  if(life.tree||life.nearTrader){
   setText('gatherLabel',life.nearTrader?'G  Erzakçı Selim · Satış ve onarım':life.job?'Huş kesiliyor · E / Esc ile iptal':life.reason||'E  Kesilebilir huş · 1 enerji');
   $('gatherBar').hidden=!life.job;$('gatherBar').value=life.job?.progress||0;
@@ -302,12 +303,12 @@ $('openMap').onclick=()=>openPanel('atlas');$('closePanel').onclick=closePanel;
 function nearService(type,p){return type==='supply'?p.life.nearTrader:type==='storage'?p.nearStorage:p.nearMerchant}
 let saleKey='';
 function renderSales(p){
- const key=JSON.stringify([p.bag,p.gold,p.toolDurability,p.axeDurability]);
+ const key=JSON.stringify([p.bag,p.gold,p.toolDurability,p.axeDurability,p.rodDurability]);
  if(saleKey===key)return;
  saleKey=key;
  setText('saleBalance','Kesende '+p.gold+' altın var. Satmak istediğin miktarı seç.');
- setText('toolStatus','Balta '+p.axeDurability+'/100 · Bıçak '+p.toolDurability+'/100');
- $('mend').disabled=p.gold<10||(p.axeDurability===100&&p.toolDurability===100);
+ setText('toolStatus','Olta '+p.rodDurability+'/100 · Balta '+p.axeDurability+'/100 · Bıçak '+p.toolDurability+'/100');
+ $('mend').disabled=p.gold<10||(p.axeDurability===100&&p.toolDurability===100&&p.rodDurability===100);
  const list=$('saleList');list.replaceChildren();
  for(const [item,price] of Object.entries(prices)){
   const count=p.bag[item]||0,row=document.createElement('div');

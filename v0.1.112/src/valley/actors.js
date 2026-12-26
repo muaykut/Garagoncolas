@@ -219,7 +219,7 @@ export class Actors{
    batch.visible=batch.count>0;
    if(batch.visible)batch.instanceMatrix.needsUpdate=true;
   }
-  view.effects.fly(this.arrows,clock);view.effects.end();
+  view.effects.fly(this.arrows,view.snapshot?view.snapshot.serverNow+performance.now()-view.receivedAt:clock);view.effects.end();
  }
  player(q,view,now,clock){
   const s=q.src,e=s.effect,m=q.model;
@@ -261,7 +261,7 @@ export class Actors{
    pose.fishing=!!cast;
    pose.swing=cast?Math.max(0,1-(view.snapshot.serverNow+performance.now()-view.receivedAt-cast.castTime)/450):0;
    animateHero(m.bones,pose,now);
-   if(!work)drawPose(m,q.bow,shot,clock);
+   if(!work&&!cast&&!blade)drawPose(m,q.bow,shot,clock,pose);
   }else{
    this.show(q,work?'work':react?'react':hit?'hit':q.walk?'walk':'idle',
     work?0:react?react*4:hit?hit*6:q.walk?now/125%8:0,q.angle,true);

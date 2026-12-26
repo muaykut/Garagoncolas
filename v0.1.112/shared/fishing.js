@@ -1,7 +1,7 @@
 export const fishing={
  mode:'hybrid',requireRod:true,requireBait:false,baitId:null,
- castMaxDistance:12,seaLevel:-.58,minDepth:.26,
- castMs:720,minWaitSec:2.5,maxWaitSec:6.5,dipMs:450,pullWindowSec:2.2,latencyGraceMs:120,resolveMs:500,
+ shoreRange:2,castMinDistance:2.5,castMaxDistance:5.5,seaLevel:-.58,minDepth:.26,
+ castMs:720,minWaitSec:10,maxWaitSec:60,dipMs:450,pullWindowSec:2.2,latencyGraceMs:120,resolveMs:500,
  goodWidth:.28,perfectWidth:.08,xpNeeded:i=>50+i*15,
  catches:{
   sudak_fish:{name:'Sudak Balığı',sellPrice:20,xp:25,good:.20,perfect:.25,icon:'🐟'},
@@ -20,4 +20,10 @@ export function phase(s,t){
  if(t<s.land)return 'Casting';
  if(t<s.biteTime)return 'Waiting';
  return t<s.reel?'Biting':'Reeling';
+}
+
+// Shared triangular wave. One traversal takes pullWindowSec seconds.
+export function needle(s,now){
+ const u=Math.max(0,now-s.reel)*s.barSpeed%2;
+ return 1-Math.abs(1-u);
 }

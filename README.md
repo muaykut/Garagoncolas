@@ -13,7 +13,7 @@ ALLAH AŞKINA DOSYA ATMAYIN RELEASE OLARAK YÜKLEYİN
 
 ## Güncel sürüm
 
-[v0.1.111 oyun dosyaları ve başlatma talimatları](v0.1.111/README.md)
+[v0.1.112 oyun dosyaları ve başlatma talimatları](v0.1.112/README.md)
 
 ## Yeni release nasıl yayımlanır?
 
@@ -31,7 +31,7 @@ Yeni oyun dosyalarını [GitHub Releases](https://github.com/muaykut/Garagoncola
 
 ### v0.1.111
 
-- [Windows otomatik sunucu kurucusu](https://github.com/muaykut/Garagoncolas/releases/download/v0.1.111/otomatik-sunucu.cmd) eklendi. [Kurulum ve kaldırma](v0.1.111/README.md)
+- [Windows otomatik sunucu kurucusu](https://github.com/muaykut/Garagoncolas/releases/download/v0.1.111/otomatik-sunucu.cmd) eklendi. [Kurulum ve kaldırma](https://github.com/muaykut/Garagoncolas/releases/tag/v0.1.111)
 
 [Garagoncolas v0.1.111](https://github.com/muaykut/Garagoncolas/releases/tag/v0.1.111)
 

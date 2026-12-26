@@ -312,6 +312,12 @@ export function landscape(scene){
 }
 
 export function dress(mesh,atlas){
+ const cape=mesh.name==='Cape';
+ if(cape){
+  // The cape shares its source material with face wrap and trim.
+  mesh.material=mesh.material.clone();
+  mesh.receiveShadow=false;
+ }
  const mat=mesh.material;
  if(!mat||!['linen','cape','leather','dark','bronze','skin','eye','staff','gem'].includes(mat.name))return;
  if(!mesh.geometry.attributes.normal)mesh.geometry.computeVertexNormals();
@@ -322,8 +328,10 @@ export function dress(mesh,atlas){
  mat.roughness=layer===6?.46:layer===13?.94:.73;mat.metalness=layer===6?.52:0;
  const tints={linen:0xacc7ca,cape:0x64989b,leather:0xb57949,dark:0x596475,bronze:0xffc679,staff:0x946446};
  mat.color.setHex(tints[mat.name]);
- mat.customProgramCacheKey=()=> 'warden-surface-'+layer;
+ mat.customProgramCacheKey=()=> 'warden-surface-'+layer+(cape?'-cape':'');
  mat.onBeforeCompile=s=>{
+  if(cape)s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',
+   'outgoingLight=mix(diffuseColor.rgb*0.62,outgoingLight,0.38);\n#include <opaque_fragment>');
   s.uniforms.surfaces=atlas;
   s.vertexShader='varying vec3 garment;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n garment=position;');
   s.fragmentShader='varying vec3 garment;uniform highp sampler2DArray surfaces;\n'+s.fragmentShader.replace('#include <color_fragment>',`

@@ -31,6 +31,8 @@ Yeni oyun dosyalarını [GitHub Releases](https://github.com/muaykut/Garagoncola
 
 ### v0.1.111
 
+- [Windows otomatik sunucu kurucusu](https://github.com/muaykut/Garagoncolas/releases/download/v0.1.111/otomatik-sunucu.cmd) eklendi. [Kurulum ve kaldırma](v0.1.111/README.md)
+
 [Garagoncolas v0.1.111](https://github.com/muaykut/Garagoncolas/releases/tag/v0.1.111)
 
 - Fındıklı kıyısında balıkçılık eklendi. Üçüncü dalıştan sonra E, Boşluk veya sol tıkla çekiş yapılabilir. Balıkçılık seviyesi, XP ve av sayıları kaydedilir.

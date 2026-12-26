@@ -1,5 +1,16 @@
 # Garagoncolas · v0.1.111
 
+## Windows’ta otomatik sunucu
+
+Windows 10/11, Node.js 22 veya daha güncel bir LTS sürümü ve npm gerekir. İlk kurulum internet bağlantısı gerektirebilir.
+
+1. Oyunu kalıcı, yalnızca kendi hesabınızın yazabildiği bir klasöre çıkarın. Klasörde `otomatik-sunucu.cmd` yoksa [kurucuyu indirin](https://github.com/muaykut/Garagoncolas/releases/download/v0.1.111/otomatik-sunucu.cmd) ve `oyunu-ac.cmd` yanına koyun.
+2. `otomatik-sunucu.cmd` dosyasına çift tıklayıp **1** seçin. Oyun sunucusu şimdi ve her Windows oturum açılışında arka planda başlar. Beklenmedik kapanmada yaklaşık 15 saniye içinde yeniden denenir.
+3. Tarayıcıda oynamak için `oyunu-ac.cmd` dosyasını çalıştırın. Açık oyun dünyası otomatik bulunur.
+4. Kaldırmak için aynı kurucuda **2** seçin. Açık oyun Windows oturumu kapanana kadar çalışabilir. Kayıtlar korunur. Klasörü taşımadan veya başka bir sürüme geçmeden önce kaldırın.
+
+Bu seçenek her bilgisayarda ayrı bir yerel dünya çalıştırır. Birlikte oynamak için yalnızca ev sahibi sunucu açmalı, diğer oyuncular davet bağlantısını kullanmalıdır. LAN paylaşımı için `lan-ac.cmd` kullanın. Hamachi kullanacaksanız otomatik başlatmayı kaldırıp Windows oturumunu kapatıp açtıktan sonra `hamachi-ac.cmd` çalıştırın.
+
 ## Balıkçılık ve kasaplık
 
 - Fındıklı kıyısında balıkçılık eklendi. Üçüncü dalıştan sonra E, Boşluk veya sol tıkla çekiş yapılabilir. Balıkçılık seviyesi, XP ve av sayıları kaydedilir.

@@ -39,8 +39,6 @@ Yeni oyun dosyalarını [GitHub Releases](https://github.com/muaykut/Garagoncola
 
 [Garagoncolas v0.1.113](https://github.com/muaykut/Garagoncolas/releases/tag/v0.1.113)
 
-#### v0.1.112’den sonra neler değişti?
-
 ##### Wolfmark ve hareket
 - Ana karakter Wolfmark ile değiştirildi. Model yaklaşık 1,85 oyun birimine ölçeklendi. Özgün kıyafeti, malzemeleri ve dokuları korundu. Renkli dokular sRGB olarak işleniyor.
 - WASD veya yön tuşlarıyla yürüyün. Koşmak için Shift’i basılı tutun. Kaçınma Ctrl’ye taşındı. Ekrandaki tuş ipuçları ve yardım metinleri güncellendi.

@@ -1,0 +1,134 @@
+[
+  {
+    "id": "grilledChop",
+    "station": "kitchen",
+    "label": "Kızarmış Pirzola",
+    "inputs": {"lambMeat": 1, "green_wood": 1},
+    "output": {"grilledChop": 1}
+  },
+  {
+    "id": "iron_ingot",
+    "station": "smelter",
+    "label": "Demir Külçe",
+    "inputs": {
+      "iron_ore": 3
+    },
+    "output": {
+      "iron_ingot": 1
+    }
+  },
+  {
+    "id": "silver_ingot",
+    "station": "smelter",
+    "label": "Gümüş Külçe",
+    "inputs": {
+      "silver_ore": 3
+    },
+    "output": {
+      "silver_ingot": 1
+    }
+  },
+  {
+    "id": "timber",
+    "station": "woodshop",
+    "label": "Kereste",
+    "inputs": {
+      "green_wood": 3
+    },
+    "output": {
+      "timber": 1
+    }
+  },
+  {
+    "id": "coarse_leather",
+    "station": "tannery",
+    "label": "Ham Deri",
+    "inputs": {
+      "rawhide": 3
+    },
+    "output": {
+      "coarse_leather": 1
+    }
+  },
+  {
+    "id": "linen",
+    "station": "loom",
+    "label": "Keten Kumaş",
+    "inputs": {
+      "hemp_fiber": 3
+    },
+    "output": {
+      "linen": 1
+    }
+  },
+  {
+    "id": "stone_block",
+    "station": "stonecutting",
+    "label": "Taş Blok",
+    "inputs": {
+      "stone": 3
+    },
+    "output": {
+      "stone_block": 1
+    }
+  },
+  {
+    "id": "iron_armor",
+    "station": "outfitting",
+    "label": "Demir Göğüslük",
+    "inputs": {
+      "iron_ingot": 3,
+      "coarse_leather": 2
+    },
+    "output": {
+      "iron_armor": 1
+    }
+  },
+  {
+    "id": "cut_gem",
+    "station": "stonecutting",
+    "label": "Kesilmiş Taş",
+    "inputs": {
+      "raw_gem": 1,
+      "stone": 1
+    },
+    "output": {
+      "cut_gem": 1
+    }
+  },
+  {
+    "id": "health_potion",
+    "station": "arcana",
+    "label": "Can İksiri",
+    "inputs": {
+      "herb": 2
+    },
+    "output": {
+      "health_potion": 1
+    }
+  },
+  {
+    "id": "travel_ration",
+    "station": "kitchen",
+    "label": "Sahil Azığı",
+    "inputs": {
+      "meat": 1,
+      "herb": 1
+    },
+    "output": {
+      "travel_ration": 1
+    }
+  },
+  {
+    "id": "camp",
+    "station": "camp",
+    "label": "Saha Kampı",
+    "inputs": {
+      "flint": 1,
+      "green_wood": 2
+    },
+    "output": {
+      "camp": 1
+    }
+  }
+]

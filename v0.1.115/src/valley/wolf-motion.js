@@ -18,10 +18,12 @@ export function wolfMotion(root,bones){
  if(!idle||!walk||!run)throw new Error('Wolfmark hareket klipleri eksik');
  const cache=bones.map(b=>b.quaternion.clone());
  const rig=Object.fromEntries(bones.map(b=>[b.name,b]));
- const legs=['L_','R_'].map((s,i)=>({side:i?-1:1,thigh:rig[s+'Thigh'],shin:rig[s+'Shin'],foot:rig[s+'Foot'],anchor:null}));
+ const legs=['L_','R_'].map((s,i)=>({side:i?-1:1,thigh:rig[s+'Thigh'],shin:rig[s+'Shin'],foot:rig[s+'Foot'],anchor:null,planted:new V()}));
  let current=idle.play(),facing=null,phase=0,turn=0;
  const baseHip=rig.Hips.position.clone();
  const hip=rig.Hips;
+ const footPoint=new V(),difference=new V(),pole=new V(),footRotation=new Q(),footEuler=new T.Euler();
+ const strides=[walk,run],sides=['L','R'];
 
  function plant(leg,amount,running,deltaYaw){
   const {thigh,shin,foot,side}=leg;
@@ -34,11 +36,11 @@ export function wolfMotion(root,bones){
   const support=cycle<stance&&amount>.8;
   const lift=Math.max(0,baseHip.y-down-.11);
   const pitch=thigh.rotation.x+shin.rotation.x+foot.rotation.x;
-  const target=root.localToWorld(new V(side*mix(.17,.101,amount),0,forward));
+  const target=root.localToWorld(footPoint.set(side*mix(.17,.101,amount),0,forward));
   if(!support||Math.abs(deltaYaw)>.14)leg.anchor=null;
   if(support){
-   if(!leg.anchor)leg.anchor=target.clone();
-   const offset=leg.anchor.clone().sub(target);
+   if(!leg.anchor)leg.anchor=leg.planted.copy(target);
+   const offset=difference.copy(leg.anchor).sub(target);
    offset.y=0;
    if(offset.length()>.125)leg.anchor.copy(target);
    else target.addScaledVector(offset,1-smooth(cycle,stance-.046,stance));
@@ -48,8 +50,8 @@ export function wolfMotion(root,bones){
   const s=Math.sin(yaw),c=Math.cos(yaw);
   const gradient=(terrainHeight(target.x+s*.12,target.z+c*.12)-terrainHeight(target.x-s*.12,target.z-c*.12))/.24;
   const slope=T.MathUtils.clamp(Math.atan(gradient),-.32,.32)*(1-smooth(lift,0,.09));
-  const rotation=new Q().setFromEuler(new T.Euler(pitch-slope,yaw+side*.05*(1-amount),0,'YXZ'));
-  solveChain(thigh,shin,foot,target,new V(s+.045*side*c,0,c-.045*side*s),rotation);
+  const rotation=footRotation.setFromEuler(footEuler.set(pitch-slope,yaw+side*.05*(1-amount),0,'YXZ'));
+  solveChain(thigh,shin,foot,target,pole.set(s+.045*side*c,0,c-.045*side*s),rotation);
  }
 
  function step(q,pose,dt,now,sprinting,initialYaw){
@@ -73,17 +75,17 @@ export function wolfMotion(root,bones){
   const runWeight=run.isRunning()?run.getEffectiveWeight():0;
   const length=mix(1.4,2.8,runWeight);
   const advance=moving?Math.min(q.travel,dt*7)/length:0;
-  for(const action of [walk,run]){
+  for(const action of strides){
    const duration=action.getClip().duration;
    action.time=phase*duration;
    action.timeScale=advance*duration/dt;
   }
   phase=(phase+advance)%1;
-  bones.forEach((bone,i)=>bone.quaternion.copy(cache[i]));
+  for(let i=0;i<bones.length;i++)bones[i].quaternion.copy(cache[i]);
   hip.position.copy(baseHip);
   mixer.update(dt);
   baseHip.copy(hip.position);
-  bones.forEach((bone,i)=>cache[i].copy(bone.quaternion));
+  for(let i=0;i<bones.length;i++)cache[i].copy(bones[i].quaternion);
   const weight=a=>a.isRunning()?a.getEffectiveWeight():0;
   const amount=Math.min(1,weight(walk)+weight(run)),running=weight(run);
   pose.phase=phase*Math.PI*2;pose.weight=amount;
@@ -95,7 +97,7 @@ export function wolfMotion(root,bones){
   rig.Chest.rotation.z=-.029*shift-.017*turn;
   rig.Neck.rotation.y=-.059*swing+.04*turn;
   rig.Head.rotation.y=-.044*swing+.049*turn;
-  for(const side of ['L','R']){
+  for(const side of sides){
    const sign=side==='L'?1:-1;
    const arm=rig[side+'_UpperArm'],elbow=rig[side+'_Forearm'];
    arm.rotation.x=mix(arm.rotation.x,.065+sign*swing*(.365+.228*running),amount);

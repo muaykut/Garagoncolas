@@ -1,3 +1,4 @@
+import {writeInstance,flushInstances} from './frame-budget.js';
 import {arrow} from './archery.js';
 import * as T from 'three';
 import {landHeight,clamp} from './world-geometry.js';
@@ -33,15 +34,18 @@ export class Effects{
  begin(){for(let i=0;i<3;i++)this.batches[i].count=0}
  end(){
   for(let i=0;i<3;i++){
-   const m=this.batches[i];m.visible=m.count>0;
-   if(m.visible)m.instanceMatrix.needsUpdate=m.instanceColor.needsUpdate=true;
+   flushInstances(this.batches[i]);
   }
  }
  put(i,x,y,z,w,h,d,color,yaw=0,slope=0){
   const m=this.batches[i],a=this.matrix.makeRotationY(yaw);
   a.elements[0]*=w;a.elements[2]*=w;a.elements[5]=h;
   a.elements[8]*=d;a.elements[10]*=d;a.elements[9]=slope;
-  m.setMatrixAt(m.count,a.setPosition(x,y,z));m.setColorAt(m.count++,colors.get(color));
+  const index=m.count++,rgb=colors.get(color),data=m.instanceColor.array,offset=index*3;
+  writeInstance(m,index,a.setPosition(x,y,z));
+  if(data[offset]!==Math.fround(rgb.r)||data[offset+1]!==Math.fround(rgb.g)||data[offset+2]!==Math.fround(rgb.b)){
+   m.setColorAt(index,rgb);m.colorDirty=true;
+  }
  }
  fly(shots,clock){
   let count=0;

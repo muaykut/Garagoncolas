@@ -1,6 +1,8 @@
+import {writeInstance,flushInstances} from './frame-budget.js';
+import {grassPlacement} from './meadow.js';
 import {graniteGeometry,graniteMaterial} from './granite.js';
 import * as T from 'three';
-import {Mesh,terrain} from './world-geometry.js';
+import {terrain,terrainHeight} from './world-geometry.js';
 import {meshArrays} from '../realm/mesh-arrays.js';
 
 // Transfer one compact record per tuft or stone, not a full copy of every vertex.
@@ -12,41 +14,62 @@ export function scenery(ix,iz,detail,pines){
  arrays.rocks=new Float32Array(instances.rocks);
  return arrays;
 }
-function prototype(mesh){
- const g=new T.BufferGeometry();
- for(const [key,values] of Object.entries(meshArrays(mesh,true)))g.setAttribute(key,new T.BufferAttribute(values,3));
- return g;
-}
 const transform=new T.Matrix4();
-const shades=[0x787e4a,0x56613b].map(hex=>new T.Color().setRGB(
- ((hex>>16)/255)**2.2,((hex>>8&255)/255)**2.2,((hex&255)/255)**2.2));
+const shades=[new T.Color(.86,.94,.87),new T.Color(1.08,1.03,.94)];
 export function groundCover(scene,env,capacity,pool){
- const card=new Mesh();
- card.quad([-1,0,0],[1,0,0],[1,1,0],[-1,1,0],'#ffffff');
- const grass=prototype(card);
- grass.setAttribute('surfaceUV',new T.Float32BufferAttribute([0,0,12,1,0,12,1,1,12,0,0,12,1,1,12,0,1,12],3));
+ const grass=new T.PlaneGeometry(2,1,1,3).translate(0,.5,0);
  const stones=new T.InstancedMesh(graniteGeometry(),graniteMaterial(pool),capacity);
  stones.castShadow=stones.receiveShadow=true;stones.count=0;stones.visible=false;scene.add(stones);
  return {
   grass,
-  plant(data){
+  plant(data,floor){
    if(!data.length)return null;
-   const batch=new T.InstancedMesh(grass,env.terrain,data.length/3);
+   const field=env.forest.field;
+   const inPasture=field.centers.some(p=>Math.hypot(p.x-floor.geometry.attributes.position.getX(0)-12,p.y-floor.geometry.attributes.position.getZ(0)-12)<32);
+   const batch=new T.InstancedMesh(grass,env.forest.blades,data.length/3+(inPasture?5600:0));
+   const {position,color}=floor.geometry.attributes;
+   const stride=65,step=24/64;
+   const rootShade=new Float32Array(color.count);
    let k=0;
-   for(let i=0;i<data.length;i+=6){
-    const x=data[i],y=data[i+1],z=data[i+2],size=data[i+3];
+   function plantTuft(x,z,size,tint,other){
+    const tuft=grassPlacement(env.forest.field,x,z,size);
+    if(!tuft)return;
+    const {height,lean,width,h:y}=tuft;
+    const u=(x-position.getX(0))/step,v=(z-position.getZ(0))/step;
+    for(let row=Math.floor(v);row<=Math.floor(v)+1;row++)for(let col=Math.floor(u);col<=Math.floor(u)+1;col++){
+     if(row<=0||row>=64||col<=0||col>=64)continue;
+     const n=row*stride+col;
+     rootShade[n]=Math.max(rootShade[n],height*.46*(1-Math.abs(col-u))*(1-Math.abs(row-v)));
+    }
     for(let j=0;j<2;j++){
-     const angle=x+z+1.57*j,s=Math.sin(angle),c=Math.cos(angle),r=.64*size;
-     transform.set(r*c,.09*size,-s,x,0,size+.055,0,y-.055,r*s,0,c,z,0,0,0,1);
-     batch.setMatrixAt(k,transform);batch.setColorAt(k++,shades[data[i+4+j]]);
+     const angle=x*23.41+z*11.73+1.57*j,s=Math.sin(angle),c=Math.cos(angle),r=width;
+     const slope=(terrainHeight(x+r*c,z+r*s)-terrainHeight(x-r*c,z-r*s))*.5;
+     transform.set(r*c,lean*size*c,-s,x,slope,height+.059,0,y-.059,r*s,lean*size*s,c,z,0,0,0,1);
+     batch.setMatrixAt(k,transform);batch.setColorAt(k++,shades[j?other:tint]);
     }
    }
+   for(let i=0;i<data.length;i+=6)plantTuft(data[i],data[i+2],data[i+3],data[i+4],data[i+5]);
+   if(inPasture){
+    const x0=position.getX(0),z0=position.getZ(0);
+    let seed=((x0+201)*9317+(z0+199)*5279)>>>0;
+    const rand=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296);
+    for(let i=0;i<2800;i++){
+     const x=x0+rand()*24,z=z0+rand()*24;
+     if(!field.centers.some(p=>(p.x-x)**2+(p.y-z)**2<225))continue;
+     plantTuft(x,z,.11+rand()*.24,0,1);
+    }
+   }
+   for(let n=0;n<color.count;n++){
+    const f=1-rootShade[n];
+    color.setXYZ(n,color.getX(n)*f,color.getY(n)*f,color.getZ(n)*f);
+   }
+   batch.count=k;
    batch.receiveShadow=true;batch.castShadow=false;batch.computeBoundingSphere();
    batch.boundingSphere.radius+=.17;
    return batch;
   },
   refresh(chunks){
-   stones.count=0;
+   const oldCount=stones.count;stones.count=0;
    for(const {obj,rocks} of chunks.values())if(obj.visible){
     for(let i=0;i<rocks.length;i+=4){
      const s=rocks[i+3];
@@ -54,10 +77,11 @@ export function groundCover(scene,env,capacity,pool){
      transform.makeRotationY(angle).multiplyScalar(s);
      transform.elements[15]=1;
      transform.setPosition(rocks[i],rocks[i+1],rocks[i+2]);
-     stones.setMatrixAt(stones.count++,transform);
+     writeInstance(stones,stones.count++,transform);
     }
    }
-   stones.visible=stones.count>0;stones.instanceMatrix.needsUpdate=true;stones.computeBoundingSphere();
+   if(stones.matrixDirty||oldCount!==stones.count)stones.computeBoundingSphere();
+   flushInstances(stones);
   }
  };
 }
@@ -69,6 +93,10 @@ export function pineVisibility(near,far){
  const matrices=Array.from({length:near.instanceMatrix.count},()=>new T.Matrix4());
  const visible=new Int8Array(near.instanceMatrix.count);
  const previous=new T.Frustum();
+ function unchanged(frustum){
+  for(let i=0;i<6;i++)if(!previous.planes[i].equals(frustum.planes[i]))return false;
+  return true;
+ }
  let dirty=true;
  return {
   rebuild(chunks,height){
@@ -85,7 +113,7 @@ export function pineVisibility(near,far){
   entries:[],
   update(view,frustum,target){
    if(!dirty&&camera.equals(view.position)&&sun.equals(target)&&
-      previous.planes.every((plane,i)=>plane.equals(frustum.planes[i])))return;
+      unchanged(frustum))return;
    previous.copy(frustum);
    camera.copy(view.position);sun.copy(target);
    let changed=dirty;
@@ -98,14 +126,15 @@ export function pineVisibility(near,far){
     if(state!==visible[i]){visible[i]=state;changed=true}
    }
    if(!changed)return;
+   const oldNear=near.count,oldFar=far.count;
    dirty=false;near.count=far.count=0;
    for(let i=0;i<this.entries.length;i++)if(visible[i]){
     const batch=visible[i]===1?near:far;
-    batch.setMatrixAt(batch.count++,this.entries[i].m);
+    writeInstance(batch,batch.count++,this.entries[i].m);
    }
-   near.visible=near.count>0;far.visible=far.count>0;
-   near.instanceMatrix.needsUpdate=far.instanceMatrix.needsUpdate=true;
-   near.computeBoundingSphere();far.computeBoundingSphere();
+   if(near.matrixDirty||oldNear!==near.count)near.computeBoundingSphere();
+   if(far.matrixDirty||oldFar!==far.count)far.computeBoundingSphere();
+   flushInstances(near);flushInstances(far);
   }
  };
 }

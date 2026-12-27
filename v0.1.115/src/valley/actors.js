@@ -1,3 +1,4 @@
+import {writeInstance,flushInstances} from './frame-budget.js';
 import {workMotion} from './work-motion.js';
 import {bladePose,shaftPose} from './aim-pose.js';
 import {FishingRig} from './fishing.js';
@@ -21,6 +22,7 @@ function geometry(frame,next){
  }
  g.computeBoundingSphere();return g;
 }
+const guardPose={guard:true};
 export class Actors{
  constructor(scene,surface){
   this.arrows=[];
@@ -58,7 +60,7 @@ export class Actors{
    // The same resting pose is shared. Keep the original shadow distance.
    job.batches=[false,true].map(shadow=>{
     const mesh=new T.InstancedMesh(job.frames[0],this.surface,128);
-    mesh.castShadow=shadow;mesh.receiveShadow=true;mesh.frustumCulled=false;
+    mesh.matrixAutoUpdate=false;mesh.castShadow=shadow;mesh.receiveShadow=true;mesh.frustumCulled=false;
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
     mesh.count=0;mesh.visible=false;
     this.scene.add(mesh);this.idleBatches.push(mesh);
@@ -103,15 +105,18 @@ export class Actors{
    const m=new T.Mesh(this.empty,this.surface);
    const x=n[0]/20-30,z=n[1]/20-18;
    m.position.set(x,landHeight(x,z),z);m.castShadow=m.receiveShadow=true;
-   this.scene.add(m);n.push(job,m);
+   m.updateMatrix();m.matrixAutoUpdate=false;this.scene.add(m);n.push(job,m);
   }
  }
- sync(data,colors,models){
+ sync(data,colors,models,atlas){
   this.arrows=data?.arrows||[];this.version++;this.players.length=this.mobs.length=0;
   if(data){
    this.add(data.me,true,true,colors,models);
    for(const q of data.players)this.add(q,true,false,colors,models);
-   for(const q of data.mobs)this.add(q,false,false,colors,models);
+   for(const q of data.mobs){
+    this.add(q,false,false,colors,models);
+    if(atlas)atlas.consider(q);
+   }
   }
   for(const [key,q] of this.records)if(q.version!==this.version){
    q.tools?.dispose();q.rig?.dispose();this.scene.remove(q.mesh);this.records.delete(key);
@@ -122,12 +127,16 @@ export class Actors{
   let q=this.records.get(key);
   if(!q){
    const mesh=new T.Mesh(this.empty,this.surface);
-   mesh.morphTargetInfluences=[0];mesh.visible=false;mesh.receiveShadow=true;
+   mesh.matrixAutoUpdate=src.kind==='lamb';mesh.morphTargetInfluences=[0];mesh.visible=false;mesh.receiveShadow=true;
    this.scene.add(mesh);
    q={mesh,x:src.x,y:src.y,angle:0,seed:player?0:Number(String(src.id).slice(4))||0};
    this.records.set(key,q);
   }
   q.src=src;q.version=this.version;q.local=local;
+  if(!player){
+   const opponent=src.aggro==null?null:this.records.get('p'+src.aggro);
+   q.opponent=opponent?.version===this.version&&opponent.src.id===src.aggro?opponent:null;
+  }
   q.model=player&&(local?models.get('hero:local'):models.get('hero:'+src.cls)||models.get('hero'));
   if(q.model){
    if(q.weapon!==src.weapon||q.offhand!==src.offhand||q.equipped!==q.model){
@@ -168,19 +177,23 @@ export class Actors{
   if(!geo)return;
   m.visible=true;m.geometry=geo;m.castShadow=shadow;
   m.morphTargetInfluences[0]=frames?f%1:0;
-  m.position.set(q.a,q.h,q.b);m.rotation.set(0,angle,0);
+  const changed=m.position.x!==q.a||m.position.y!==q.h||m.position.z!==q.b||m.rotation.y!==angle;
+  if(changed||m.matrixAutoUpdate||!q.placed){
+   m.position.set(q.a,q.h,q.b);m.rotation.set(0,angle,0);
+   if(!m.matrixAutoUpdate)m.updateMatrix();
+   q.placed=true;
+  }
   const batch=state==='idle'&&q.set.idle?.batches?.[shadow?1:0];
   if(batch&&batch.count<batch.instanceMatrix.count){
    m.visible=false;
-   m.updateMatrix();
-   batch.setMatrixAt(batch.count++,m.matrix);
+   writeInstance(batch,batch.count++,m.matrix);
   }
  }
  update(view,p,target,now,clock,alpha){
   this.grove?.update(p.src||p,clock);
   this.ring.visible=false;
   if(this.guard)this.guard.visible=Math.hypot(p.x-guard.x,p.y-guard.y)<700;
-  if(this.guard?.visible&&this.guardBones)animateHero(this.guardBones,{guard:true},now);
+  if(this.guard?.visible&&this.guardBones)animateHero(this.guardBones,guardPose,now);
   if(this.smith){
    const m=this.smith,dx=p.x/20-30-m.position.x,dz=p.y/20-18-m.position.z;
    m.visible=Math.hypot(dx,dz)<35;
@@ -195,8 +208,8 @@ export class Actors{
   for(let i=0;i<this.mobs.length;i++){
    const q=this.mobs[i],s=q.src,m=q.mesh;
    m.visible=false;this.smooth(q,s.x,s.y,alpha,clock);
-   const distance=Math.hypot(q.x-p.x,q.y-p.y);
-   if(distance>=750)continue;
+   const dx=q.x-p.x,dy=q.y-p.y,distanceSq=dx*dx+dy*dy;
+   if(distanceSq>=750*750)continue;
    view.mobBounds.center.set(q.a,q.h+1,q.b);
    if(!view.frustum.intersectsSphere(view.mobBounds))continue;
    const lamb=s.kind==='lamb';
@@ -207,28 +220,30 @@ export class Actors{
    if(lamb){
     const state=s.hp<=0?'Dead':s.state;
     let f=state==='Dead'?0:(now/(state==='Flee'?52:state==='Wander'?110:380)+q.seed)%8;
-    if(distance>490)f=Math.floor(f);
-    this.show(q,state,f,s.angle,distance<490);
+    if(distanceSq>490*490)f=Math.floor(f);
+    this.show(q,state,f,s.angle,distanceSq<490*490);
     const v=m.position,hit=clamp(1-(clock-s.damageEvent?.start)/260,0,1)||0;
-    v.y=terrainHeight(q.a,q.b)+.12*Math.sin(hit*Math.PI);
-    this.normal.set(terrainHeight(q.a-.3,q.b)-terrainHeight(q.a+.3,q.b),.6,
+    if(q.slopeX!==q.a||q.slopeZ!==q.b){
+     q.slopeX=q.a;q.slopeZ=q.b;q.floorY=terrainHeight(q.a,q.b);
+     this.normal.set(terrainHeight(q.a-.3,q.b)-terrainHeight(q.a+.3,q.b),.6,
       terrainHeight(q.a,q.b-.3)-terrainHeight(q.a,q.b+.3)).normalize();
-    m.quaternion.premultiply(this.tilt.setFromUnitVectors(m.up,this.normal));
+     this.tilt.setFromUnitVectors(m.up,this.normal);
+     q.tx=this.tilt.x;q.ty=this.tilt.y;q.tz=this.tilt.z;q.tw=this.tilt.w;
+    }
+    v.y=q.floorY+.12*Math.sin(hit*Math.PI);
+    m.quaternion.premultiply(this.tilt.set(q.tx,q.ty,q.tz,q.tw));
     m.scale.setScalar(s.fade?clamp((s.fade-clock)/450,0,1):1);
     m.material=hit>.65?this.flash:this.surface;
    }else{
-    for(let j=0;j<this.players.length;j++){
-     const opponent=this.players[j];
-     if(opponent.src.id===s.aggro){q.angle=Math.atan2(opponent.x-q.x,opponent.y-q.y);break}
-    }
+    const opponent=q.opponent;
+    if(opponent)q.angle=Math.atan2(opponent.x-q.x,opponent.y-q.y);
     const hit=(clock-s.swingStart)/700,attack=hit>0&&hit<1;
-    this.show(q,attack?'hit':q.walk?'walk':'idle',attack?hit*6:q.walk?now/125%8:0,q.angle,distance<600);
+    this.show(q,attack?'hit':q.walk?'walk':'idle',attack?hit*6:q.walk?now/125%8:0,q.angle,distanceSq<600*600);
    }
   }
   for(let i=0;i<this.players.length;i++)this.player(this.players[i],view,now,clock);
   for(const batch of this.idleBatches){
-   batch.visible=batch.count>0;
-   if(batch.visible)batch.instanceMatrix.needsUpdate=true;
+   flushInstances(batch);
   }
   view.effects.fly(this.arrows,view.snapshot?view.snapshot.serverNow+performance.now()-view.receivedAt:clock);view.effects.end();
  }

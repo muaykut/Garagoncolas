@@ -1,0 +1,26 @@
+import assert from 'node:assert/strict';
+import {AtlasMarkers} from '../src/valley/atlas-markers.js';
+import {Actors} from '../src/valley/actors.js';
+const markers=new AtlasMarkers(20,3),me={x:1000,y:700};
+const make=(dx,dy=0)=>({x:1000+dx,y:700+dy,hp:10});
+const batch=[make(400),make(401),make(300,300),{...make(1),hp:0},{...make(2),active:false},
+ ...['Dead','Hidden','Fade'].map(state=>({...make(3),state})),{...make(30),kind:'lamb'}];
+const scene={version:0,records:new Map(),players:[],mobs:[],add(){}};
+const sync=collector=>Actors.prototype.sync.call(scene,{me,players:[],mobs:batch},null,null,collector);
+assert.ok(markers.begin(me,0));sync(markers);
+assert.equal(markers.count,2);
+assert.deepEqual([...markers.x.slice(0,2)],[1030,1400]);
+assert.ok(!markers.begin(me,199));
+const buffer=markers.x;
+for(let i=5000;i>0;i--)markers.consider(make(i));
+assert.deepEqual([...markers.x],[1001,1002,1003]);
+assert.equal(markers.count,3);
+assert.ok(markers.begin(make(400),200));sync(markers);
+assert.equal(markers.x,buffer);
+assert.equal(markers.x[0],1400);
+let labels=0,arcs=0;
+const ctx={beginPath(){},moveTo(){},arc(){arcs++},fill(){},fillText(){labels++}};
+markers.draw(ctx,1,1,make(-1));assert.equal(labels,0);
+markers.draw(ctx,1,1,make(400));assert.equal(labels,1);assert.equal(arcs,6);
+markers.clear();sync(null);assert.equal(markers.count,0);
+assert.ok(markers.begin(me,201));

@@ -1,3 +1,4 @@
+import {pastureMask,grassMaterial} from './meadow.js';
 import {photoSet} from './pbr-pool.js';
 import {fishing} from '../../shared/fishing.js';
 import * as T from 'three';
@@ -17,17 +18,29 @@ export function forest(renderer,time,anchor,pool){
   t.colorSpace=srgb?T.SRGBColorSpace:T.NoColorSpace;
   return t;
  }
+ const field=pastureMask(),blades=grassMaterial(time,anisotropy);
  const meadow=pool.material('meadow',photoSet('sparse_grass'),{scale:.84,ao:.82,env:.68},()=>surface(false,1024));
  const soil=pool.material('soil',photoSet('stony_dirt_path'),{scale:.94,ao:.84,env:1.04},
   ()=>surface(false,1024),s=>{
+  s.uniforms.hoofField={value:field.map};
+  s.uniforms.pastures={value:field.centers};
   s.uniforms.grassMap={value:meadow.map};
   s.uniforms.grassNormal={value:meadow.normalMap};
   s.uniforms.grassArm={value:meadow.aoMap};
   s.uniforms.grassHeight={value:meadow.bumpMap};
   s.uniforms.anchor=anchor;s.uniforms.sea={value:fishing.seaLevel};
   s.vertexShader='varying vec3 place;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nplace=position;');
-  s.fragmentShader='uniform sampler2D grassMap,grassNormal,grassArm,grassHeight; varying vec3 place; uniform vec2 anchor; uniform float sea;\n'+s.fragmentShader.replace('#include <map_fragment>',`
+  s.fragmentShader='uniform vec2 pastures[3];uniform sampler2D hoofField;uniform sampler2D grassMap,grassNormal,grassArm,grassHeight; varying vec3 place; uniform vec2 anchor; uniform float sea;\n'+s.fragmentShader.replace('#include <map_fragment>',`
     #include <map_fragment>
+    vec4 printData=vec4(0.,0.,.502,.502);
+    vec2 localField=place.xz-pastures[0];
+    for(int k=1;k<3;k++){
+     vec2 deltaField=place.xz-pastures[k];
+     if(dot(deltaField,deltaField)<dot(localField,localField))localField=deltaField;
+    }
+    vec4 stamp=texture2D(hoofField,localField/32.+.5);
+    printData=mix(printData,stamp,1.-smoothstep(13.8,15.,length(localField)));
+    float wear=clamp(printData.r+printData.g*.85,0.,1.);
     float water=0.,damp=0.,grassMix=0.; vec2 turf=vec2(0.);
     #ifdef USE_MAP
      vec2 q=place.xz;
@@ -47,18 +60,22 @@ export function forest(renderer,time,anchor,pool){
       vec2 arm=texture2D(grassArm,turf).rg;
       float layer=texture2D(grassHeight,turf).r;
       grassMix=smoothstep(.12,.85,1.-max(track,shore)+broad*.44+.36*(layer-.5));
+      grassMix*=1.-smoothstep(.1,.78,wear);
       vec3 meadowColor=texture2D(grassMap,turf).rgb*vec3(.87,1.16,.89)*(.88+arm.r*.24+broad*.46);
       diffuseColor.rgb=mix(diffuseColor.rgb,meadowColor,grassMix);
       damp*=1.-grassMix;
      #endif
      diffuseColor.rgb*=mix(vec3(1.08,1.06,1.02),vec3(.59,.61,.63),damp);
      diffuseColor.rgb*=1.-.21*water;
+     diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.45,.397,.35),wear);
+     diffuseColor.rgb*=1.-.36*printData.r;
     #endif
     vec2 delta=place.xz-anchor;
     diffuseColor.rgb*=1.-.51*exp(-dot(delta,delta)*3.9);
   `).replace('#include <roughnessmap_fragment>',`
    #include <roughnessmap_fragment>
    roughnessFactor=mix(clamp(roughnessFactor,.85,.98)-.24*damp,.255,water);
+   roughnessFactor=mix(roughnessFactor,.66,wear);
   `).replace('#include <normal_fragment_maps>',`
    vec3 baseNormal=normal;
    #include <normal_fragment_maps>
@@ -67,6 +84,8 @@ export function forest(renderer,time,anchor,pool){
     normal=normalize(mix(normal,normalize(tbn*detailN),grassMix));
    #endif
    normal=normalize(mix(normal,baseNormal,.96*water));
+   vec2 lip=(printData.ba-vec2(.502))*wear;
+   normal=normalize(normal+mat3(viewMatrix)*vec3(-lip.x,0.,-lip.y));
   `);
  });
  pool.ready().then(()=>{if(meadow.map&&soil.map){soil.defines.MEADOW=1;soil.needsUpdate=true}});
@@ -92,7 +111,8 @@ export function forest(renderer,time,anchor,pool){
   return m;
  }
  const fir=canopy(true),leaf=canopy(false);
- return {soil,bark,fir,leaf,dispose(){
+ return {soil,bark,fir,leaf,field,blades,dispose(){
+  field.map.dispose();
   for(const mat of [fir,leaf]){
    for(const t of [mat.map,mat.normalMap,mat.roughnessMap])t?.dispose();
    mat.dispose();

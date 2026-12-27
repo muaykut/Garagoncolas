@@ -131,9 +131,20 @@
 <div id="modeHelp"></div>
 <label>Fare hassasiyeti <input type="range" min="1" max="10" id="sensitivity"></label>
 <label><input type="checkbox" id="reverseY"> Dikey ekseni ters çevir</label>
+<div id="frameSettings">
+<div class="frameRow"><span id="vsyncLabel">V-Sync</span><button type="button" id="vsync" role="switch" aria-checked="true" aria-labelledby="vsyncLabel" aria-describedby="syncHelp">Açık</button></div>
+<div id="syncHelp">Açıkken kareler ekran yenilemesini izler. Kapalıyken bağımsız zamanlayıcı kullanılır. Tarayıcı ve sürücü görüntü hızını yine sınırlayabilir.</div>
+<div class="frameRow"><span id="limitLabel">Maksimum FPS Sınırı</span><output id="frameStatus" for="fpsLimit"></output></div>
+<div class="fpsChoices" role="group" aria-labelledby="limitLabel">
+<button type="button" data-fps="0">Sınırsız</button><button type="button" data-fps="30">30</button><button type="button" data-fps="60">60</button>
+<button type="button" data-fps="120">120</button><button type="button" data-fps="144">144</button><button type="button" data-fps="240">240</button>
+</div>
+<label for="fpsLimit">Özel FPS <input id="fpsLimit" type="number" min="0" max="1000" step="1" inputmode="numeric" placeholder="0" aria-describedby="limitHelp"></label>
+<div id="limitHelp">15–1000 FPS · 0 veya boş alan sınırsızdır.</div>
+</div>
 <p><button id="resumeGame">Devam et</button> <button id="returnMenu">Karakter seçimine dön</button></p></section>
 <section class="kit-card bindingCard"><div class="eyebrow">KLAVYE VE FARE</div><h2>Tuş atamaları</h2>
-<div class="bindTools"><span id="bindingStatus" role="status" aria-live="polite"></span><button id="resetBindings">Varsayılan Tuşlar</button></div>
+<div class="bindTools"><span id="bindingStatus" role="status" aria-live="polite"></span><button id="resetBindings" title="Tuşları, V-Sync ve FPS sınırını sıfırla">Varsayılan Tuşlar / Ayarlar</button></div>
 <div id="bindingList"></div></section></div>
 <div id="atlas" class="tab hidden guild"><canvas id="atlasBackdrop" width="1120" height="672" aria-hidden="true"></canvas><section class="kit-card"><div class="eyebrow">FINDIKLI</div><h2>Vadi haritası</h2><p>Köşedeki Saimin Yeri güvenli bölgedir. Uzaklaştıkça yaratıklar güçlenir.</p><canvas id="worldmap" width="720" height="432"></canvas></section></div>
 <div id="supplyWindow" class="tab guild serviceTab hidden"><section class="kit-card servicepanel">

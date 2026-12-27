@@ -1,6 +1,9 @@
 import * as T from 'three';
 import {gripAt,handleRotation} from './grip.js';
 const V=T.Vector3,Q=T.Quaternion;
+const vectors=Array.from({length:17},()=>new V());
+const rotations=Array.from({length:7},()=>new Q());
+const inverse=new Q(),angles=new T.Euler();
 const ramp=T.MathUtils.smoothstep;
 
 export function drawPose(model,bow,shot,clock,pose){
@@ -26,42 +29,42 @@ export function drawPose(model,bow,shot,clock,pose){
  }
  const stride=pose.weight*Math.cos(pose.phase);
  const hip=bone('Hips').position.y-.92;
- const carry=new Q().setFromEuler(new T.Euler(.88+.09*stride,.08,-.105,'YXZ'));
- const tilt=new Q().setFromAxisAngle(new V(1,0,0),aim);
+ const carry=rotations[0].setFromEuler(angles.set(.88+.09*stride,.08,-.105,'YXZ'));
+ const tilt=rotations[1].setFromAxisAngle(vectors[0].set(1,0,0),aim);
  // Raise the bow close to the body, then extend as the string draws back.
  const extension=ramp(time,.26,.965)*(1-ramp(after,65,260));
- const target=new V(-.096,.115,.531+.215*extension).applyQuaternion(tilt);
+ const target=vectors[1].set(-.096,.115,.531+.215*extension).applyQuaternion(tilt);
  target.y+=1.416+hip;
- const center=new V(.38,.953+hip+.025*stride,.234-.147*stride);
+ const center=vectors[2].set(.38,.953+hip+.025*stride,.234-.147*stride);
  center.lerp(target,raise);
- const roll=new Q().setFromAxisAngle(new V(0,1,0),-raise*(.95-.57*extension));
- bow.quaternion.copy(handleRotation).multiply(roll.clone().invert());
- gripAt(root,'L',center,carry.slerp(tilt,raise).multiply(roll),new V(.15+.79*raise,-1,-.86+.63*raise));
+ const roll=rotations[2].setFromAxisAngle(vectors[3].set(0,1,0),-raise*(.95-.57*extension));
+ bow.quaternion.copy(handleRotation).multiply(inverse.copy(roll).invert());
+ gripAt(root,'L',center,carry.slerp(tilt,raise).multiply(roll),vectors[4].set(.15+.79*raise,-1,-.86+.63*raise));
  if(pulling>0){
   // Follow the actual string including the bow arm's reach limit.
-  const nock=root.worldToLocal(bow.localToWorld(new V(-.018,.045,-.156-.514*load)));
-  const orientation=new Q().setFromEuler(new T.Euler(.13,.24,.04));
-  gripAt(root,'R',nock,orientation,new V(-1,-.34,-.72),pulling);
+  const nock=root.worldToLocal(bow.localToWorld(vectors[5].set(-.018,.045,-.156-.514*load)));
+  const orientation=rotations[3].setFromEuler(angles.set(.13,.24,.04,'XYZ'));
+  gripAt(root,'R',nock,orientation,vectors[6].set(-1,-.34,-.72),pulling);
  }
  model.locomotion?.hands?.R(.08+.85*pulling);
 }
 
 export function bladePose(root,attack,heavy){
  const k=ramp(attack,0,.29),s=ramp(attack,.29,.69),end=ramp(attack,.69,1);
- const point=new V(-.327,1.093,.265).lerp(new V(-.494,heavy?1.64:1.41,.274),k);
- point.lerp(new V(.041,1.182,.434),s).lerp(new V(-.327,1.093,.265),end);
+ const point=vectors[7].set(-.327,1.093,.265).lerp(vectors[8].set(-.494,heavy?1.64:1.41,.274),k);
+ point.lerp(vectors[9].set(.041,1.182,.434),s).lerp(vectors[10].set(-.327,1.093,.265),end);
  point.z+=.093*Math.sin(s*Math.PI);
  const sweep=.56-.39*k+.91*s-.52*end;
- gripAt(root,'R',point,new Q().setFromEuler(new T.Euler(sweep,-.28+.96*s-.68*end,.17,'YXZ')),new V(-.95,-.7,-.24));
+ gripAt(root,'R',point,rotations[4].setFromEuler(angles.set(sweep,-.28+.96*s-.68*end,.17,'YXZ')),vectors[11].set(-.95,-.7,-.24));
 }
 
 // Long tools share a single shaft. Let the rear hand follow its actual grip.
 export function shaftPose(root,item,side,attack){
  const swing=Math.sin(Math.PI*attack),sign=side==='L'?1:-1;
- const rotation=new Q().setFromEuler(new T.Euler(.59+1.24*swing,sign*.3,-sign*.26,'YXZ'));
- const center=new V(.046*sign,1.39-.192*swing,.375+.065*swing);
- gripAt(root,side,center,rotation,new V(sign,-1,-.22));
- const rear=root.worldToLocal(item.localToWorld(new V(0,-.206,0)));
- const supporting=rotation.clone().multiply(new Q().setFromAxisAngle(new V(0,1,0),sign*.98));
- gripAt(root,side==='L'?'R':'L',rear,supporting,new V(-sign,-1,-.32));
+ const rotation=rotations[5].setFromEuler(angles.set(.59+1.24*swing,sign*.3,-sign*.26,'YXZ'));
+ const center=vectors[12].set(.046*sign,1.39-.192*swing,.375+.065*swing);
+ gripAt(root,side,center,rotation,vectors[13].set(sign,-1,-.22));
+ const rear=root.worldToLocal(item.localToWorld(vectors[14].set(0,-.206,0)));
+ const supporting=inverse.copy(rotation).multiply(rotations[6].setFromAxisAngle(vectors[15].set(0,1,0),sign*.98));
+ gripAt(root,side==='L'?'R':'L',rear,supporting,vectors[16].set(-sign,-1,-.32));
 }

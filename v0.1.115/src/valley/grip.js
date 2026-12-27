@@ -55,27 +55,31 @@ export function articulate(root){
 }
 
 // Orient a three-joint chain from its measured rest vectors and an elbow/knee pole.
+// IK solves run synchronously; none of these temporaries escape the call.
+const startPoint=new V(),reach=new V(),bendDirection=new V(),unit=new V(),wristPoint=new V(),palmOffset=new V();
+const inverseParent=new Q(),aimQ=new Q(),relativeQ=new Q(),twistQ=new Q();
+const rootQ=new Q(),gripQ=new Q(),inverseGrip=handleRotation.clone().invert();
+function aimJoint(bone,rest,dir,weight){
+ const local=dir.normalize().applyQuaternion(bone.parent.getWorldQuaternion(inverseParent).invert());
+ bone.quaternion.slerp(aimQ.setFromUnitVectors(unit.copy(rest).normalize(),local),weight);
+ bone.updateWorldMatrix(true,false);
+}
 export function solveChain(upper,lower,end,goal,pole,orientation,weight=1){
- const start=upper.getWorldPosition(new V());
- const v=goal.clone().sub(start),a=lower.position.length(),b=end.position.length();
+ const start=upper.getWorldPosition(startPoint);
+ const v=reach.copy(goal).sub(start),a=lower.position.length(),b=end.position.length();
  const d=T.MathUtils.clamp(v.length(),Math.abs(a-b)+.0001,a+b-.0001);
  v.normalize();
  const along=(a*a-b*b+d*d)/(2*d);
  const bend=pole.addScaledVector(v,-pole.dot(v)).normalize();
  const elbow=bend.multiplyScalar(Math.sqrt(Math.max(0,a*a-along*along))).addScaledVector(v,along);
- const aim=(bone,rest,dir)=>{
-  const local=dir.normalize().applyQuaternion(bone.parent.getWorldQuaternion(new Q()).invert());
-  bone.quaternion.slerp(new Q().setFromUnitVectors(rest.clone().normalize(),local),weight);
-  bone.updateWorldMatrix(true,false);
- };
- aim(upper,lower.position,elbow.clone());
- aim(lower,end.position,v.multiplyScalar(d).sub(elbow));
- const relative=lower.getWorldQuaternion(new Q()).invert().multiply(orientation);
+ aimJoint(upper,lower.position,bendDirection.copy(elbow),weight);
+ aimJoint(lower,end.position,v.multiplyScalar(d).sub(elbow),weight);
+ const relative=lower.getWorldQuaternion(relativeQ).invert().multiply(orientation);
  if(end.name.endsWith('_Hand')){
   // Distribute pronation over the forearm instead of twisting only the wrist.
-  const axis=end.position.clone().normalize();
+  const axis=unit.copy(end.position).normalize();
   const dot=relative.x*axis.x+relative.y*axis.y+relative.z*axis.z;
-  const twist=new Q().setFromAxisAngle(axis,weight*T.MathUtils.clamp(2*Math.atan2(dot*Math.sign(relative.w),Math.abs(relative.w)),-1.4,1.4));
+  const twist=twistQ.setFromAxisAngle(axis,weight*T.MathUtils.clamp(2*Math.atan2(dot*Math.sign(relative.w),Math.abs(relative.w)),-1.4,1.4));
   lower.quaternion.multiply(twist);
   relative.premultiply(twist.invert());
  }
@@ -85,9 +89,9 @@ export function solveChain(upper,lower,end,goal,pole,orientation,weight=1){
 
 export function gripAt(root,side,point,rotation,pole,weight=1){
  const hand=root.getObjectByName(side+'_Hand'),fore=hand.parent,upper=fore.parent;
- const base=root.getWorldQuaternion(new Q());
- const handQ=rotation.clone().multiply(handleRotation.clone().invert());
- const wrist=point.clone().sub(palm(side).applyQuaternion(handQ));
+ const base=root.getWorldQuaternion(rootQ);
+ const handQ=gripQ.copy(rotation).multiply(inverseGrip);
+ const wrist=wristPoint.copy(point).sub(palmOffset.set(side==='L'?-.021:.021,-.098,.031).applyQuaternion(handQ));
  solveChain(upper,fore,hand,root.localToWorld(wrist),pole.applyQuaternion(base),base.multiply(handQ),weight);
 }
 export function palmWorld(root,side){

@@ -63,12 +63,12 @@ export function optics(renderer,camera){
   render(scene,quality){
    if(quality<.8){renderer.render(scene,camera);return}
    renderer.getDrawingBufferSize(size);
-   target.setSize(size.x,size.y);
+   if(target.width!==size.x||target.height!==size.y)target.setSize(size.x,size.y);
    renderer.setRenderTarget(target);
    try{renderer.render(scene,camera)}finally{renderer.setRenderTarget(null)}
    const calls=renderer.info.render.calls;
    pass.render(renderer);
-   renderer.info.render.calls+=calls;
+   if(renderer.info.autoReset)renderer.info.render.calls+=calls;
   },
   dispose(){target.dispose();pass.material.dispose();pass.dispose()}
  };

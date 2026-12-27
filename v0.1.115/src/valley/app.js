@@ -1,3 +1,6 @@
+import {setupFrames} from './frame-settings.js';
+import {FramePacer,performanceConfig as perf} from './frame-budget.js';
+import {AtlasMarkers} from './atlas-markers.js';
 import {bound,keyLabel,physical,actionFor,setupBindings} from './keybinds.js';
 import {atlasBase} from './atlas-base.js';
 import {fishingSpot} from './world-geometry.js';
@@ -5,7 +8,7 @@ import {fishingHUD,reel} from './fishing.js';
 import {fishing as F} from '../../shared/fishing.js';
 import {bladeTarget,limitPitch} from './aiming.js';
 import {updateAbilities} from './abilities.js';
-import {modes,selectedTarget,movementFilter} from './controls.js';
+import {modes,nearestIsoEnemy,selectedTarget,movementFilter} from './controls.js';
 import {config as C,bounds,trader,trees,prices} from './life-config.js';
 import {GameInterface} from './ui-interface.js';
 const $=id=>document.getElementById(id);
@@ -64,7 +67,12 @@ socket.on('disconnect',()=>{if(activeTab)closePanel();held.clear();discardDialog
  pendingRoute.length=0;block=crouch=false;motion.x=motion.y=0;$('overlay').classList.remove('hidden');joinStatus('Yeniden bağlanılıyor…')});
 socket.on('state_snapshot',snapshot=>{
  if(!meta)return;
- data=snapshot;snapshotAt=performance.now();if(scene?.ready)scene.sync(data,colors);update();
+ data=snapshot;snapshotAt=performance.now();
+ if(document.hidden&&active)return;
+ const refresh=activeTab==='atlas'&&!document.hidden&&atlasMarkers.begin(data.me,snapshotAt);
+ if(scene?.ready)scene.sync(data,colors,refresh?atlasMarkers:null);
+ if(refresh)drawMap();
+ update();
  if(!active){
    const roster=JSON.parse(localStorage.getItem('saim-characters')||'[]');
    const record=roster.find(r=>r.id===character?.characterId);
@@ -199,7 +207,11 @@ function updateLife(p){
   tone.connect(gain).connect(audio.destination);tone.start();tone.stop(t+.21);
  }
 }
+let lastHud=-Infinity;
 function update(){
+ const stamp=performance.now();
+ const hudDue=stamp-lastHud>=95;
+ if(hudDue)lastHud=stamp;
  townUI(data,meta,socket);
  updateLife(data.me);
  const p=data.me;
@@ -234,20 +246,19 @@ function update(){
  if(!p.nearStorage&&!$('storageWindow').classList.contains('hidden'))closeService();
  setText('healthCount','Can ×'+(p.bag.healthPotion||0));
  setText('manaCount','Mana ×'+(p.bag.manaPotion||0));
- target=scene.tactical?selectedTarget(data,target,$("autoTarget").checked):mouse?scene.pick(data.mobs,mouse.x,mouse.y)?.id??null:null;
+ if(scene.tactical||(!activeTab&&hudDue))target=scene.tactical?selectedTarget(data,target,$("autoTarget").checked):mouse?scene.pick(data.mobs,mouse.x,mouse.y)?.id??null:null;
  $('avatar').style.color=colors[p.cls];setText('lvl',p.level);setText('gold',p.gold);setText('up','+'+p.up);
  if(p.lastArrow&&p.lastArrow.at!==lastArrow&&Math.abs(data.serverNow-p.lastArrow.at)<1400){
   lastArrow=p.lastArrow.at;
   const {zone,amount}=p.lastArrow;
   if(zone!=='body')toast((zone==='head'?'Kafa · ×2':'Kalp · ×1,5')+'   −'+amount);
  }
- updateAbilities(p,meta.classes[p.cls].skills,data.serverNow);
+ if(hudDue||p.lastCast?.at>data.serverNow-150)updateAbilities(p,meta.classes[p.cls].skills,data.serverNow);
  for(const [id,v,max] of [['health',p.hp,p.maxHp],['mana',p.mana,p.maxMana],['stamina',p.stamina??100,100],['xp',p.xp,p.xpNext]]){
   $(id).style.width=Math.max(0,Math.min(100,v/max*100))+'%';setText(id+'Text',Math.ceil(v)+' / '+max);
  }
- let mapNow=performance.now();if(mapNow-lastMapDraw>=250){
+ let mapNow=performance.now();if(!activeTab&&mapNow-lastMapDraw>=250){
   lastMapDraw=mapNow;interfaceUI?.drawMini(data,scene?.yaw);
-  if(!$('panels').classList.contains('hidden')&&!$('atlas').classList.contains('hidden'))drawMap($('worldmap'),false);
  }
  const m=data.mobs.find(m=>m.id===target);
  setText('target',m?(m.kind==='lamb'?'Kuzu · ':m.name+' · ')+Math.ceil(m.hp)+' / '+m.max:'Hedef seçilmedi');
@@ -284,10 +295,13 @@ function removeKit(extra,slot,id){
  if(extra)action('unequip',{id});
  else socket.emit('equip_item',{slot,itemId:null});
 }
+const atlasMarkers=new AtlasMarkers();
+const worldMap=$('worldmap'),mapContext=worldMap.getContext('2d');
 let activeTab=null;
 const panelKeys={i:'kit',f:'workbench',l:'growth',m:'atlas'};
 function openPanel(tab){
  editor.cancel();
+ if(activeTab==='atlas'&&tab!=='atlas')atlasMarkers.clear();
  activeTab=tab;
  release();
  pendingService=null;pendingRoute=[];
@@ -297,9 +311,10 @@ function openPanel(tab){
  if(tab!=='kit')interfaceUI?.closeCharacter();
  document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x.dataset.tab===tab));
  document.querySelectorAll('#panels .tab').forEach(x=>x.classList.toggle('hidden',x.id!==tab));
- stopInput();if(data)update();if(data&&tab==='atlas')drawMap($('worldmap'),false);
+ stopInput();if(data)update();if(data&&tab==='atlas'){atlasMarkers.center.set(data.me.x,data.me.y);drawMap()}
 }
 function closePanel(){
+ if(activeTab==='atlas')atlasMarkers.clear();
  activeTab=null;editor.cancel();
  document.querySelectorAll('#panels .tab').forEach(el=>el.classList.add('hidden'));
  discardDialog.close();$('panels').classList.add('hidden');$('panels').classList.remove('character-mode','kit-mode');interfaceUI?.closeCharacter();canvas.focus()}
@@ -382,9 +397,9 @@ function potion(item){
 $('healthQuick').onclick=()=>{potion('healthPotion');canvas.focus()};
 $('manaQuick').onclick=()=>{potion('manaPotion');canvas.focus()};
 $('fullscreen').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen?.().catch(()=>toast('Tam ekran açılamadı.'))};
-function drawMap(el,mini){
+function drawMap(){
  if(!data)return;
- let c=el.getContext('2d'),w=el.width,h=el.height;
+ const c=mapContext,w=worldMap.width,h=worldMap.height;
  c.drawImage(atlasBase(),0,0,w,h);
  let sx=w/bounds.width,sy=h/bounds.height;
  c.strokeStyle='#dfbb76';c.lineWidth=2;
@@ -393,20 +408,21 @@ function drawMap(el,mini){
  for(let i=1;i<10;i++){c.fillStyle='#4e684733';c.fillRect(i*w/10,0,1,h)}
  for(let i=1;i<6;i++){c.fillStyle='#4e684733';c.fillRect(0,i*h/6,w,1)}
  c.shadowColor='#101710';c.shadowBlur=3;
- if(!mini){c.fillStyle='#e7c884';c.font='13px Segoe UI';c.fillText('Saimin Yeri',360*sx-31,360*sy-30)}
- if(!mini)for(const pasture of C.pastures){
+ c.fillStyle='#e7c884';c.font='13px Segoe UI';c.fillText('Saimin Yeri',360*sx-31,360*sy-30);
+ for(let i=0;i<C.pastures.length;i++){
+  const pasture=C.pastures[i];
   const x=pasture.x*sx,y=pasture.y*sy;
   c.strokeStyle='#f5e6ab99';c.beginPath();c.arc(x,y,C.herdRadius*20*sx,0,Math.PI*2);c.stroke();
   c.fillStyle='#fff3c6';c.fillText(pasture.name,x-20,y+54);
  }
  c.shadowBlur=0;c.fillStyle='#4ffff0';
- for(const t of trees)if(!data.me.life.cut.includes(t.id)){
+ for(let i=0;i<trees.length;i++){
+  const t=trees[i];if(data.me.life?.cut?.includes(t.id))continue;
   const x=t.x*sx,y=t.y*sy;c.beginPath();c.moveTo(x,y-5);c.lineTo(x-4,y+3);c.lineTo(x+4,y+3);c.fill();
  }
- c.fillStyle='#ffdf8c';c.fillText('Erzakçı',trader.x*sx+5,trader.y*sy+15);
- c.shadowBlur=0;for(let m of data.mobs){c.fillStyle=m.kind==='lamb'?'#fff4bc':'#d67c68';c.beginPath();c.arc(m.x*sx,m.y*sy,mini?1.5:3,0,Math.PI*2);c.fill()}
- for(let p of data.players){c.fillStyle='#81bde3';c.fillRect(p.x*sx-2,p.y*sy-2,4,4)}
- c.fillStyle='#ffe2a1';c.strokeStyle='#251e14';c.lineWidth=2;c.beginPath();c.arc(data.me.x*sx,data.me.y*sy,mini?3:5,0,Math.PI*2);c.fill();c.stroke();
+ atlasMarkers.draw(c,sx,sy,trader);
+ for(let i=0;i<data.players.length;i++){const p=data.players[i];c.fillStyle='#81bde3';c.fillRect(p.x*sx-2,p.y*sy-2,4,4)}
+ c.fillStyle='#ffe2a1';c.strokeStyle='#251e14';c.lineWidth=2;c.beginPath();c.arc(data.me.x*sx,data.me.y*sy,5,0,Math.PI*2);c.fill();c.stroke();
 }
 
 let mouse=null,lastArrow=0;
@@ -477,6 +493,12 @@ window.addEventListener('keydown',e=>{
   else if(life?.job)action('cancelGather');
   else openPanel('options');
   return;
+ }
+ if(key===' '&&!activeTab&&scene.tactical&&scene.freeYaw==null&&data&&!data.me.life?.job){
+  const enemy=nearestIsoEnemy(data);
+  if(enemy!==null){
+   e.preventDefault();target=enemy;hit(false);return;
+  }
  }
  if(activeTab==='supplyWindow'&&k==='g'){closePanel();return}
  if(activeTab==='supplyWindow'&&k==='f'){$('kitchen').click();return}
@@ -668,35 +690,72 @@ function sendMovement(){
  if(Math.abs(x-motion.x)>.01||Math.abs(y-motion.y)>.01||walk!==motion.walk)motion={x,y,walk,since:performance.now()};
  if(shouldSend({x,y,walk,crouch,block},performance.now()))action('input',{x,y,walk,crouch,block,seq:++inputSequence});
 }
-const movementTimer=setInterval(sendMovement,75);
+let movementTimer;
 
 const predict=createMovement();
-let lastDraw=0,lastRaf=0,rafAverage=16.7,slowFrames=0,fastFrames=0,quality=1,rafId;
-function frame(t=0){
- if(!scene?.ready)return;
- let rafDelta=lastRaf?t-lastRaf:1000/60;lastRaf=t;
- if(data&&!document.hidden&&$('panels').classList.contains('hidden')&&rafDelta>0&&rafDelta<250){
-  rafAverage=rafAverage*.95+rafDelta*.05;
-  slowFrames=rafAverage>20.5?slowFrames+1:Math.max(0,slowFrames-2);fastFrames=rafAverage<17.1?fastFrames+1:0;
-  if(slowFrames>=45&&quality>.7){quality=Math.max(.7,Math.round((quality-.1)*10)/10);scene.setQuality(quality);slowFrames=fastFrames=0}
-  else if(fastFrames>=900&&quality<1){quality=Math.min(1,Math.round((quality+.1)*10)/10);scene.setQuality(quality);slowFrames=fastFrames=0}
- }else{slowFrames=fastFrames=0;rafAverage=16.7}
- const elapsed=t-lastDraw;
- const budget=!data?1000:!$('panels').classList.contains('hidden')?1000/24:0;
- if(!document.hidden&&(!lastDraw||elapsed>=budget-.5)){
-  const ms=lastDraw?elapsed:rafDelta,delta=Math.min(ms*.001,.05);
-  interfaceUI?.compass(scene.yaw);
-  const predicted=!data?null:data.me.effect?.kind==='dash'&&data.me.effect.until>Date.now()?data.me:predict(data.me,motion,snapshotAt,t,delta);
-  scene.sprinting=keys.has('shift');
-  scene.render(data,target,delta,ms,predicted,motion);
-  fishingHUD(data?.me.life?.cast,(data?.serverNow||0)+performance.now()-snapshotAt,audio,toast,scene);
-  lastDraw=t;
+const pacer=new FramePacer();
+const frames=setupFrames(editor,restartFrames);
+let rafId=0,timerId=0,unfocused=false;
+function cancelFrames(){
+ cancelAnimationFrame(rafId);clearTimeout(timerId);
+ rafId=timerId=0;
+}
+function restartFrames(){
+ cancelFrames();pacer.reset();
+ if(scene?.ready&&!document.hidden)rafId=requestAnimationFrame(frame);
+}
+function timedFrame(){frame(performance.now())}
+function frame(t){
+ if(!scene?.ready||document.hidden)return;
+ const idle=!data||unfocused||activeTab||typing(document.activeElement);
+ const rate=idle?Math.min(frames.fps||Infinity,data?perf.menuFps:perf.lobbyFps):frames.fps;
+ const draw=pacer.due(t,rate);
+ // rAF timestamps use the performance time origin. Timers target absolute
+ // deadlines rather than sleeping for a full period after each render.
+ if(frames.vsync||idle)rafId=requestAnimationFrame(frame);
+ else timerId=setTimeout(timedFrame,rate?Math.max(0,Math.ceil(pacer.deadline-performance.now())):0);
+ if(!draw)return;
+ const {ms,delta}=pacer;
+ interfaceUI?.compass(scene.yaw);
+ const predicted=!data?null:data.me.effect?.kind==='dash'&&data.me.effect.until>Date.now()?data.me:predict(data.me,motion,snapshotAt,t,delta);
+ scene.sprinting=keys.has('shift');
+ scene.render(data,target,delta,ms,predicted,motion);
+ fishingHUD(data?.me.life?.cast,(data?.serverNow||0)+performance.now()-snapshotAt,audio,toast,scene);
+}
+function visibility(){
+ cancelFrames();clearInterval(movementTimer);pacer.reset();
+ if(document.hidden){
+  if(active)stopInput();
+  return;
  }
+ lastHud=-Infinity;
+ if(active&&data&&scene?.ready){
+  scene.sync(data,colors);scene.shadowDirty=true;update();
+ }
+ if(scene?.ready)scene.pumpTerrain();
+ movementTimer=setInterval(sendMovement,75);
  rafId=requestAnimationFrame(frame);
 }
-rafId=requestAnimationFrame(frame);
+function focusChange(event){
+ unfocused=event.type==='blur';
+ restartFrames();
+}
+function textFocus(event){
+ if(typing(event.target))restartFrames();
+}
+window.addEventListener('blur',focusChange);
+window.addEventListener('focus',focusChange);
+document.addEventListener('focusin',textFocus);
+document.addEventListener('focusout',textFocus);
+document.addEventListener('visibilitychange',visibility);
+visibility();
 function shutdown(){
- cancelAnimationFrame(rafId);
+ window.removeEventListener('blur',focusChange);
+ window.removeEventListener('focus',focusChange);
+ document.removeEventListener('focusin',textFocus);
+ document.removeEventListener('focusout',textFocus);
+ cancelFrames();
+ document.removeEventListener('visibilitychange',visibility);
  clearInterval(movementTimer);clearTimeout(toast.t);
  socket.removeAllListeners();socket.disconnect();
  interfaceUI?.dispose();

@@ -1,3 +1,4 @@
+import {performanceConfig as perf} from './frame-budget.js';
 import {PowerShotLayer} from '../vfx/ArcherPowerShotVFX.js';
 import {shadowTracker,stabilizeCharacter} from './stable-light.js';
 import {pbrPool} from './pbr-pool.js';
@@ -47,12 +48,15 @@ export class RealmScene{
   this.clipMatrix=new THREE.Matrix4();
   this.mobBounds=new THREE.Sphere(new THREE.Vector3(),2.3);
   this.chunks=new Map();this.time=0;this.projected=new THREE.Vector3();this.screen=new Float32Array(2);
-  this.stats={calls:0,geometries:0,textures:0,frameMs:0,cpuMs:0,delta:0};
+  this.debug=perf.debug||new URLSearchParams(location.search).get('perf')==='1';
+  this.stats=this.debug?{calls:0,triangles:0,geometries:0,textures:0,programs:0,frameMs:0,cpuMs:0,delta:0,frames:0,shadows:0}:null;
+  this.pickRay=new THREE.Raycaster();this.pickUv=new THREE.Vector2();
   this.scene=new THREE.Scene();this.scene.background=new THREE.Color(0xa1b9c2);
   this.scene.fog=new THREE.FogExp2(0xb1babe,.028);
   this.view=new THREE.PerspectiveCamera(2*Math.atan(1/1.95)*180/Math.PI,1,.2,230);
   try{this.renderer=new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance'});}
   catch(e){console.warn('3D görüntü açılamadı',e);return}
+  if(this.debug)this.renderer.info.autoReset=false;
   this.gl=this.renderer.getContext();
   this.optics=optics(this.renderer,this.view);
   this.quality=1;
@@ -97,7 +101,7 @@ export class RealmScene{
   canvas.parentElement.append(this.labels);this.ctx=this.labels.getContext('2d');
   this.npcTags=[['traderTag',trader.x,trader.y],['keeperTag',325,430],['merchantTag',390,330]].map(([id,x,y])=>({el:document.getElementById(id),x,y}));
   this.models=new Map();this.ready=true;
-  window.saimPerf=this.stats;
+  if(this.debug)window.saimPerf=this.stats;
 
   this.desiredChunks=new Map();this.terrainQueue=[];this.terrainBusy=false;
   try{
@@ -191,7 +195,7 @@ export class RealmScene{
   this.pumpTerrain();
  }
  pumpTerrain(){
-  if(this.disposed||this.terrainBusy)return;
+  if(this.disposed||this.terrainBusy||globalThis.document?.hidden)return;
   let job;
   while((job=this.terrainQueue.shift())){
    let wanted=this.desiredChunks.get(job.key),item=this.chunks.get(job.key);
@@ -224,7 +228,6 @@ export class RealmScene{
   let key=ix+','+iz,old=this.chunks.get(key);
   if(old){this.scene.remove(old.obj);old.grass?.dispose();old.floor.geometry.dispose();old.obj.geometry.dispose()}
   const {grass:cards,rocks,...attributes}=arrays;
-  const grass=this.cover.plant(cards);
   let geo=geometryFromArrays(attributes);
   geo.boundingSphere=new THREE.Sphere(new THREE.Vector3(-30+ix*24+12,3,-18+iz*24+12),23);
   const city=ix===0&&iz===0;
@@ -239,6 +242,9 @@ export class RealmScene{
    g.setIndex(new THREE.BufferAttribute(floorData.index,1));
    floor=new THREE.Mesh(g,this.environment.forest.soil);floor.receiveShadow=true;
   }else floor=ground(ix,iz,this.environment.forest.soil);
+  const grass=this.cover.plant(cards,floor);
+  obj.matrixAutoUpdate=floor.matrixAutoUpdate=false;
+  if(grass)grass.matrixAutoUpdate=false;
   obj.add(floor);
   if(grass)obj.add(grass);
   if(!geo.attributes.position.count){obj.castShadow=false;geo.setDrawRange(0,0)}
@@ -287,10 +293,10 @@ export class RealmScene{
    }));
   }catch(e){console.warn(e)}
  }
- sync(data,colors){
+ sync(data,colors,atlas){
   this.receivedAt=performance.now();this.snapshot=data;this.colors=colors;
   for(const model of this.models.values())model.obj.visible=false;
-  this.actors.sync(data,colors,this.models);
+  this.actors.sync(data,colors,this.models,atlas);
   this.powerShots.sync(this);
   if(data)this.effects.reserve(1+data.players.length);
   const p=data?.me||preview;
@@ -338,7 +344,7 @@ export class RealmScene{
  }
  ground(x,y){
   if(!this.camera)return null;
-  let ray=new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2(2*x/this.canvas.width-1,1-2*y/this.canvas.height),this.view);
+  const ray=this.pickRay;ray.setFromCamera(this.pickUv.set(2*x/this.canvas.width-1,1-2*y/this.canvas.height),this.view);
   let {origin:o,direction:d}=ray.ray;if(d.y>=-.001)return null;
   let t=-o.y/d.y;
   for(let i=0;i<5;i++)t=(landHeight(o.x+d.x*t,o.z+d.z*t)-o.y)/d.y;
@@ -350,9 +356,13 @@ export class RealmScene{
  }
  pick(mobs,x,y){
   let best=null,dist=Infinity;
-  for(let m of mobs){if(m.hp<=0)continue;let [a,h,b]=pos(m.x,m.y),head=this.project([a,h+(m.kind==='lamb'?1.1:2.35),b]),feet=this.project([a,h,b]);if(!head||!feet)continue;
-   let r=Math.max(12,Math.abs(feet[1]-head[1])*.35),cy=clamp(y,Math.min(head[1],feet[1]),Math.max(head[1],feet[1]));
-   let d=Math.hypot(head[0]-x,cy-y);if(d<r&&d<dist){best=m;dist=d}
+  for(const m of mobs){
+   if(m.hp<=0)continue;
+   const a=m.x/20-30,b=m.y/20-18,h=landHeight(a,b);
+   const head=this.screenPoint(a,h+(m.kind==='lamb'?1.1:2.35),b);if(!head)continue;
+   const hx=head[0],hy=head[1],feet=this.screenPoint(a,h,b);if(!feet)continue;
+   const r=Math.max(12,Math.abs(feet[1]-hy)*.35),cy=clamp(y,Math.min(hy,feet[1]),Math.max(hy,feet[1]));
+   const d=Math.hypot(hx-x,cy-y);if(d<r&&d<dist){best=m;dist=d}
   }return best;
  }
  pickService(x,y){
@@ -396,21 +406,26 @@ export class RealmScene{
    this.canvas.parentElement.style.setProperty('--glare',String(level/1000));
   }
   if(this.coverDirty){this.refreshPines();this.coverDirty=false;}
-  if(this.shadowDirty||p.travel>.0001||p.src?.life?.job||now-this.lastShadow>50||!this.lastShadow){
+  const moving=p.travel>.0001||p.src?.life?.job||p.src?.effect?.until>clock||this.actors.players.length>1;
+  if(this.shadowDirty||now-this.lastShadow>=(moving?perf.movingShadowMs:perf.idleShadowMs)||!this.lastShadow){
+   if(this.debug)this.stats.shadows++;
    this.trackShadow(x,ground,z);
    this.renderer.shadowMap.needsUpdate=true;this.lastShadow=now;this.shadowDirty=false;
   }
   this.prepareVisibility();
   this.actors.update(this,p,target,now,clock,alpha);
+  if(this.debug)this.renderer.info.reset();
   try{
    this.powerShots.update(this);
-  if(this.optics)this.optics.render(this.scene,this.quality);
-  else this.renderer.render(this.scene,this.view);
+   if(this.optics)this.optics.render(this.scene,this.quality);
+   else this.renderer.render(this.scene,this.view);
   }finally{this.powerShots.restore()}
   if(this.hoverId!==target||!this.lastLabels||start-this.lastLabels>=32){
    this.lastLabels=start;this.hoverId=target;this.drawLabels(data,p);
   }
+  if(!this.debug)return;
   const info=this.renderer.info,stats=this.stats;
+  stats.frames++;stats.programs=info.programs.length;stats.triangles=info.render.triangles;
   stats.calls=info.render.calls;stats.geometries=info.memory.geometries;stats.textures=info.memory.textures;
   stats.frameMs=ms;stats.cpuMs=performance.now()-start;stats.delta=delta;
  }

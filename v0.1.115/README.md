@@ -1,6 +1,17 @@
-# Garagoncolas · v0.1.114
+# Garagoncolas · v0.1.115
 
 ## Değişiklik günlüğü
+
+### v0.1.115
+
+- **Esc → Ayarlar** bölümüne V-Sync ve maksimum FPS seçenekleri eklendi. Varsayılan olarak V-Sync açık ve oyun içi FPS sınırı kapalı. Sınırsız, 30, 60, 120, 144 veya 240 FPS seçebilir ya da 15–1000 arasında bir değer girebilirsiniz. 0 ve boş alan sınırı kaldırır.
+- V-Sync kapatıldığında oyun bağımsız zamanlayıcı kullanır. Tarayıcı, ekran ve sürücü gösterilen kare hızını sınırlayabilir. **Varsayılan Tuşlar / Ayarlar** tuş atamalarını ve kare hızı tercihlerini sıfırlar.
+- İzometrik modda **Space**, yakındaki en yakın geçerli hedefe saldırır. **M** haritasında yakın çevredeki canlı hedefler gösterilir. Harita kapanınca işaretçi güncellemeleri durur.
+- Otlaklarda toynak izleri, nemli toprak, yonca ve rüzgârda hareket eden çimen kümeleri eklendi.
+- Sekme gizlendiğinde istemci çizimi durur. Sabit nesnelerin GPU’ya tekrar gönderilmesi ve animasyon hesaplarında geçici bellek kullanımı azaltıldı.
+- Kullanılmayan eski yüzey üretim işçisi ve muhafız animasyon modülü kaldırıldı. Mevcut modeller ve dokular korundu.
+
+**Kurulum** — GitHub’ın Source code (zip) veya Source code (tar.gz) arşivini çıkarın. Node.js 22 veya üstü ve npm ile v0.1.115 klasöründeki oyunu-ac.cmd dosyasını çalıştırın.
 
 ### v0.1.114
 
@@ -13,7 +24,7 @@
 - **E** ile kesilebilir huşun yanında ağaç kesin veya avladığınız kuzunun yanında kasaplık yapın. İkisi de yakındaysa en yakın hedef seçilir. Hedef yoksa E, atılma yeteneğini kullanır.
 - **Space (Boşluk)** ile kıyıda suya dönüp olta atın. Üçüncü dalıştan sonra aynı tuşla çekin. Yeşil bölge iyi, altın bölge mükemmel sonuç verir. Balıkçılık dışında omuz kamerasında Space ile zıplayın.
 - **I** ekipman ve çantayı, **M** haritayı açıp kapatır. **L** geliştirme ve yaşam becerilerini açar. **Tab**, **B** ve **K** artık panel açmaz. Ok tuşlarıyla hareket kaldırıldı. H, Z ve J ağaç kesme, kasaplık ve olta için kullanılmaz.
-- **Esc → Ayarlar → Tuş atamaları** bölümünde bir tuşa tıklayıp yenisini seçin. Çakışmalar uyarıyla gösterilir. Esc bekleyen atamayı iptal eder. **Varsayılan Tuşlar** kayıtlı düzeni sıfırlar. Atamalar tarayıcıda saklanır.
+- **Esc → Ayarlar → Tuş atamaları** bölümünde bir tuşa tıklayıp yenisini seçin. Çakışmalar uyarıyla gösterilir. Esc bekleyen atamayı iptal eder. **Varsayılan Tuşlar / Ayarlar** kayıtlı tuş düzenini ve FPS tercihlerini sıfırlar. Atamalar tarayıcıda saklanır.
 
 ### Varsayılan kontroller
 
@@ -58,7 +69,7 @@
 
 ### Kurulum
 
-GitHub’ın **Source code (zip)** veya **Source code (tar.gz)** arşivini çıkarın. İçindeki **v0.1.114** klasöründe **oyunu-ac.cmd** dosyasını çalıştırın. Node.js 22 veya daha yeni bir LTS sürümü ve npm gerekir. Önceki sürümdeki yerel dünya kayıtları otomatik aktarılmaz.
+GitHub’ın **Source code (zip)** veya **Source code (tar.gz)** arşivini çıkarın. İçindeki **v0.1.115** klasöründe **oyunu-ac.cmd** dosyasını çalıştırın. Node.js 22 veya daha yeni bir LTS sürümü ve npm gerekir. Önceki sürümdeki yerel dünya kayıtları otomatik aktarılmaz.
 
 ---
 
@@ -106,7 +117,7 @@ Aşağıdaki eski sürüm notları o dönemin tuşlarını içerir. Güncel tuş
 
 Windows 10/11, Node.js 22 veya daha güncel bir LTS sürümü ve npm gerekir. İlk kurulum internet bağlantısı gerektirebilir.
 
-1. GitHub Releases sayfasından **Source code (zip)** veya **Source code (tar.gz)** arşivini indirip kalıcı, yalnızca kendi hesabınızın yazabildiği bir klasöre çıkarın. İçindeki `v0.1.114` klasöründe `otomatik-sunucu.cmd` ile `oyunu-ac.cmd` birlikte bulunur.
+1. GitHub Releases sayfasından **Source code (zip)** veya **Source code (tar.gz)** arşivini indirip kalıcı, yalnızca kendi hesabınızın yazabildiği bir klasöre çıkarın. İçindeki `v0.1.115` klasöründe `otomatik-sunucu.cmd` ile `oyunu-ac.cmd` birlikte bulunur.
 2. `otomatik-sunucu.cmd` dosyasına çift tıklayıp **1** seçin. Oyun sunucusu şimdi ve her Windows oturum açılışında arka planda başlar. Beklenmedik kapanmada yaklaşık 15 saniye içinde yeniden denenir.
 3. Tarayıcıda oynamak için `oyunu-ac.cmd` dosyasını çalıştırın. Açık oyun dünyası otomatik bulunur.
 4. Kaldırmak için aynı kurucuda **2** seçin. Açık oyun Windows oturumu kapanana kadar çalışabilir. Kayıtlar korunur. Klasörü taşımadan veya başka bir sürüme geçmeden önce kaldırın.

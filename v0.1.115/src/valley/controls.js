@@ -25,3 +25,15 @@ export function movementFilter(){
  };
 }
 
+
+export function nearestIsoEnemy({me,mobs}){
+ if(me.safe||me.hp<=0)return null;
+ let nearest=null,range=(me.ranged===false?105:680)**2;
+ for(const m of mobs){
+  if(m.id==null||!(m.hp>0)||m.kind==='lamb'||m.state==='Hidden'||m.state==='Dead')continue;
+  if(me.zone&&typeof m.z==='string'&&m.z!==me.zone)continue;
+  const d=(m.x-me.x)**2+(m.y-me.y)**2;
+  if(d<=range){nearest=m.id;range=d}
+ }
+ return nearest;
+}

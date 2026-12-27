@@ -37,3 +37,18 @@
 #panels.kit-mode #atlas{position:relative;isolation:isolate;background:#121711}
 #panels.kit-mode #atlasBackdrop{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.64;pointer-events:none;z-index:-1}
 #panels.kit-mode #atlas:before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse,#14201211,#0e0c09b8)}
+
+#frameSettings{border-top:1px solid #94764980;text-align:left;padding-top:.8em}
+#frameSettings .frameRow,#panels #frameSettings label{display:flex;justify-content:space-between;align-items:center;gap:.5em;flex-wrap:wrap;border:none;padding:0;margin-bottom:.4em}
+#panels #frameSettings #vsync{width:auto;min-width:6.7em;display:flex;align-items:center;justify-content:center;gap:.55em;padding:.4em .75em}
+#vsync:before{content:"";width:1.7em;height:.92em;border-radius:1em;border:1px solid #95754d;background:radial-gradient(circle at 28% 50%,#bca88c 26%,transparent 30%),#1d1812}
+#vsync[aria-checked=true]:before{border-color:#e3bd77;background:radial-gradient(circle at 72% 50%,#ffe2a2 26%,transparent 30%),#72502c}
+#syncHelp,#limitHelp{font-size:.85em;color:#d0c0a3;line-height:1.45}
+#syncHelp{margin-bottom:1em}
+#frameStatus{color:#efc581;font-size:.91em}
+#frameSettings .fpsChoices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.35em;margin:.6em 0 .85em}
+#panels #frameSettings .fpsChoices button{padding:.4em .15em;min-height:2.2em;font-size:.94em}
+#frameSettings #fpsLimit{width:6.7em;color:#ffe6ae;background:#19150fea;border:1px solid #a88854;padding:.45em .55em;text-align:right}
+#fpsLimit:focus-visible{outline:1px solid #ffda91;outline-offset:2px}
+#options .bindTools{flex-wrap:wrap}
+#panels #options #resetBindings{max-width:100%;margin-left:auto}

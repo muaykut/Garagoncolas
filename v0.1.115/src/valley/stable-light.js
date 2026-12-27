@@ -18,13 +18,14 @@ export function shadowTracker(sun){
  };
 }
 
-const treated=new WeakSet();
+const treated=new WeakSet(),filtered=new WeakSet();
 export function stabilizeCharacter(mesh,renderer){
  for(const mat of Array.isArray(mesh.material)?mesh.material:[mesh.material]){
   if(!mat?.isMeshStandardMaterial||treated.has(mat))continue;
   treated.add(mat);
   for(const tex of [mat.normalMap,mat.roughnessMap]){
-   if(!tex)continue;
+   if(!tex||filtered.has(tex))continue;
+   filtered.add(tex);
    tex.colorSpace=T.NoColorSpace;tex.generateMipmaps=true;
    tex.minFilter=T.LinearMipmapLinearFilter;tex.magFilter=T.LinearFilter;
    tex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());tex.needsUpdate=true;

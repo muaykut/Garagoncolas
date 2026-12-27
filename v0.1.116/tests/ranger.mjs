@@ -1,0 +1,48 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createValley} from '../server/modules/valley.mjs';
+import {createCharacter,calculateStats} from '../server/modules/equipment.mjs';
+import {config} from '../src/valley/life-config.js';
+import {setTimeout as wait} from 'node:timers/promises';
+const json=name=>JSON.parse(readFileSync(new URL('../shared/'+name+'.json',import.meta.url)));
+const defs=json('classes'),gear=json('equipment').items,map=json('settlement');
+assert.deepEqual(map.nodes,[]);
+const join=createValley({},()=>{},defs,p=>calculateStats(p,defs,gear),{},json('recipes'),gear,map,json('enemies'));
+const profile=createCharacter({id:'test',name:'Test',classId:'ranger'},defs,gear);
+const handlers={};let state;
+join({on:(key,fn)=>handlers[key]=fn,emit:(k,v)=>{if(k==='game:error')errors.push(v)},volatile:{emit:(k,v)=>{if(k==='state_snapshot')state=v}}},profile);
+assert.equal(handlers['resource:gather'],undefined);
+const p=profile.valley;
+const errors=[];
+const fire=(skillSlot,extra={})=>handlers.attack_enemy({skillSlot,...extra});
+await wait(210);
+const m=state.mobs.find(t=>t.id==='goblin_scout_01');
+assert(m);
+Object.assign(p,{x:800,y:500,mana:100});
+Object.assign(m,{x:840,y:500,hp:999,armor:0});
+fire('knife',{target:m.id});assert(m.hp<999&&p.effect.blade&&!p.effect.projectile);
+const hp=m.hp;
+fire('q',{target:m.id});assert.equal(m.hp,hp);assert(p.effect.projectile&&p.skillReady);await wait(720);assert(m.hp<hp);
+fire('r',{target:m.id});assert(p.bladeReady&&p.effect.blade&&p.lastCast.key==='R');
+p.bladeReady=0;m.x=900;const mana=p.mana;
+fire('r',{target:m.id});assert.equal(p.mana,mana);assert(errors.pop().includes('3 m'));
+p.hitReady=0;fire('basic',{aimPoint:{x:1100,y:500}});assert(p.effect.projectile&&!p.effect.blade);
+m.aggro=null;
+fire('e',{facing:Math.PI});assert.equal(p.effect.kind,'dash');
+assert.equal(p.supportReady-p.lastCast.at,5000);
+await wait(520);assert.equal(p.y,380);assert.equal(p.x,800);
+Object.assign(p,{x:580,y:360,supportReady:0});
+fire('e',{facing:Math.PI/2});await wait(520);
+assert(p.x>=580&&p.x<640);
+for(let i=0;i<8;i++){
+ const facing=i*Math.PI/4;
+ Object.assign(p,{x:1700,y:900,supportReady:0,mana:100});
+ fire('e',{facing});
+ await wait(390);
+ assert(Math.abs(p.x-1700-120*Math.sin(facing))<.01);
+ assert(Math.abs(p.y-900-120*Math.cos(facing))<.01);
+}
+assert.equal(errors.length,0);
+console.log('OK · knife, bow, independent Q/R, range, E 6m, collision');
+process.exit(0);
+

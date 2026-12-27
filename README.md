@@ -13,13 +13,13 @@ ALLAH AŞKINA DOSYA ATMAYIN RELEASE OLARAK YÜKLEYİN
 
 ## Güncel sürüm
 
-[v0.1.115 oyun dosyaları ve başlatma talimatları](v0.1.115/README.md)
+[v0.1.116 oyun dosyaları ve başlatma talimatları](v0.1.116/README.md)
 
-[Ayrıntılı değişiklikler ve varsayılan tuşlar](v0.1.115/README.md) · [GitHub sürümü](https://github.com/muaykut/Garagoncolas/releases/tag/v0.1.115)
+[Ayrıntılı değişiklikler ve varsayılan tuşlar](v0.1.116/README.md) · [GitHub sürümü](https://github.com/muaykut/Garagoncolas/releases/tag/v0.1.116)
 
 ## Kaynak arşivleriyle yayınlama
 
-v0.1.115 için **Source code (zip)** veya **Source code (tar.gz)** arşivini çıkarın. İçindeki `v0.1.115` klasöründen `oyunu-ac.cmd` dosyasını çalıştırın. Node.js 22 veya daha yeni bir LTS sürümü ve npm gereklidir.
+v0.1.116 için **Source code (zip)** veya **Source code (tar.gz)** arşivini çıkarın. İçindeki `v0.1.116` klasöründen `oyunu-ac.cmd` dosyasını çalıştırın. Node.js 22 veya daha yeni bir LTS sürümü ve npm gereklidir.
 
 GitHub iki arşivi de sürüm etiketinin gösterdiği koddan oluşturur. Bu yöntemle yayınlarken sürüm klasörü ve güncel değişiklik günlüğü etikete dahil olmalıdır. Yayına ayrıca dosya eklemeyin.
 
@@ -36,6 +36,10 @@ Yeni oyun dosyalarını [GitHub Releases](https://github.com/muaykut/Garagoncola
 **Aktarım başarısız olursa** Actions sayfasında başarısız çalışmayı açıp `promote` adımındaki hatayı okuyun. ZIP’in klasör yapısını ve sürüm numarasını kontrol edin. Gerekirse release’i düzenleyip hatalı ZIP’i değiştirin. Kaydettikten sonra otomasyon başlamazsa Actions sayfasından **Run workflow** ile `main` dalında yeniden çalıştırın. Taslaklar ve ön sürümler aktarılmaz.
 
 ## Değişiklik günlüğü
+
+### v0.1.116
+
+- Moloz Mustafa’nın yarım bıraktığı.
 
 ### v0.1.115
 

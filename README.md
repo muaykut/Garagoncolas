@@ -41,6 +41,58 @@ Yeni oyun dosyalarını [GitHub Releases](https://github.com/muaykut/Garagoncola
 
 [Garagoncolas v0.1.114](https://github.com/muaykut/Garagoncolas/releases/tag/v0.1.114)
 
+**Güçlü Atış artık yay gerilirken başlayıp hedefe çarptığında sona eren dört aşamalı bir efekte sahip.** Bu sürümde kale ve kıyı görünümü, odunculuk ve kasaplık animasyonları, harita ve tuş atamaları da yenilendi.
+
+### Önce bu tuşlara bakın
+
+- **I** ekipman ve çantayı, **M** haritayı açıp kapatır. **L** geliştirme ve yaşam becerilerini açar. **Tab**, **B** ve **K** artık panel açmaz.
+- **Esc → Ayarlar → Tuş atamaları** bölümünde bir tuşa tıklayıp yenisini seçin. Çakışmalar uyarıyla gösterilir. Esc bekleyen atamayı iptal eder. **Varsayılan Tuşlar** kayıtlı düzeni sıfırlar. Atamalar tarayıcıda saklanır.
+
+### Varsayılan kontroller
+
+| Tuş | İşlev |
+| --- | --- |
+| W / A / S / D | İleri / sol / geri / sağ |
+| Shift / Ctrl / C | Basılı tutarak koş / kaçın / çömel |
+| Sol tık | Omuz kamerasında nişan alıp saldır. İzometrik görünümde zemine tıklayarak yürü, hedefe tıklayarak seç, seçili hedefe tekrar tıklayarak saldır. |
+| Sağ tık | Avcı bıçağı. İzometrik modda sağ tuşla sürükleyerek kamerayı döndür. |
+| Q / R | Güçlü Atış / hançer darbesi |
+| E | Ağaç kes, kasaplık yap veya uygun hedef yoksa atıl |
+| Space | Olta at ve çek veya omuz kamerasında zıpla |
+| G / T | Konuş veya satıcıyla etkileşime gir / yakındayken depoyu aç |
+| 1 / 2 / 3 | Can iksiri / mana iksiri / pirzola |
+| Alt / X | Omuz kamerasında serbest bakış / imleci serbest bırak veya yakala |
+| V / Fare tekerleği | Kamera modunu değiştir / yakınlaştır veya uzaklaştır |
+| I / L / F / M | Ekipman / geliştirme ve yaşam / üretim / harita |
+| F | Ekipman sekmesinde seçili yuvanın işlemi, erzakçıda mutfağa geçiş |
+| Enter / Esc | Sohbete geç / açık paneli kapat, balıkçılık veya toplama işlemini iptal et, serbestken ayarları aç |
+
+### Güçlü Atış ve karakter animasyonları
+
+- **Hazırlık ve tam gerilme.** Yayın önünde daralan spiraller ve kıvılcımlar toplanır. Kiriş gerildikçe altın ve kızıl halkalar döner, yay kollarını ışık şeritleri sarar ve ok ucunda parlak bir çekirdek oluşur.
+- **Bırakma ve uçuş.** Genişleyen şok dalgasına kısa bir ekran sarsıntısı eşlik eder. Çift sarmal iz okun rotasını takip eder. Çarpışmada ışık, duman ve kıvılcımlar yayılır.
+- Efekt sunucunun kabul ettiği atışa bağlandı. Hızlı okların temasını bulmak için iki kare arasındaki yol kontrol ediliyor. Efekt ilave hasar vermiyor ve mana maliyetini veya bekleme süresini değiştirmiyor.
+- Oduncu baltasına lifli ahşap sap, dövme çelik baş, keskin ağız, metal bilezik ve kama eklendi. İki elin kavrayışı ve gövde dönüşü yatay vuruşa uyarlandı. Talaş balta ağzından çıkıyor.
+- Kasaplıkta diz çökme, öne eğilme, kısa bıçak hareketleri ve kesim anına bağlı parçacıklar eklendi.
+
+### Dünya, kale ve performans
+
+- Toprak, çakıl, kaya, ağaç kabuğu, kale duvarı, döşeme, ahşap ve çatılarda yüzey ayrıntıları yenilendi. Fotoğraf tabanlı PBR dokuları oyunla gelir. Eksik haritalar için prosedürel yedekler eklendi.
+- Kıyıda koyu yeşil ve lacivert su, farklı yönlerde dalgalar, köpük ve bakış açısına bağlı yansımalar kullanılıyor. Bulutlu gökyüzü, pus ve ıslak yüzeyler birlikte ayarlandı.
+- Hareket sırasında karakterin sırtındaki ışık titremesini azaltmak için gölge kamerası doku ızgarasına hizalandı. Fener yanından geçişte çarpışma sınırları ve kenardan kayma düzeltildi.
+- Kale kapısındaki mazgallar altlarındaki taş yüzeylere oturtuldu. Sancak askıları duvara, flama ipinin uçları direklere hizalandı.
+- Tekrarlanan bitki ve kaya çizimleri gruplandı. Arazi ve doku hazırlığının bir bölümü arka plan iş parçacıklarına taşındı. Ortak PBR kaynakları tekrar kullanılıyor.
+
+### Menü ve harita
+
+- Açılıştaki fazladan karakter oluşturma adımı kaldırıldı. Ekipman, Geliştirme ve Yaşam, Üretim, Ayarlar ve Harita aynı üst sekmeli arayüzde buluştu.
+- Haritanın arka planı arazi yüksekliği, kıyı, patika ve kale planından üretiliyor. Oyuncular, düşmanlar, kuzular ve kesilebilir ağaçlar bu plan üzerinde gösteriliyor.
+- Tuş ipuçları atamalara göre güncelleniyor. Metin yazarken ve yeni tuş seçerken oyun kısayolları devreye girmiyor.
+
+### v0.1.113
+
+[Garagoncolas v0.1.114](https://github.com/muaykut/Garagoncolas/releases/tag/v0.1.113)
+
 ##### Wolfmark ve hareket
 - Ana karakter Wolfmark ile değiştirildi. Model yaklaşık 1,85 oyun birimine ölçeklendi. Özgün kıyafeti, malzemeleri ve dokuları korundu. Renkli dokular sRGB olarak işleniyor.
 - WASD veya yön tuşlarıyla yürüyün. Koşmak için Shift’i basılı tutun. Kaçınma Ctrl’ye taşındı. Ekrandaki tuş ipuçları ve yardım metinleri güncellendi.

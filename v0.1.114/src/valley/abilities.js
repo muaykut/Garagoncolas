@@ -16,10 +16,12 @@ export function updateAbilities(player,names,now){
   const message=left?(Math.ceil(left/100)/10).toFixed(1).replace('.',',')+' sn':player.mana<cost?'Mana yok':'Hazır';
   if(label.textContent!==name)label.textContent=name;
   if(status.textContent!==message)status.textContent=message;
-  el.title=(ranger?tips[key]+' · ':'')+binding+' · '+name+' · '+cost+' mana · '+total+' sn'+(ranger||key==='E'?'':' · '+keyLabel('q')+' ve '+keyLabel('r')+' ortak');
+  const title=(ranger?tips[key]+' · ':'')+binding+' · '+name+' · '+cost+' mana · '+total+' sn'+(ranger||key==='E'?'':' · '+keyLabel('q')+' ve '+keyLabel('r')+' ortak');
+  if(el.title!==title)el.title=title;
   el.classList.toggle('waiting',left>0);
   el.classList.toggle('low',!left&&player.mana<cost);
-  el.style.setProperty('--fill',100-Math.min(100,left/(total*10))+'%');
+  const fill=100-Math.min(100,left/(total*10))+'%';
+  if(el.style.getPropertyValue('--fill')!==fill)el.style.setProperty('--fill',fill);
   if(cast?.key===key&&now-cast.at<1800&&shown!==player.id+':'+cast.at){
    shown=player.id+':'+cast.at;
    const note=document.getElementById('castFeedback');

@@ -187,7 +187,7 @@ export class RealmScene{
     this.scene.remove(item.obj);item.grass?.dispose();item.floor.geometry.dispose();item.obj.geometry.dispose();this.chunks.delete(key);
    }
   }
-  this.refreshPines();
+  this.coverDirty=true;
   this.pumpTerrain();
  }
  pumpTerrain(){
@@ -208,9 +208,14 @@ export class RealmScene{
   },0);
  }
  finishTerrain({ix,iz,detail,arrays,pines,error,floorData}){
+  if(this.disposed)return;
   let key=ix+','+iz,wanted=this.desiredChunks.get(key);
   if(!error&&arrays&&wanted){
    this.addTerrain(ix,iz,detail,arrays,pines,floorData);
+  }else if(error&&wanted&&this.terrainWorker){
+   // A worker can return a per-tile error without raising Worker.onerror.
+   this.terrainWorker.terminate();this.terrainWorker=null;
+   this.terrainQueue.unshift(wanted);
   }else if(error)console.warn('Arazi parçası oluşturulamadı',error);
   this.terrainBusy=false;this.terrainJob=null;
   setTimeout(()=>this.pumpTerrain(),16);
@@ -238,7 +243,7 @@ export class RealmScene{
   if(grass)obj.add(grass);
   if(!geo.attributes.position.count){obj.castShadow=false;geo.setDrawRange(0,0)}
   this.chunks.set(key,{obj,detail,pines,floor,grass,rocks});
-  this.refreshPines();
+  this.coverDirty=true;
  }
  primePreviewTerrain(x,y){
   // The visual preview needs a complete first frame for screen captures.
@@ -390,6 +395,7 @@ export class RealmScene{
    this.glareLevel=level;
    this.canvas.parentElement.style.setProperty('--glare',String(level/1000));
   }
+  if(this.coverDirty){this.refreshPines();this.coverDirty=false;}
   if(this.shadowDirty||p.travel>.0001||p.src?.life?.job||now-this.lastShadow>50||!this.lastShadow){
    this.trackShadow(x,ground,z);
    this.renderer.shadowMap.needsUpdate=true;this.lastShadow=now;this.shadowDirty=false;

@@ -60,7 +60,7 @@ socket.on('connect',()=>socket.emit('select_class',{...character,zone:'valley'},
 socket.on('connect_error',err=>joinStatus(err.message==='Davet gecersiz.'?'Davet geçersiz. Güncel bağlantıyı aç.':'Sunucuya ulaşılamadı. Bağlantını kontrol et.'));
 socket.on('game:error',toast);
 socket.on('game:toast',toast);
-socket.on('disconnect',()=>{discardDialog.close();active=false;meta=null;keys.clear();dest=pendingService=null;
+socket.on('disconnect',()=>{if(activeTab)closePanel();held.clear();discardDialog.close();active=false;meta=null;keys.clear();dest=pendingService=null;
  pendingRoute.length=0;block=crouch=false;motion.x=motion.y=0;$('overlay').classList.remove('hidden');joinStatus('Yeniden bağlanılıyor…')});
 socket.on('state_snapshot',snapshot=>{
  if(!meta)return;
@@ -242,7 +242,6 @@ function update(){
   if(zone!=='body')toast((zone==='head'?'Kafa · ×2':'Kalp · ×1,5')+'   −'+amount);
  }
  updateAbilities(p,meta.classes[p.cls].skills,data.serverNow);
- setControlsHint();
  for(const [id,v,max] of [['health',p.hp,p.maxHp],['mana',p.mana,p.maxMana],['stamina',p.stamina??100,100],['xp',p.xp,p.xpNext]]){
   $(id).style.width=Math.max(0,Math.min(100,v/max*100))+'%';setText(id+'Text',Math.ceil(v)+' / '+max);
  }

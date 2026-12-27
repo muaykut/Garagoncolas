@@ -22,11 +22,21 @@ export function fishingSpot(p,yaw){
  }
  return spot;
 }
+// The terrain lattice never changes. Keep exact double values in a bounded,
+ // direct-mapped cache and check both coordinates on wraparound.
+const lattice=new Float64Array(256*256).fill(NaN);
+const latticeX=new Float64Array(lattice.length),latticeZ=new Float64Array(lattice.length);
+function vertexHeight(x,z){
+ const i=((x/1.5)&255)|(((z/1.5)&255)<<8);
+ if(latticeX[i]===x&&latticeZ[i]===z&&!Number.isNaN(lattice[i]))return lattice[i];
+ latticeX[i]=x;latticeZ[i]=z;
+ return lattice[i]=landHeight(x,z);
+}
 // Match the diagonal and spacing used by coloredQuad.
 export function terrainHeight(x,z){
  const a=Math.floor(x/1.5)*1.5,b=Math.floor(z/1.5)*1.5,u=(x-a)/1.5,v=(z-b)/1.5;
- return landHeight(a,b)*(1-Math.max(u,v))+landHeight(a+1.5,b+1.5)*Math.min(u,v)
-  +Math.abs(u-v)*(u>v?landHeight(a+1.5,b):landHeight(a,b+1.5));
+ return vertexHeight(a,b)*(1-Math.max(u,v))+vertexHeight(a+1.5,b+1.5)*Math.min(u,v)
+  +Math.abs(u-v)*(u>v?vertexHeight(a+1.5,b):vertexHeight(a,b+1.5));
 }
 const add=(a,b)=>a.map((v,i)=>v+b[i]);
 const sub=(a,b)=>a.map((v,i)=>v-b[i]);

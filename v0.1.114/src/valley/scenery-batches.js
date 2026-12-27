@@ -68,6 +68,7 @@ export function pineVisibility(near,far){
  const bounds=new T.Sphere(),camera=new T.Vector3(),sun=new T.Vector3();
  const matrices=Array.from({length:near.instanceMatrix.count},()=>new T.Matrix4());
  const visible=new Int8Array(near.instanceMatrix.count);
+ const previous=new T.Frustum();
  let dirty=true;
  return {
   rebuild(chunks,height){
@@ -79,10 +80,13 @@ export function pineVisibility(near,far){
      entries.push({p,m});
     }
    }
-   this.entries=entries;dirty=true;
+   this.entries=entries;visible.fill(0);dirty=true;
   },
   entries:[],
   update(view,frustum,target){
+   if(!dirty&&camera.equals(view.position)&&sun.equals(target)&&
+      previous.planes.every((plane,i)=>plane.equals(frustum.planes[i])))return;
+   previous.copy(frustum);
    camera.copy(view.position);sun.copy(target);
    let changed=dirty;
    for(let i=0;i<this.entries.length;i++){

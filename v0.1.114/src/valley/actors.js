@@ -157,7 +157,10 @@ export class Actors{
   q.x+=dx*alpha;q.y+=dy*alpha;
   q.walk=advancing&&(dx*dx+dy*dy)*alpha*alpha>.0001;
   if(q.walk)q.angle=q.travelAngle=Math.atan2(dx,dy);
-  q.a=q.x/20-30;q.b=q.y/20-18;q.h=landHeight(q.a,q.b);
+  const a=q.x/20-30,b=q.y/20-18;
+  if(q.a!==a||q.b!==b||q.h===undefined){
+   q.a=a;q.b=b;q.h=landHeight(a,b);
+  }
  }
  show(q,state,f,angle,shadow){
   const m=q.mesh,frames=q.set[state]?.frames;

@@ -39,6 +39,8 @@ Yeni oyun dosyalarını [GitHub Releases](https://github.com/muaykut/Garagoncola
 
 ### v0.1.114
 
+- Oyun optimize edildi.
+
 [Garagoncolas v0.1.114](https://github.com/muaykut/Garagoncolas/releases/tag/v0.1.114)
 
 **Güçlü Atış artık yay gerilirken başlayıp hedefe çarptığında sona eren dört aşamalı bir efekte sahip.** Bu sürümde kale ve kıyı görünümü, odunculuk ve kasaplık animasyonları, harita ve tuş atamaları da yenilendi.

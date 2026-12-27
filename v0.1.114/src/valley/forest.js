@@ -103,7 +103,7 @@ export function forest(renderer,time,anchor,pool){
 // Render-only subdivision keeps physics, fishing and server coordinates unchanged.
 export function ground(ix,iz,material){
  const n=64,g=new T.PlaneGeometry(24,24,n,n);
- const {position:p,uv,normal}=g.attributes,colors=[];
+ const {position:p,uv,normal}=g.attributes,colors=new T.BufferAttribute(new Float32Array(p.count*3),3);
  function height(x,z){
   const base=terrainHeight(x,z);
   const weight=smoothstep(14.8,18,Math.hypot(x+12,z))*smoothstep(-.44,-.15,base);
@@ -120,16 +120,17 @@ export function ground(ix,iz,material){
   const path=(1-smoothstep(.87,1.97,d+patch-.5))*smoothstep(.1,1,x)*(1-smoothstep(204,208,x));
   const green=(1-path)*smoothstep(-.38,.04,h)*smoothstep(.2,.64,patch);
   const light=(.67+.51*noise2(x*.12,z*.12)+.24*patch)*(1-.33*path*Math.exp(-24*(d-.69)**2));
-  colors.push(light*(1.08-.54*green),light*(1.04-.16*green),light*(.99-.56*green));
+  colors.setXYZ(i,light*(1.08-.54*green),light*(1.04-.16*green),light*(.99-.56*green));
  }
- g.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+ g.setAttribute('color',colors);
  // Match the original diagonal across every terrain cell.
- const indices=[];
+ const indices=g.index.array;let offset=0;
  for(let j=0;j<n;j++)for(let i=0;i<n;i++){
   const a=j*(n+1)+i,b=a+n+1;
-  indices.push(a,b,b+1,a,b+1,a+1);
+  indices[offset++]=a;indices[offset++]=b;indices[offset++]=b+1;
+  indices[offset++]=a;indices[offset++]=b+1;indices[offset++]=a+1;
  }
- g.setIndex(indices);
+
  const mesh=new T.Mesh(g,material);mesh.receiveShadow=true;
  return mesh;
 }

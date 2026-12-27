@@ -4,6 +4,8 @@
 
 ### v0.1.114
 
+- Oyun optimize edildi.
+
 **Güçlü Atış artık yay gerilirken başlayıp hedefe çarptığında sona eren dört aşamalı bir efekte sahip.** Bu sürümde kale ve kıyı görünümü, odunculuk ve kasaplık animasyonları, harita ve tuş atamaları da yenilendi.
 
 ### Önce bu tuşlara bakın

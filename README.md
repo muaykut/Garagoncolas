@@ -13,11 +13,13 @@ ALLAH AŞKINA DOSYA ATMAYIN RELEASE OLARAK YÜKLEYİN
 
 ## Güncel sürüm
 
-[v0.1.113 oyun dosyaları ve başlatma talimatları](v0.1.113/README.md)
+[v0.1.114 oyun dosyaları ve başlatma talimatları](v0.1.114/README.md)
+
+[Ayrıntılı değişiklikler ve varsayılan tuşlar](v0.1.114/README.md) · [GitHub sürümü](https://github.com/muaykut/Garagoncolas/releases/tag/v0.1.114)
 
 ## Kaynak arşivleriyle yayınlama
 
-v0.1.113 için **Source code (zip)** veya **Source code (tar.gz)** arşivini çıkarın. İçindeki `v0.1.113` klasöründen `oyunu-ac.cmd` dosyasını çalıştırın. Node.js 22 veya daha yeni bir LTS sürümü ve npm gereklidir.
+v0.1.114 için **Source code (zip)** veya **Source code (tar.gz)** arşivini çıkarın. İçindeki `v0.1.114` klasöründen `oyunu-ac.cmd` dosyasını çalıştırın. Node.js 22 veya daha yeni bir LTS sürümü ve npm gereklidir.
 
 GitHub iki arşivi de sürüm etiketinin gösterdiği koddan oluşturur. Bu yöntemle yayınlarken sürüm klasörü ve güncel değişiklik günlüğü etikete dahil olmalıdır. Yayına ayrıca dosya eklemeyin.
 
@@ -35,9 +37,9 @@ Yeni oyun dosyalarını [GitHub Releases](https://github.com/muaykut/Garagoncola
 
 ## Değişiklik günlüğü
 
-### v0.1.113
+### v0.1.114
 
-[Garagoncolas v0.1.113](https://github.com/muaykut/Garagoncolas/releases/tag/v0.1.113)
+[Garagoncolas v0.1.114](https://github.com/muaykut/Garagoncolas/releases/tag/v0.1.114)
 
 ##### Wolfmark ve hareket
 - Ana karakter Wolfmark ile değiştirildi. Model yaklaşık 1,85 oyun birimine ölçeklendi. Özgün kıyafeti, malzemeleri ve dokuları korundu. Renkli dokular sRGB olarak işleniyor.

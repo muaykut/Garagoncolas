@@ -1,0 +1,38 @@
+import assert from 'node:assert/strict';
+import * as T from 'three';
+import {ArcherPowerShotVFX,PowerShotLayer} from '../src/vfx/ArcherPowerShotVFX.js';
+import {longbow} from '../src/valley/archery.js';
+const scene=new T.Scene(),camera=new T.PerspectiveCamera(),bow=new T.Group();
+longbow(bow);bow.userData.draw(1,true);bow.position.set(-12,1.4,.7);scene.add(bow);
+camera.position.set(-10,2,4);
+const shot={start:1000,release:1480,until:2480,fromX:360,fromY:360,x:360,y:1160,h:1.36,fromH:1.36,skill:true,kind:'ranger',projectile:true};
+const fx=new ArcherPowerShotVFX(scene,camera);
+const mob={id:'dummy',x:360,y:540,hp:100};
+fx.triggerCharge({shot,bow,targets:[mob]});
+assert.equal(fx.phase,'charge');
+const owned=fx.root.children.flatMap(o=>o.isMesh?[o.geometry,o.material]:[o.material]).concat(fx.maps);
+let freed=0;
+for(const item of owned)item.addEventListener('dispose',()=>freed++);
+fx.update(.23);assert.equal(fx.phase,'draw');
+assert.ok(fx.tip.distanceTo(new T.Vector3(-12.018,1.445,.944))<.001);
+fx.update(.26);assert.equal(fx.phase,'release');assert.ok(fx.shake>0);
+fx.update(.12);assert.equal(fx.phase,'flight');
+assert.ok(fx.strands.positions.array.every(Number.isFinite));
+fx.update(.27);assert.equal(fx.phase,'impact');assert.ok(fx.tip.z>8&&fx.tip.z<9);
+fx.update(.5);fx.dispose();assert.equal(freed,owned.length);
+assert.deepEqual(scene.children,[bow]);assert.equal(mob.hp,100);
+fx.triggerCharge({shot:{...shot,h:10},bow});fx.releaseShot();fx.update(1.5);assert.equal(fx.phase,'idle');
+fx.triggerCharge({shot,bow});fx.cancel();assert.deepEqual(scene.children,[bow]);
+const layer=new PowerShotLayer(),owner={local:true,bow,src:{cls:'ranger',effect:shot}};
+const view={scene,view:camera,actors:{players:[owner],arrows:[shot]},snapshot:{serverNow:1100,mobs:[]}};
+function step(t){
+ view.receivedAt=performance.now();view.snapshot.serverNow=t;
+ layer.sync(view);layer.update(view);
+}
+shot.skill=false;step(1100);assert.equal(layer.active.size,0);
+shot.skill=true;step(1110);step(1120);assert.equal(layer.active.size,1);
+const projection=camera.projectionMatrix.clone(),position=camera.position.clone();
+step(1490);assert.ok(!camera.projectionMatrix.equals(projection));
+layer.restore();assert.ok(camera.projectionMatrix.equals(projection));assert.ok(camera.position.equals(position));
+view.actors.arrows=[];step(1710);assert.equal([...layer.active.keys()][0].phase,'impact');
+layer.dispose();assert.deepEqual(scene.children,[bow]);

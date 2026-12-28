@@ -1,6 +1,19 @@
-# Garagoncolas · v0.1.118
+# Garagoncolas · v0.1.119
 
 ## Değişiklik günlüğü
+
+### v0.1.119
+
+#### LAN bağlantısı ve karakter seçimi
+
+- LAN üzerinden karakter oluştururken ve mevcut karakterle giriş yaparken parolanın oyun sunucusuna iletilmemesi düzeltildi.
+- **Esc** menüsünden **Karakter seçimine dön** seçeneğini kullandığında karakterin yeniden listelenir. Aynı anda birden fazla dünya açıksa her dünya kendi karakter listesini gösterir.
+- LAN ve Hamachi üzerinden karakter listesini görmek için geçerli bir davet gerekir. Liste yüklenemediğinde artık “Karakter listesi alınamadı.” uyarısı gösterilir.
+
+#### Testler
+
+- Node.js testlerini çalıştırmak için `npm test` komutu eklendi. Bağlantı ve kayıt testleri güncel parola kurallarına ve karakter kayıt biçimine uyarlandı.
+- Düşmana vurduktan sonra karakter seçimine dönmeyi ve aynı karakterle yeniden giriş yapmayı denetleyen ayrı bir Playwright testi eklendi (`node tests/roster-return.js`).
 
 ### v0.1.118
 

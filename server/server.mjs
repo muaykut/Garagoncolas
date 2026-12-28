@@ -1,6 +1,6 @@
 import {createValley} from './modules/valley.mjs';
 import {serveGuests} from './hamachi.mjs';
-import {createHash} from 'node:crypto';
+import { createHash, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 import express from 'express';
 import { createServer } from 'node:http';
 import { Server } from 'socket.io';
@@ -35,6 +35,21 @@ if (mongoUri) {
 let state={players:{},characters:{},resources:{},chat:[]};
 const record=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
 
+function hashPassword(password) {
+  const salt = randomBytes(16).toString('hex');
+  const hash = scryptSync(password, salt, 64).toString('hex');
+  return `${salt}:${hash}`;
+}
+
+function verifyPassword(password, stored) {
+  if (typeof stored !== 'string' || !stored.includes(':')) return false;
+  const [salt, key] = stored.split(':');
+  const hashBuffer = scryptSync(password, salt, 64);
+  const keyBuffer = Buffer.from(key, 'hex');
+  return keyBuffer.length === hashBuffer.length && timingSafeEqual(keyBuffer, hashBuffer);
+}
+
+const normalizeName = name => String(name || '').trim().toLowerCase().slice(0, 18);
 function applyLoadedState(loaded) {
   if(!record(loaded)||!record(loaded.characters)||!Object.values(loaded.characters).every(record)||
      (loaded.orders!==undefined&&!Array.isArray(loaded.orders))){
@@ -98,7 +113,15 @@ const settlementMap=await readJson('shared/settlement.json');
 const sessions=new Map();
 app.get('/api/health',(_,res)=>res.json({ok:true,storage:mongoCol?'mongodb':'local',players:sessions.size,characters:Object.keys(state.characters).length,resources:settlementMap.nodes.length}));
 app.get('/api/world',(_,res)=>res.json({items,recipes,classes,equipment,enemies:enemyDefs,resources:settlementMap.nodes,npcs:settlementMap.npcs}));
-
+app.get('/api/characters', (_, res) => {
+  const list = Object.values(state.characters).map(c => ({
+    name: c.name,
+    classId: c.classId,
+    level: c.level || c.valley?.level || 1,
+    hasPassword: Boolean(c.passwordHash),
+  }));
+  res.json({ characters: list });
+});
 const distDir = path.join(root, 'dist');
 if (existsSync(distDir)) {
   app.use(express.static(distDir));
@@ -109,20 +132,57 @@ if (existsSync(distDir)) {
 }
 
 const joinValley=createValley(state,persist,classes,statsFor,Object.fromEntries(items.map(i=>[i.id,i.label])),recipes,equipmentItems,settlementMap,enemyDefs);
-function onConnection(socket,guest=false){
- socket.on('select_class',(choice,reply)=>{
-  let {characterId:id,classId,name}=choice||{};
-  const error=message=>typeof reply==='function'?reply({error:message}):socket.emit('game:error',message);
-  if(typeof id!=='string'||!id||id.length>80||typeof name!=='string'||!name.trim()||!Object.hasOwn(classes,classId)||Object.hasOwn(Object.prototype,id))return error('Karakter geçersiz.');
-  if(guest)id='guest-'+createHash('sha256').update(id).digest('hex');
-  if(socket.data.joined||sessions.has(id))return error('Karakter zaten oyunda.');
-  const p=state.characters[id]??=createCharacter({id,name:name.trim().slice(0,18),classId},classes,equipmentItems);
-  if(p.classId!==classId)return error('Karakter sınıfı eşleşmiyor.');
-  sessions.set(id,socket.id);socket.data.joined=true;
-  socket.on('disconnect',()=>sessions.delete(id));
-  const meta=joinValley(socket,p);
-  if(typeof reply==='function')reply(meta);
- });
+function onConnection(socket, guest = false) {
+  socket.on('select_class', (choice, reply) => {
+    const error = message => typeof reply === 'function' ? reply({ error: message }) : socket.emit('game:error', message);
+    const { mode = 'create', classId, name, password } = choice || {};
+
+    const cleanName = typeof name === 'string' ? name.trim().slice(0, 18) : '';
+    const nameKey = normalizeName(cleanName);
+    if (!cleanName || nameKey.length < 2) return error('Karakter adı en az 2 karakter olmalı.');
+    if (typeof password !== 'string' || password.length < 4) return error('Parola en az 4 karakter olmalı.');
+
+    // İsme göre mevcut karakteri bul (büyük/küçük harf duyarsız)
+    const existing = Object.values(state.characters).find(c => normalizeName(c.name) === nameKey);
+
+    if (mode === 'login') {
+      if (!existing) return error('Bu isimde bir karakter bulunamadı.');
+      if (existing.passwordHash) {
+        if (!verifyPassword(password, existing.passwordHash)) {
+          return error('Parola hatalı.');
+        }
+      } else {
+        // Eski (parolasız) bir karakterle ilk kez giriş yapılıyorsa bu parolayı ata
+        existing.passwordHash = hashPassword(password);
+        persist();
+      }
+      if (socket.data.joined || sessions.has(existing.id)) return error('Bu karakter zaten oyunda.');
+      sessions.set(existing.id, socket.id);
+      socket.data.joined = true;
+      socket.on('disconnect', () => sessions.delete(existing.id));
+      const meta = joinValley(socket, existing);
+      if (typeof reply === 'function') reply(meta);
+      return;
+    }
+
+    // mode === 'create'
+    if (existing) return error('Bu isimde bir karakter zaten var. Giriş sekmesinden parolanla bağlan.');
+    if (!Object.hasOwn(classes, classId)) return error('Karakter sınıfı geçersiz.');
+
+    const id = 'char-' + nameKey;
+    if (socket.data.joined || sessions.has(id)) return error('Karakter zaten oyunda.');
+
+    const p = createCharacter({ id, name: cleanName, classId }, classes, equipmentItems);
+    p.passwordHash = hashPassword(password);
+    state.characters[id] = p;
+    persist();
+
+    sessions.set(id, socket.id);
+    socket.data.joined = true;
+    socket.on('disconnect', () => sessions.delete(id));
+    const meta = joinValley(socket, p);
+    if (typeof reply === 'function') reply(meta);
+  });
 }
 io.on('connection',socket=>onConnection(socket));
 const {GUEST_HOST,GUEST_PORT,GUEST_INVITE}=process.env;

@@ -162,7 +162,43 @@
  </div><p>İksirleri kısayol tuşlarıyla kullanabilirsin. Ortak bekleme süresi 6 saniye.</p></div></section></div>
 <div id="storageWindow" class="tab guild serviceTab hidden"><section class="kit-card servicepanel storagepanel"><div class="eyebrow">GARAGONCOLAS · DEPO</div><h2>Şehir Deposu</h2><p>Bir eşyaya tıklayarak karşı tarafa taşı.</p><div class="storagecolumns"><div><h3>Çanta</h3><div id="storageBag" class="itemgrid"></div></div><div><h3>Depo</h3><div id="storageGrid" class="itemgrid"></div></div></div></section></div>
 </section></div>
-<div id="overlay"><section id="roster" aria-busy="true"><svg class="seal" aria-hidden="true"><use href="#vadi-crest"/></svg><small>KARADENİZ　 ◆　 FINDIKLI</small><h1>Garagoncolas</h1><div id="profiles"></div>
+<div id="overlay">
+  <section id="roster" aria-busy="true">
+    <svg class="seal" aria-hidden="true"><use href="#vadi-crest"/></svg>
+    <small>KARADENİZ  ◆  FINDIKLI</small>
+    <h1>Garagoncolas</h1>
+
+    <div class="auth-tabs" style="display:flex;gap:8px;margin-bottom:12px;">
+      <button type="button" id="tabLogin" class="active">Mevcut Karakterler</button>
+      <button type="button" id="tabCreate">Yeni Karakter</button>
+    </div>
+
+    <!-- MEVCUT KARAKTER İLE GİRİŞ -->
+    <div id="loginView">
+      <div id="profiles"></div>
+      <form id="loginHero" style="display:flex;flex-direction:column;gap:8px;margin-top:10px;">
+        <label for="loginName">SEÇİLİ KARAKTER</label>
+        <input id="loginName" maxlength="18" required placeholder="Listeden seç veya adını yaz" autocomplete="username">
+        <label for="loginPass">PAROLA</label>
+        <input id="loginPass" type="password" required placeholder="Parolanı gir" autocomplete="current-password">
+        <button type="submit">Giriş yap ve başla</button>
+      </form>
+    </div>
+
+    <!-- YENİ KARAKTER OLUŞTUR -->
+    <form id="newHero" style="display:none;flex-direction:column;gap:8px;margin-top:10px;">
+      <label for="heroName">KARAKTER ADI</label>
+      <input id="heroName" maxlength="18" required placeholder="Adını yaz" aria-label="Karakter adı" autocomplete="username">
+      <label for="heroPass">PAROLA (En az 4 karakter)</label>
+      <input id="heroPass" type="password" minlength="4" required placeholder="Parola belirle" autocomplete="new-password">
+      <strong><svg class="icon" aria-hidden="true"><use href="#vadi-bow"/></svg>Avcı <span>Yay ve Hançer</span></strong>
+      <p id="specialty"></p>
+      <button type="submit">Karakter oluştur ve başla</button>
+    </form>
+
+    <p id="joinStatus"></p>
+  </section>
+</div>
 <form id="newHero"><label for="heroName">KARAKTER ADI</label><input id="heroName" maxlength="18" required placeholder="Adını yaz" aria-label="Karakter adı"><strong><svg class="icon" aria-hidden="true"><use href="#vadi-bow"/></svg>Avcı <span>Yay ve Hançer</span></strong><p id="specialty"></p><button>Karakter oluştur ve başla</button></form><p id="joinStatus"></p></section></div>
 <div id="reticle" hidden></div><div id="townHint"></div>
 <script>

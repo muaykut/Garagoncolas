@@ -33,7 +33,7 @@ function menu(){
  $('overlay').classList.remove('hidden');$('townHint').textContent='';joinStatus(graphicsProblem);
  roster(r=>{
   if(graphicsProblem)return;
-  character={characterId:r.id,name:r.name,classId:r.heroClass};
+  character={mode:r.mode,name:r.name,password:r.password,classId:r.heroClass};
   joinStatus('Fındıklı’ya bağlanılıyor…');socket.disconnect().connect();
  });
 }
@@ -58,7 +58,10 @@ $('reverseY').checked=localStorage.getItem('lookReverse')==='true';
 $('sensitivity').oninput=e=>localStorage.setItem('lookSpeed',e.target.value);
 $('reverseY').onchange=e=>localStorage.setItem('lookReverse',e.target.checked);
 socket.on('connect',()=>socket.emit('select_class',{...character,zone:'valley'},response=>{
- if(response.error)return joinStatus(response.error);
+ if(response.error){
+  socket.disconnect();
+  return joinStatus(response.error);
+ }
  meta=response;
 }));
 socket.on('connect_error',err=>joinStatus(err.message==='Davet gecersiz.'?'Davet geçersiz. Güncel bağlantıyı aç.':'Sunucuya ulaşılamadı. Bağlantını kontrol et.'));

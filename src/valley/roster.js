@@ -1,6 +1,5 @@
 export async function roster(onSelect) {
   const el = document.getElementById('roster');
-  const profiles = document.getElementById('profiles');
   const tabLogin = document.getElementById('tabLogin');
   const tabCreate = document.getElementById('tabCreate');
   const loginView = document.getElementById('loginView');
@@ -24,7 +23,15 @@ export async function roster(onSelect) {
   tabLogin.onclick = () => showTab('login');
   tabCreate.onclick = () => showTab('create');
 
-  profiles.replaceChildren();
+  // Açılır listeyi sıfırla
+  loginName.replaceChildren();
+  const placeholder = document.createElement('option');
+  placeholder.value = '';
+  placeholder.disabled = true;
+  placeholder.selected = true;
+  placeholder.textContent = 'Karakterini seç...';
+  loginName.append(placeholder);
+
   el.setAttribute('aria-busy', 'true');
 
   let list = [];
@@ -37,24 +44,15 @@ export async function roster(onSelect) {
   }
 
   if (list.length === 0) {
-    const empty = document.createElement('p');
-    empty.textContent = 'Henüz kayıtlı karakter yok. Yeni Karakter sekmesinden oluştur.';
-    profiles.append(empty);
+    placeholder.textContent = 'Henüz kayıtlı karakter yok';
     showTab('create');
   } else {
     showTab('login');
     for (const c of list) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'profile-card';
-      btn.style.cssText = 'display:flex;justify-content:space-between;width:100%;margin-bottom:6px;padding:8px 12px;cursor:pointer;';
-      btn.innerHTML = `<strong></strong><span>Sv. ${c.level || 1}${c.hasPassword ? ' 🔒' : ''}</span>`;
-      btn.querySelector('strong').textContent = c.name;
-      btn.onclick = () => {
-        loginName.value = c.name;
-        loginPass.focus();
-      };
-      profiles.append(btn);
+      const opt = document.createElement('option');
+      opt.value = c.name;
+      opt.textContent = `${c.name} (Sv. ${c.level || 1}${c.hasPassword ? ' 🔒' : ''})`;
+      loginName.append(opt);
     }
   }
 
@@ -65,7 +63,7 @@ export async function roster(onSelect) {
     const name = loginName.value.trim();
     const password = loginPass.value;
     if (!name || password.length < 4) {
-      if (joinStatus) joinStatus.textContent = 'Karakter adı ve en az 4 haneli parola gir.';
+      if (joinStatus) joinStatus.textContent = 'Bir karakter seç ve en az 4 haneli parola gir.';
       return;
     }
     onSelect({ mode: 'login', name, password, heroClass: 'ranger' });

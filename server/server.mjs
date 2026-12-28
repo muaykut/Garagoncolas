@@ -8,6 +8,7 @@ import { readFile, writeFile, mkdir, rename } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createCharacter, calculateStats } from './modules/equipment.mjs';
+import { existsSync } from 'node:fs';
 const distDir = path.resolve(process.cwd(), 'dist');
 if (existsSync(distDir)) {
   app.use(express.static(distDir));

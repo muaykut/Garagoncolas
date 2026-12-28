@@ -174,11 +174,13 @@
     </div>
 
     <!-- MEVCUT KARAKTER İLE GİRİŞ -->
+<!-- MEVCUT KARAKTER İLE GİRİŞ -->
     <div id="loginView">
-      <div id="profiles"></div>
       <form id="loginHero" style="display:flex;flex-direction:column;gap:8px;margin-top:10px;">
-        <label for="loginName">SEÇİLİ KARAKTER</label>
-        <input id="loginName" maxlength="18" required placeholder="Listeden seç veya adını yaz" autocomplete="username">
+        <label for="loginName">KARAKTER SEÇ</label>
+        <select id="loginName" required style="padding:10px;border-radius:6px;background:#10232a;color:#efe0bc;border:1px solid #3c545b;">
+          <option value="" disabled selected>Karakterini seç...</option>
+        </select>
         <label for="loginPass">PAROLA</label>
         <input id="loginPass" type="password" required placeholder="Parolanı gir" autocomplete="current-password">
         <button type="submit">Giriş yap ve başla</button>

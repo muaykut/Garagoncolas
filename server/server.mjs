@@ -1,4 +1,5 @@
 import {createValley} from './modules/valley.mjs';
+import {defaultGamePort} from './game-proxy.mjs';
 import {serveGuests} from './hamachi.mjs';
 import { createHash, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 import express from 'express';
@@ -83,7 +84,7 @@ try {
     applyLoadedState(loaded);
   }
 } catch (error) {
-  if (error.code !== 'ENOENT') throw new Error('world-save okunamadi. Kayit korunuyor.', { cause: error });
+  if (error.code !== 'ENOENT') throw new Error(`${mongoCol ? "MongoDB" : path.basename(savePath)} okunamadi. Kayit korunuyor.`, { cause: error });
 }
 
 let persistTimer=null,writes=Promise.resolve();
@@ -113,14 +114,17 @@ const settlementMap=await readJson('shared/settlement.json');
 const sessions=new Map();
 app.get('/api/health',(_,res)=>res.json({ok:true,storage:mongoCol?'mongodb':'local',players:sessions.size,characters:Object.keys(state.characters).length,resources:settlementMap.nodes.length}));
 app.get('/api/world',(_,res)=>res.json({items,recipes,classes,equipment,enemies:enemyDefs,resources:settlementMap.nodes,npcs:settlementMap.npcs}));
-app.get('/api/characters', (_, res) => {
+function characterList() {
   const list = Object.values(state.characters).map(c => ({
     name: c.name,
     classId: c.classId,
     level: c.level || c.valley?.level || 1,
     hasPassword: Boolean(c.passwordHash),
   }));
-  res.json({ characters: list });
+  return { characters: list };
+}
+app.get('/api/characters', (_, res) => {
+  res.set('Cache-Control','no-store').json(characterList());
 });
 const distDir = path.join(root, 'dist');
 if (existsSync(distDir)) {
@@ -186,7 +190,7 @@ function onConnection(socket, guest = false) {
 }
 io.on('connection',socket=>onConnection(socket));
 const {GUEST_HOST,GUEST_PORT,GUEST_INVITE}=process.env;
-if(GUEST_HOST)await serveGuests(root,GUEST_HOST,Number(GUEST_PORT),GUEST_INVITE,socket=>onConnection(socket,true),process.env.GUEST_MODE);
-const port=Number(process.env.PORT||43228);
+if(GUEST_HOST)await serveGuests(root,GUEST_HOST,Number(GUEST_PORT),GUEST_INVITE,socket=>onConnection(socket,true),process.env.GUEST_MODE,characterList);
+const port=Number(process.env.PORT||defaultGamePort);
 const listenHost=process.env.HOST||'0.0.0.0';
 http.listen(port,listenHost,()=>console.log(`Game server http://${listenHost}:${http.address().port}`));

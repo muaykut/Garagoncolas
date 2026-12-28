@@ -1,4 +1,4 @@
-export async function roster(onSelect) {
+export async function roster(onSelect,invite) {
   const el = document.getElementById('roster');
   const tabLogin = document.getElementById('tabLogin');
   const tabCreate = document.getElementById('tabCreate');
@@ -34,19 +34,23 @@ export async function roster(onSelect) {
 
   el.setAttribute('aria-busy', 'true');
 
-  let list = [];
+  let list;
   try {
-    const res = await fetch('/api/characters');
+    const headers = invite ? {'X-Game-Invite': invite} : {};
+    const res = await fetch('/api/characters', {headers, redirect: 'error'});
+    if (!res.ok || !res.headers.get('content-type')?.includes('application/json')) throw Error();
     const data = await res.json();
-    list = Array.isArray(data?.characters) ? data.characters : [];
+    if (!Array.isArray(data?.characters) || !data.characters.every(c => typeof c?.name === 'string' && c.name.trim())) throw Error();
+    list = data.characters;
   } catch {
+    showTab('login');
     if (joinStatus) joinStatus.textContent = 'Karakter listesi alınamadı.';
   }
 
-  if (list.length === 0) {
+  if (list?.length === 0) {
     placeholder.textContent = 'Henüz kayıtlı karakter yok';
     showTab('create');
-  } else {
+  } else if (list) {
     showTab('login');
     for (const c of list) {
       const opt = document.createElement('option');

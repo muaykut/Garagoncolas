@@ -22,6 +22,12 @@ export function lanInterface(requested,interfaces=networkInterfaces()){
  return options[0];
 }
 
+export async function relayRoster(api){
+ const response=await fetch(api+'/api/characters',{signal:AbortSignal.timeout(4000),redirect:'error'});
+ if(!response.ok)throw Error('Karakter listesi alınamadı.');
+ return response.json();
+}
+
 // Running worlds keep ownership of their save file and the simulation.
 export function relayGuest(peer,api){
  const upstream=io(api,{transports:['websocket'],reconnection:false,forceNew:true,timeout:5000});
@@ -32,9 +38,11 @@ export function relayGuest(peer,api){
  peer.on('select_class',(choice,reply)=>{
   if(typeof reply!=='function')return;
   const id=choice?.characterId;
-  if(typeof id!=='string'||!id||id.length>80)return reply({error:'Karakter geçersiz.'});
-  const characterId='guest-'+createHash('sha256').update(id).digest('hex');
-  upstream.emit('select_class',{characterId,name:choice.name,classId:choice.classId},reply);
+  if(!choice||typeof choice!=='object'||(id!==undefined&&(typeof id!=='string'||!id||id.length>80)))return reply({error:'Karakter geçersiz.'});
+  const {name,classId,mode,password}=choice;
+  const request={name,classId,mode,password};
+  if(id!==undefined)request.characterId='guest-'+createHash('sha256').update(id).digest('hex');
+  upstream.emit('select_class',request,reply);
  });
  for(const event of ['move','attack_enemy','valley_action','craft:make','equip_item','interact_npc']){
   peer.on(event,payload=>{if(upstream.connected)upstream.emit(event,payload)});

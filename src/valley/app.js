@@ -35,7 +35,7 @@ function menu(){
   if(graphicsProblem)return;
   character={mode:r.mode,name:r.name,password:r.password,classId:r.heroClass};
   joinStatus('Fındıklı’ya bağlanılıyor…');socket.disconnect().connect();
- });
+ },invite);
 }
 let data=null,meta=null,target=null,keys=new Set(),dest=null,active=false,pendingService=null,graphicsProblem='';
 

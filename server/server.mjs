@@ -5,18 +5,11 @@ import express from 'express';
 import { createServer } from 'node:http';
 import { Server } from 'socket.io';
 import { readFile, writeFile, mkdir, rename } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createCharacter, calculateStats } from './modules/equipment.mjs';
-import { existsSync } from 'node:fs';
-const distDir = path.resolve(process.cwd(), 'dist');
-if (existsSync(distDir)) {
-  app.use(express.static(distDir));
-  app.get('*', (req, res) => {
-    if (req.path.startsWith('/api') || req.path.startsWith('/socket.io')) return;
-    res.sendFile(path.join(distDir, 'index.html'));
-  });
-}
+
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const readJson=async file=>JSON.parse(await readFile(path.join(root,file),'utf8'));
 const recipes=await readJson('shared/recipes.json');
@@ -71,6 +64,15 @@ const sessions=new Map();
 app.get('/api/health',(_,res)=>res.json({ok:true,players:sessions.size,characters:Object.keys(state.characters).length,resources:settlementMap.nodes.length}));
 app.get('/api/world',(_,res)=>res.json({items,recipes,classes,equipment,enemies:enemyDefs,resources:settlementMap.nodes,npcs:settlementMap.npcs}));
 
+const distDir = path.join(root, 'dist');
+if (existsSync(distDir)) {
+  app.use(express.static(distDir));
+  app.get('*', (req, res) => {
+    if (req.path.startsWith('/api') || req.path.startsWith('/socket.io')) return;
+    res.sendFile(path.join(distDir, 'index.html'));
+  });
+}
+
 const joinValley=createValley(state,persist,classes,statsFor,Object.fromEntries(items.map(i=>[i.id,i.label])),recipes,equipmentItems,settlementMap,enemyDefs);
 function onConnection(socket,guest=false){
  socket.on('select_class',(choice,reply)=>{
@@ -90,4 +92,6 @@ function onConnection(socket,guest=false){
 io.on('connection',socket=>onConnection(socket));
 const {GUEST_HOST,GUEST_PORT,GUEST_INVITE}=process.env;
 if(GUEST_HOST)await serveGuests(root,GUEST_HOST,Number(GUEST_PORT),GUEST_INVITE,socket=>onConnection(socket,true),process.env.GUEST_MODE);
-const port=Number(process.env.PORT||43228);http.listen(port,'127.0.0.1',()=>console.log(`Local game server http://127.0.0.1:${http.address().port}`));
+const port=Number(process.env.PORT||43228);
+const listenHost=process.env.HOST||'0.0.0.0';
+http.listen(port,listenHost,()=>console.log(`Game server http://${listenHost}:${http.address().port}`));

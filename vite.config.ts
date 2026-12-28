@@ -1,8 +1,10 @@
+import {defaultGamePort,gameProxy} from './server/game-proxy.mjs';
 import {defineConfig} from 'vite';
 import {cpSync,readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {deflateSync} from 'node:zlib';
 
+const gamePort=Number(process.env.PORT||defaultGamePort);
 // Load the texture array once as part of the game, without a browser file download.
 export default defineConfig({
  // Keep the original GLB available for local verification, outside the release.
@@ -25,5 +27,5 @@ export default defineConfig({
    return 'export default '+JSON.stringify(deflateSync(pixels).toString('base64'));
   }
  }],
- server:{host:'127.0.0.1',port:43227,strictPort:true,proxy:{'/socket.io':{target:'http://127.0.0.1:43228',ws:true}}}
+ server:{host:'127.0.0.1',port:gamePort-1,strictPort:true,proxy:gameProxy('http://127.0.0.1:'+gamePort)}
 });

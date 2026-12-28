@@ -1,3 +1,4 @@
+import {randomBytes} from 'node:crypto';
 import {createLoot} from '../server/modules/loot.mjs';
 import {createCharacter} from '../server/modules/equipment.mjs';
 import {io} from 'socket.io-client';
@@ -47,7 +48,8 @@ try{
   const [line]=await once(proc.stdout,'data',{signal:AbortSignal.timeout(10000)});
   const url=String(line).match(/http:\/\/127\.0\.0\.1:\d+/)[0];
   client=io(url,{reconnection:false});
-  const result=await client.timeout(5000).emitWithAck('select_class',{password:'test123',name:'Test',classId:'ranger'});
+  const password=randomBytes(16).toString('hex');
+  const result=await client.timeout(5000).emitWithAck('select_class',{mode:'create',password,name:'Test',classId:'ranger'});
   assert.ok(!result.error);
   client.emit('valley_action',{type:'sortBag',sortBy:'price',sortDirection:'desc',bag:{rawhide:500},gear:[]});
   client.emit('valley_action',{type:'sortBag',sortBy:'invalid',sortDirection:'asc'});
@@ -102,7 +104,7 @@ try{
    const [line]=await once(restart.stdout,'data',{signal:AbortSignal.timeout(10000)});
    client=io(String(line).match(/http:\/\/127\.0\.0\.1:\d+/)[0],{reconnection:false});
    const snapshot=once(client,'state_snapshot',{signal:AbortSignal.timeout(5000)});
-   const login=await client.timeout(4000).emitWithAck('select_class',{mode:'login',name:'Test',password:'test123'});
+   const login=await client.timeout(4000).emitWithAck('select_class',{mode:'login',name:'Test',password});
    assert.ok(!login.error);
    const [{me}]=await snapshot;
    assert.deepEqual(me.bagSort,{by:'price',dir:'desc'});

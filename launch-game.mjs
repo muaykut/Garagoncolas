@@ -1,6 +1,7 @@
 import {createInterface} from 'node:readline/promises';
 import {resolve} from 'node:path';
-import {lanInterface,relayGuest} from './server/lan.mjs';
+import {gameProxy} from './server/game-proxy.mjs';
+import {lanInterface,relayGuest,relayRoster} from './server/lan.mjs';
 import {hamachiAddress,serveGuests} from './server/hamachi.mjs';
 import {build,createServer} from 'vite';
 import {createServer as probe} from 'node:net';
@@ -76,7 +77,7 @@ async function main(){
    if(!await available(current,guest))throw Error('LAN portu kullanimda. Acik LAN penceresindeki daveti kullan.');
    const invite=randomBytes(20).toString('hex');
    await build({logLevel:'error'});
-   await serveGuests(process.cwd(),guest,current,invite,socket=>relayGuest(socket,api),'lan');
+   await serveGuests(process.cwd(),guest,current,invite,socket=>relayGuest(socket,api),'lan',()=>relayRoster(api));
    await showInvite(guest,current,invite);
    console.log('LAN paylasimini kapatmak icin Ctrl+C.');
   }
@@ -87,7 +88,7 @@ async function main(){
  const api='http://'+host+':'+(port+1);
  const invite=guest?randomBytes(20).toString('hex'):'';
  if(guest)await build({logLevel:'error'});
- const server=fork('./server/server.mjs',[],{env:{...process.env,GUEST_MODE:lan?'lan':'',GUEST_HOST:guest,GUEST_PORT:String(port),GUEST_INVITE:invite,PORT:String(port+1)}});
+ const server=fork('./server/server.mjs',[],{env:{...process.env,HOST:host,GUEST_MODE:lan?'lan':'',GUEST_HOST:guest,GUEST_PORT:String(port),GUEST_INVITE:invite,PORT:String(port+1)}});
  process.on('exit',()=>server.kill());
  server.once('exit',()=>{console.error('Oyun sunucusu kapandi.');process.exit(1)});
  for(let i=0;i<100;i++){
@@ -95,7 +96,7 @@ async function main(){
   if(i===99)throw Error('Sunucu zamaninda acilmadi.');
   await wait(200);
  }
- const vite=await createServer({server:{host,port,strictPort:true,proxy:{'/socket.io':{target:api,ws:true}}},
+ const vite=await createServer({server:{host,port,strictPort:true,proxy:gameProxy(api)},
   plugins:[{name:'local-launch',configureServer(v){v.middlewares.use(marker,(_,res)=>res.end('saim-ready'))}}]});
  await vite.listen();
  if(guest)await showInvite(guest,port,invite);

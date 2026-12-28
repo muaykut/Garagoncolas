@@ -21,6 +21,12 @@ export function lanInterface(requested,interfaces=networkInterfaces()){
  return options[0];
 }
 
+export async function relayRoster(api){
+ const response=await fetch(api+'/api/characters',{signal:AbortSignal.timeout(4000),redirect:'error'});
+ if(!response.ok)throw Error('Karakter listesi alınamadı.');
+ return response.json();
+}
+
 // Running worlds keep ownership of their save file and the simulation.
 export function relayGuest(peer,api){
  const upstream=io(api,{transports:['websocket'],reconnection:false,forceNew:true,timeout:5000});

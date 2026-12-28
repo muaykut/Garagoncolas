@@ -8,6 +8,7 @@ import { readFile, writeFile, mkdir, rename } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { MongoClient } from 'mongodb';
 import { createCharacter, calculateStats } from './modules/equipment.mjs';
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
@@ -20,48 +21,82 @@ const enemyDefs=await readJson('shared/enemies.json');
 const equipmentItems=equipment.items;
 const app=express();app.use(express.json());const http=createServer(app);const io=new Server(http,{cors:{origin:'*'}});
 const dataDir=path.join(root,'data');await mkdir(dataDir,{recursive:true});const savePath=path.join(dataDir,'world-save.json');
+
+// MongoDB bağlantısı (MONGODB_URI tanımlıysa aktif olur)
+const mongoUri = process.env.MONGODB_URI;
+let mongoCol = null;
+if (mongoUri) {
+  const mongoClient = new MongoClient(mongoUri);
+  await mongoClient.connect();
+  mongoCol = mongoClient.db('garagoncolas').collection('world_state');
+  console.log('MongoDB baglantisi kuruldu.');
+}
+
 let state={players:{},characters:{},resources:{},chat:[]};
 const record=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
-try{
- const loaded=JSON.parse(await readFile(savePath,'utf8'));
- if(!record(loaded)||!record(loaded.characters)||!Object.values(loaded.characters).every(record)||
-    (loaded.orders!==undefined&&!Array.isArray(loaded.orders))){
-  throw new Error('Geçersiz dünya kaydı');
- }
- // Retire listings from older saves without losing the seller's items.
- for(const order of loaded.orders||[]){
-  const seller=loaded.characters[order.seller];
-  if(!seller?.valley||!seller.inventory)continue;
-  if(order.gear){
-   const gear=seller.valley.gear??=[];
-   if(!gear.some(g=>g.id===order.gear.id))gear.push(order.gear);
-  }else if(order.item&&Number.isSafeInteger(order.qty)&&order.qty>0){
-   seller.inventory[order.item]=(seller.inventory[order.item]||0)+order.qty;
+
+function applyLoadedState(loaded) {
+  if(!record(loaded)||!record(loaded.characters)||!Object.values(loaded.characters).every(record)||
+     (loaded.orders!==undefined&&!Array.isArray(loaded.orders))){
+    throw new Error('Geçersiz dünya kaydı');
   }
- }
- delete loaded.orders;
- state={...state,...loaded,players:{},resources:loaded.resources||{},chat:loaded.chat||[]};
-}catch(error){
- if(error.code!=='ENOENT')throw new Error('world-save.json okunamadı. Kayıt korunuyor.',{cause:error});
+  for(const order of loaded.orders||[]){
+    const seller=loaded.characters[order.seller];
+    if(!seller?.valley||!seller.inventory)continue;
+    if(order.gear){
+      const gear=seller.valley.gear??=[];
+      if(!gear.some(g=>g.id===order.gear.id))gear.push(order.gear);
+    }else if(order.item&&Number.isSafeInteger(order.qty)&&order.qty>0){
+      seller.inventory[order.item]=(seller.inventory[order.item]||0)+order.qty;
+    }
+  }
+  delete loaded.orders;
+  state={...state,...loaded,players:{},resources:loaded.resources||{},chat:loaded.chat||[]};
+}
+
+try {
+  if (mongoCol) {
+    const doc = await mongoCol.findOne({ _id: 'main' });
+    if (doc && doc.state) {
+      applyLoadedState(doc.state);
+      console.log(`MongoDB kaydi yuklendi. Karakter sayisi: ${Object.keys(state.characters).length}`);
+    } else {
+      console.log('MongoDB icinde henuz kayit yok, yeni dunya olusturuluyor.');
+    }
+  } else {
+    const loaded = JSON.parse(await readFile(savePath, 'utf8'));
+    applyLoadedState(loaded);
+  }
+} catch (error) {
+  if (error.code !== 'ENOENT') throw new Error('world-save okunamadi. Kayit korunuyor.', { cause: error });
 }
 
 let persistTimer=null,writes=Promise.resolve();
 const tempPath=savePath+'.'+process.pid+'.tmp';
 async function writeWorld(){
- await writeFile(tempPath,JSON.stringify(state,null,2),{flush:true});
- await rename(tempPath,savePath);
+  if (mongoCol) {
+    await mongoCol.updateOne(
+      { _id: 'main' },
+      { $set: { state, updatedAt: new Date() } },
+      { upsert: true }
+    );
+  } else {
+    await writeFile(tempPath,JSON.stringify(state,null,2),{flush:true});
+    await rename(tempPath,savePath);
+  }
 }
 function persist(){
- if(persistTimer)return;
- persistTimer=setTimeout(()=>{
-  persistTimer=null;
-  writes=writes.then(writeWorld).catch(error=>console.error('Save failed:',error));
- },700);
+  if(persistTimer)return;
+  persistTimer=setTimeout(()=>{
+    persistTimer=null;
+    writes=writes.then(writeWorld).catch(error=>console.error('Save failed:',error));
+  },700);
 }
+
 const statsFor=p=>calculateStats(p,classes,equipmentItems);
 const settlementMap=await readJson('shared/settlement.json');
 const sessions=new Map();
-app.get('/api/health',(_,res)=>res.json({ok:true,players:sessions.size,characters:Object.keys(state.characters).length,resources:settlementMap.nodes.length}));
+app.get('/api/health',(_,res)=>res.json({ok:true,storage:mongoCol?'mongodb':'local',players:sessions.size,characters:Object.keys(state.characters).length,resources:settlementMap.nodes.length}));
 app.get('/api/world',(_,res)=>res.json({items,recipes,classes,equipment,enemies:enemyDefs,resources:settlementMap.nodes,npcs:settlementMap.npcs}));
 
 const distDir = path.join(root, 'dist');

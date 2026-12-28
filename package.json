@@ -7,17 +7,18 @@
     "node": ">=22"
   },
   "scripts": {
-    "start": "node launch-game.mjs",
-    "start:lan": "node launch-game.mjs --lan",
-    "start:hamachi": "node launch-game.mjs --hamachi",
-    "start:web": "node server/server.mjs",
-    "dev": "concurrently -k -n SERVER,CLIENT -c yellow,cyan \"node server/server.mjs\" \"vite --host 127.0.0.1\"",
-    "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
-  },
+  "start": "node --env-file-if-exists=.env launch-game.mjs",
+  "start:lan": "node --env-file-if-exists=.env launch-game.mjs --lan",
+  "start:hamachi": "node --env-file-if-exists=.env launch-game.mjs --hamachi",
+  "start:web": "node --env-file-if-exists=.env server/server.mjs",
+  "dev": "concurrently -k -n SERVER,CLIENT -c yellow,cyan \"node --env-file-if-exists=.env server/server.mjs\" \"vite --host 127.0.0.1\"",
+  "build": "tsc --noEmit && vite build",
+  "preview": "vite preview"
+},
   "dependencies": {
     "concurrently": "^9.1.2",
     "express": "^4.21.2",
+    "mongodb": "^8.0.0",
     "socket.io": "^4.8.1",
     "socket.io-client": "^4.8.1",
     "three": "^0.170.0"

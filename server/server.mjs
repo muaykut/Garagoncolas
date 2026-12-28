@@ -8,7 +8,14 @@ import { readFile, writeFile, mkdir, rename } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createCharacter, calculateStats } from './modules/equipment.mjs';
-
+const distDir = path.resolve(process.cwd(), 'dist');
+if (existsSync(distDir)) {
+  app.use(express.static(distDir));
+  app.get('*', (req, res) => {
+    if (req.path.startsWith('/api') || req.path.startsWith('/socket.io')) return;
+    res.sendFile(path.join(distDir, 'index.html'));
+  });
+}
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const readJson=async file=>JSON.parse(await readFile(path.join(root,file),'utf8'));
 const recipes=await readJson('shared/recipes.json');

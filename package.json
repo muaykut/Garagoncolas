@@ -1,9 +1,16 @@
 {
   "name": "karadeniz-aeternum-saimin-yeri",
-  "version": "0.1.116",
+  "version": "0.1.117",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
+    "start": "node launch-game.mjs",
+    "start:lan": "node launch-game.mjs --lan",
+    "start:hamachi": "node launch-game.mjs --hamachi",
+    "start:web": "node server/server.mjs",
     "dev": "concurrently -k -n SERVER,CLIENT -c yellow,cyan \"node server/server.mjs\" \"vite --host 127.0.0.1\"",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview"

@@ -1,41 +1,21 @@
-# GARAGONCOLAS
-OYUNUN YENİ ADI
-
-RELEASE ATARKEN SAİMİN YERİ YAZMAYIN.
-
-kardeşim yeni güncelleme yaparsanız versiyon ekleyip atın üstüne yüklemeyin
-
-KANKA BİR ANDA ÇOK ÖZELLİK EKLEMEYİN KARIŞIYO AQ 
-ÖNCE HARİTA VE OYNANIŞ EKLENTİSİ YAPIN SONRA LİFESKİL EKLERİZ 
-
-ALLAH AŞKINA DOSYA ATMAYIN RELEASE OLARAK YÜKLEYİN 
-
-
-## Güncel sürüm
-
-[v0.1.116 oyun dosyaları ve başlatma talimatları](v0.1.116/README.md)
-
-[Ayrıntılı değişiklikler ve varsayılan tuşlar](v0.1.116/README.md) · [GitHub sürümü](https://github.com/muaykut/Garagoncolas/releases/tag/v0.1.116)
-
-## Kaynak arşivleriyle yayınlama
-
-v0.1.116 için **Source code (zip)** veya **Source code (tar.gz)** arşivini çıkarın. İçindeki `v0.1.116` klasöründen `oyunu-ac.cmd` dosyasını çalıştırın. Node.js 22 veya daha yeni bir LTS sürümü ve npm gereklidir.
-
-GitHub iki arşivi de sürüm etiketinin gösterdiği koddan oluşturur. Bu yöntemle yayınlarken sürüm klasörü ve güncel değişiklik günlüğü etikete dahil olmalıdır. Yayına ayrıca dosya eklemeyin.
-
-## Harici ZIP kullanan eski yayın yöntemi
-
-Yeni oyun dosyalarını [GitHub Releases](https://github.com/muaykut/Garagoncolas/releases) üzerinden paylaşın. Aşağıdaki örnekte `v0.1.104` sürümünden `v0.1.105` sürümüne geçiyoruz. Her seferinde son kararlı sürümden daha büyük, kullanılmamış bir sürüm numarası seçin.
-
-1. **Sürümü hazırlayın.** Bilgisayarınızda güncel oyun klasörünün bir kopyasını oluşturun ve adını `v0.1.105` yapın. Değişikliklerinizi bu kopyaya uygulayın. Klasörün içinde `npm version 0.1.105 --no-git-tag-version` çalıştırın. Böylece `package.json` ve `package-lock.json` güncellenir. Oyunu açıp deneyin.
-2. **ZIP oluşturun.** Oyun klasörünü `samininyeri-v0.1.105.zip` olarak sıkıştırın. ZIP’i açtığınızda `v0.1.105/package.json` yolunu görmelisiniz. Tüm oyun dosyalarını ekleyin. `node_modules`, `.git`, `.github`, `.env`, `.env.*` ve yerel kayıt dosyalarını (`world.json` dahil) dışarıda bırakın.
-3. **[Yeni release sayfasını açın](https://github.com/muaykut/Garagoncolas/releases/new).** **Choose a tag** menüsüne `v0.1.105` yazıp yeni etiket oluşturun. **Target** olarak `main` seçin. Etiketin başında `v` bulunur, `package.json` içindeki sürüm ise `0.1.105` olmalıdır.
-4. **Yayımlayın.** Başlığa sürüm numarasını ve kısa bir özet yazın. Açıklamaya değişiklikleri ekleyin. Hazırladığınız tek ZIP’i dosya ekleme alanına sürükleyin. Yükleme bitince **Set as a pre-release** kutusunu boş bırakıp **Publish release** düğmesine basın.
-5. **[GitHub Actions sonucunu kontrol edin](https://github.com/muaykut/samininyeri/actions/workflows/release.yml).** Yeşil onaydan sonra `main` dalında yeni klasörü ve yukarıdaki güncel sürüm bağlantısını kontrol edin. Otomasyon eski sürüm klasörünü kaldırır. Önceki release’ler korunur.
-
-**Aktarım başarısız olursa** Actions sayfasında başarısız çalışmayı açıp `promote` adımındaki hatayı okuyun. ZIP’in klasör yapısını ve sürüm numarasını kontrol edin. Gerekirse release’i düzenleyip hatalı ZIP’i değiştirin. Kaydettikten sonra otomasyon başlamazsa Actions sayfasından **Run workflow** ile `main` dalında yeniden çalıştırın. Taslaklar ve ön sürümler aktarılmaz.
+# Garagoncolas · v0.1.117
 
 ## Değişiklik günlüğü
+
+### v0.1.117
+
+v0.1.117: Çoklu platform desteği, web yayın hazırlığı ve proje yapısı düzenlemesi
+
+- **Windows, macOS ve Ubuntu desteği:** Oyun artık üç işletim sisteminde de doğrudan `npm` komutlarıyla (`npm start`, `npm run start:lan`, `npm run start:hamachi`) başlatılabiliyor. Windows için cmd komutları ile de sorunsuz bir şekilde aynı şekilde çalıştırmaya devam edebilirsiniz.
+
+- Windows, macOS ve Ubuntu'da tek standartla çalışması için `package.json` içine `engines` (`node >=22`) ile `start`, `start:lan`, `start:hamachi` ve `start:web` scriptleri eklendi.
+- `launch-game.mjs` güncellendi:
+  - Tarayıcı açma fonksiyonu (`openGame`) platforma duyarlı hale getirildi (Windows: `rundll32.exe`, macOS: `open`, Linux: `xdg-open`).
+  - Node.js 22+ sürüm kontrolü kodun başına taşındı.
+  - Çoklu dünya seçim hata mesajı `.cmd` yerine `npm run start:lan -- --world=...` olacak şekilde güncellendi.
+- Render.com gibi platformlarda doğrudan web üzerinden yayınlanabilmesi için `server/server.mjs` dosyasına `dist/` klasörünü sunan yapı eklendi.
+- Proje dosyaları versiyon klasörü içinden çıkarılarak doğrudan repo ana dizinine (root) taşındı.
+- `README.md` dosyası v0.1.117 değişiklikleri ve yeni `npm` tabanlı kurulum/çalıştırma adımlarıyla güncellendi.
 
 ### v0.1.116
 
@@ -50,20 +30,18 @@ Yeni oyun dosyalarını [GitHub Releases](https://github.com/muaykut/Garagoncola
 - Sekme gizlendiğinde istemci çizimi durur. Sabit nesnelerin GPU’ya tekrar gönderilmesi ve animasyon hesaplarında geçici bellek kullanımı azaltıldı.
 - Kullanılmayan eski yüzey üretim işçisi ve muhafız animasyon modülü kaldırıldı. Mevcut modeller ve dokular korundu.
 
-**Kurulum** — GitHub’ın Source code (zip) veya Source code (tar.gz) arşivini çıkarın. Node.js 22 veya üstü ve npm ile v0.1.115 klasöründeki oyunu-ac.cmd dosyasını çalıştırın.
-
 ### v0.1.114
 
 - Oyun optimize edildi.
-
-[Garagoncolas v0.1.114](https://github.com/muaykut/Garagoncolas/releases/tag/v0.1.114)
 
 **Güçlü Atış artık yay gerilirken başlayıp hedefe çarptığında sona eren dört aşamalı bir efekte sahip.** Bu sürümde kale ve kıyı görünümü, odunculuk ve kasaplık animasyonları, harita ve tuş atamaları da yenilendi.
 
 ### Önce bu tuşlara bakın
 
-- **I** ekipman ve çantayı, **M** haritayı açıp kapatır. **L** geliştirme ve yaşam becerilerini açar. **Tab**, **B** ve **K** artık panel açmaz.
-- **Esc → Ayarlar → Tuş atamaları** bölümünde bir tuşa tıklayıp yenisini seçin. Çakışmalar uyarıyla gösterilir. Esc bekleyen atamayı iptal eder. **Varsayılan Tuşlar** kayıtlı düzeni sıfırlar. Atamalar tarayıcıda saklanır.
+- **E** ile kesilebilir huşun yanında ağaç kesin veya avladığınız kuzunun yanında kasaplık yapın. İkisi de yakındaysa en yakın hedef seçilir. Hedef yoksa E, atılma yeteneğini kullanır.
+- **Space (Boşluk)** ile kıyıda suya dönüp olta atın. Üçüncü dalıştan sonra aynı tuşla çekin. Yeşil bölge iyi, altın bölge mükemmel sonuç verir. Balıkçılık dışında omuz kamerasında Space ile zıplayın.
+- **I** ekipman ve çantayı, **M** haritayı açıp kapatır. **L** geliştirme ve yaşam becerilerini açar. **Tab**, **B** ve **K** artık panel açmaz. Ok tuşlarıyla hareket kaldırıldı. H, Z ve J ağaç kesme, kasaplık ve olta için kullanılmaz.
+- **Esc → Ayarlar → Tuş atamaları** bölümünde bir tuşa tıklayıp yenisini seçin. Çakışmalar uyarıyla gösterilir. Esc bekleyen atamayı iptal eder. **Varsayılan Tuşlar / Ayarlar** kayıtlı tuş düzenini ve FPS tercihlerini sıfırlar. Atamalar tarayıcıda saklanır.
 
 ### Varsayılan kontroller
 
@@ -106,9 +84,15 @@ Yeni oyun dosyalarını [GitHub Releases](https://github.com/muaykut/Garagoncola
 - Haritanın arka planı arazi yüksekliği, kıyı, patika ve kale planından üretiliyor. Oyuncular, düşmanlar, kuzular ve kesilebilir ağaçlar bu plan üzerinde gösteriliyor.
 - Tuş ipuçları atamalara göre güncelleniyor. Metin yazarken ve yeni tuş seçerken oyun kısayolları devreye girmiyor.
 
+---
+
+## Önceki sürümlerin değişiklikleri
+
+Aşağıdaki eski sürüm notları o dönemin tuşlarını içerir. Güncel tuşlar için [varsayılan kontrollere](#varsayılan-kontroller) bakın.
+
 ### v0.1.113
 
-[Garagoncolas v0.1.114](https://github.com/muaykut/Garagoncolas/releases/tag/v0.1.113)
+#### v0.1.112’den sonra neler değişti?
 
 ##### Wolfmark ve hareket
 - Ana karakter Wolfmark ile değiştirildi. Model yaklaşık 1,85 oyun birimine ölçeklendi. Özgün kıyafeti, malzemeleri ve dokuları korundu. Renkli dokular sRGB olarak işleniyor.
@@ -136,28 +120,22 @@ Yeni oyun dosyalarını [GitHub Releases](https://github.com/muaykut/Garagoncola
 
 ### v0.1.112
 
-[Garagoncolas v0.1.112](https://github.com/muaykut/Garagoncolas/releases/tag/v0.1.112)
-
 - Kıyıya en fazla 2 metre uzaktan veya suyun içinden olta atılabiliyor. Şamandıra menzili 2,5–5,5 metre.
 - Balık 10–60 saniyede vuruyor. Çekiş göstergesi sağa ve sola gidip geliyor.
 - Olta, L menüsündeki yaşam becerisi aletlerine taşındı. Eski çanta ve depo kayıtları girişte dönüştürülüyor. Erzakçı Selim oltayı onarabiliyor.
 - Okların hedefin içinden geçmesine yol açan isabet sorunları düzeltildi. Yayın yürüyüşteki açısı ve çekişte iki elin konumu güncellendi.
 - Pelerinin yürürken kararmasını azaltmak için kumaşın gölgelendirmesi düzenlendi.
 
-### v0.1.111
-
-- [Windows otomatik sunucu kurucusu](https://github.com/muaykut/Garagoncolas/releases/download/v0.1.111/otomatik-sunucu.cmd) eklendi. [Kurulum ve kaldırma](https://github.com/muaykut/Garagoncolas/releases/tag/v0.1.111)
-
-[Garagoncolas v0.1.111](https://github.com/muaykut/Garagoncolas/releases/tag/v0.1.111)
+## Balıkçılık ve kasaplık
 
 - Fındıklı kıyısında balıkçılık eklendi. Üçüncü dalıştan sonra E, Boşluk veya sol tıkla çekiş yapılabilir. Balıkçılık seviyesi, XP ve av sayıları kaydedilir.
 - Erzakçı Selim sudak için 20, istiridye için 10, yosun için 3 ve Ham Post için 8 altın ödüyor.
 - Kasaplıkta her 2 kuzu eti için 1 Ham Post kazanılır. Tek kalan etin payı sonraki kesime aktarılır.
 - v0.1.110’daki kıyı, çevre ışığı, karakter ve yüzey güncellemeleri korundu.
 
-### v0.1.110
+Kuzey kıyısında suya dönüp Space ile olta atın. Üçüncü dalıştan sonra Space ile çekin. Esc ile iptal edebilirsiniz.
 
-[Garagoncolas v0.1.110](https://github.com/muaykut/Garagoncolas/releases/tag/v0.1.110)
+## Fındıklı’da yeni görünüm
 
 - Fındıklı Kalesi’nde taş, ahşap ve metal yüzeyler yenilendi. Islak zeminler gökyüzünü ve dağları yansıtıyor.
 - Vadiye yeni çam ve huş silüetleri, rüzgârda salınan bitkiler, ışık huzmeleri ve havada süzülen tozlar eklendi.
@@ -165,83 +143,32 @@ Yeni oyun dosyalarını [GitHub Releases](https://github.com/muaykut/Garagoncola
 - Karakter seçimi, pusula ve yetenek simgeleri yenilendi. Türkçe karakterleri destekleyen yazı tipleri pakete eklendi.
 - Oynanış, kontroller ve kayıt biçimi korundu.
 
-### v0.1.109
-
-[Garagoncolas v0.1.109](https://github.com/muaykut/Garagoncolas/releases/tag/v0.1.109)
-
-- Fındıklı kıyısı için yeni bir karakter seçim ekranı hazırlandı. Pusula ve yetenek çubuğu yenilendi.
-- Vadiye sonbahar renkleri, meydana savrulan yapraklar ve kale kapısına flamalar eklendi.
-- Çevre ışığı, yumuşak gölgeler ve zemin dokularının filtreleme ayarları güncellendi.
-
-### v0.1.108
-
-[Garagoncolas v0.1.108](https://github.com/muaykut/Garagoncolas/releases/tag/v0.1.108)
-
-- Normal oyun için tek başlatıcı `oyunu-ac.cmd`. İlk kurulum ve oyun başlatma adımları bu dosyada birleştirildi.
-- `lan-ac.cmd` ve `hamachi-ac.cmd` aynı başlatıcıyı ilgili ağ moduyla çalıştırıyor.
-- `start-game.cmd`, eski yönlendirme sayfası ve kullanılmayan köylü listesi kaldırıldı.
-
-### v0.1.107
-
-[Garagoncolas v0.1.107](https://github.com/muaykut/Garagoncolas/releases/tag/v0.1.107)
+## Kapı Ağası Enes ve ekran çözünürlüğü
 
 - Kapı Ağası Enes artık Warden modeliyle görünüyor. Modelin boyu ve tabanı eski karaktere göre ayarlanıyor. Model yüklenemezse eski görünüm korunuyor.
 - Oyun penceresini farklı piksel yoğunluğuna sahip bir ekrana taşıdığınızda görüntü çözünürlüğü pencere boyutu değişmese bile güncelleniyor. Piksel oranı en fazla 2 oluyor. Tarayıcı bu değeri bildirmezse oyun 1 kullanıyor.
 
-### v0.1.106
+## Odunculuk, erzak ve izometrik nişan
 
-[Garagoncolas v0.1.106](https://github.com/muaykut/Garagoncolas/releases/tag/v0.1.106)
+- İzometrik kamerada Boşluk ve Q seçili canlı hedefe yönelir. Otomatik hedef açıkken menzildeki düşman seçilir. Kuzu avlamak için önce kuzuya tıkla. Omuz kamerasında serbest nişan geçerlidir.
+- Haritadaki turkuaz üçgenler kesilebilir huşları gösterir. Kesim bilgisi beliren beyaz gövdeli huşun yanında durup E ile kes. Kesim 3,2 saniye sürer, 1 enerji ve 1 balta dayanıklılığı kullanır, 18 Toplama XP kazandırır. Ağaç 90 saniye sonra yenilenir. L ile ilerlemeyi gör.
+- Doğu kapısının iç tarafındaki Erzakçı Selim ile G üzerinden satış ve alet onarımı yapabilirsin.
+- Kalede F ile 1 Kuzu Eti ve 1 Yeşil Odun kullanarak Kızarmış Pirzola pişir. 3 ile tükettiğinde 10 dakika boyunca %15 fazladan hasar verirsin. Etki üst üste birikmez.
 
-- Yerel oyuncunun Warden modeli için gölge, doku renk uzayı ve anizotropi ayarlarını yöneten ortak GLB yükleyicisi eklendi.
+## Hasan ve yetenekler · test sürümü
 
-### v0.1.105
+Görevler kaldırıldı. Hasan’ın yanında G ile atölye açılır. Avcıda temel saldırı ve Q yay, sağ tık ve R yan el bıçağı kullanır. Q ve R ayrı ayrı 4 saniyede yenilenir. Avcı E ile basılı hareket tuşlarının yönüne 6 metre atılır. Hareket tuşu basılı değilse ileri atılır. Normal atış ve Q için oklar kiriş bırakıldıktan sonra hedefe uçar. E bağımsız olarak 5 saniyede yenilenir. Kuzu cesedinin yanında E kasaplık yapar. L ile ilerlemene bakabilirsin.
 
-[Kararlı sürüm ve oyun paketi](https://github.com/muaykut/Garagoncolas/releases/tag/v0.1.105)
+Omuz kamerası yukarı bakarken zemine göre yaklaşır. Yay ve ok nişan yüksekliğini izler. Sağ tık ve R öndeki yakın hedeflere yönelir. Huşun kesilebildiği 4 metreden, E komutu 2,5 metreden görünür.
 
-- Omuz kamerası araziye göre karaktere yaklaşır. Yukarı nişan açısı 60 dereceyle sınırlandı.
-- Yay, ok ve karakterin duruşu nişan yüksekliğini izler. Sağ tık ve R öndeki yakın hedeflere yönelir.
-- Huşların turkuaz kuşağı ve gösterge çubuğu kaldırıldı. Kesim bilgisi 4 metrede, E komutu 2,5 metrede görünür.
-- Kamera ve saldırılar için yeni testler eklendi.
+## Kurulum ve çalıştırma
 
-### v0.1.104
+Node.js 22 veya daha yeni bir LTS sürümü ve npm gerekir. [Node.js indir](https://nodejs.org/en/download/)
 
-[Oyun dosyaları ve başlatma talimatları](https://github.com/muaykut/Garagoncolas/releases/tag/v0.1.104)
+Terminali **v0.1.117** klasöründe açıp aşağıdaki komutları çalıştırın (Windows, macOS ve Ubuntu'da aynı şekilde çalışır):
 
-- Avcı tek oynanabilir sınıf oldu. Yay atışları, okçu duruşu, sağ tık ve R ile bıçak saldırıları, E ile yönlü atılma ve yetenek süreleri güncellendi.
-- İzometrik kamerada otomatik hedefleme eklendi. Omuz kamerasında oklar nişangâhı izliyor. Kafa isabetleri 2 kat, kalp isabetleri 1,5 kat hasar veriyor.
-- Görevler kaldırıldı. Demirci Hasan’ın modeli yenilendi ve köy kapısına Kapı Ağası Enes eklendi.
-- Kuzu avı ve kasaplığın yanında odunculuk eklendi. Haritada turkuaz üçgenlerle işaretlenen 25 huş ağacı kesilebiliyor.
-- Erzakçı Selim malzeme satın alıyor ve aletleri onarıyor. Kızarmış Pirzola 10 dakika boyunca %15 ek hasar sağlıyor.
-
-### v0.1.103
-
-[Oyun dosyaları, LAN ve Hamachi bağlantı talimatları](https://github.com/muaykut/Garagoncolas/releases/tag/v0.1.103)
-
-- Yerel ağ için `lan-ac.cmd` eklendi. Ev sahibi açık dünyayı seçerek LAN ve Hamachi oyuncularını aynı oturumda buluşturabilir.
-- Hamachi üzerinden davet bağlantısıyla aynı dünyaya katılma eklendi. Her oturum için yeni bağlantı üretiliyor. Normal başlatıcı yerel çalışmaya devam ediyor.
-- Karakter hareketleri, silah tutuşu ve saldırı animasyonları güncellendi. Animasyon hesaplarının bir bölümü ayrı bir iş parçacığına taşındı.
-- Envanter ve ekipman tek ekranda birleşti. Takılan eşya kendi yuvasında görünüyor. Çantadan eşya silinebiliyor. Ağırlık ve çanta sınırı kaldırıldı.
-- Gelişim ve yaşam becerileri aynı sayfada toplandı. Üretim ekranı ve ekipman arayüzü yenilendi. Merkez pazar kaldırıldı.
-- Harita sınırları düzenlendi, düşman sayısı azaltıldı ve şehir içinde toplanabilir kaynak oluşumu engellendi.
-- Kayıt, yeniden bağlanma, hareket ve çok oyunculu oturum kontrolleri için testler eklendi.
-
-### v0.1.102
-
-[Bu güncellemenin oyun dosyaları](https://github.com/muaykut/Garagoncolas/releases/tag/v0.1.102)
-
-- Fındıklı meydanı ve vadi aynı oyun oturumunda birleşti. Karakter seçimi, sınıf ekipmanları, sahil devriyesi, kaynak toplama ve üretim aynı dünyada çalışıyor.
-- Esc → Ayarlar → Oynanış bölümüne Omuz kamerası ve İzometrik seçenekleri eklendi. V ile oyun sırasında geçiş yapılabiliyor. Tarayıcı son seçimi hatırlıyor.
-- Omuz kamerasında serbest nişan, blok, zıplama ve çömelme kullanılabiliyor. İzometrik modda sol tık yürütüyor veya hedef seçiyor, Boşluk saldırıyor. Otomatik hedef seçimi kapatılabiliyor.
-- Menzilli saldırılarda sunucu merminin izlediği yolu kontrol ediyor. Silahı çıkarınca karakterin görünümü ve saldırı değerleri güncelleniyor.
-- Yüzey dokuları oyun paketine alındı. Gereksiz hareket mesajları, kapalı panellerin güncellemeleri ve kamera dışındaki yaratıkların animasyon işlemleri azaltıldı.
-
-### v0.1.101
-
-- Saimin Vadisi’ne üç sürü ve toplam 12 kuzu eklendi. Kuzular otluyor, geziniyor ve saldırıdan kaçıyor. Otlaklar haritada işaretlendi.
-- Toplama ve kasaplık eklendi. E ile tamamlanan işlem Kuzu Eti, Toplama deneyimi ve düşük olasılıkla Saf Yaşam Özü veriyor. Hareket, hasar veya iptal durumunda enerji ve bıçak dayanıklılığı korunuyor.
-- L ile açılan Yaşam Becerileri paneline derece, deneyim, ustalık ve işlenen kuzu sayısı eklendi. Enerji ve bıçak dayanıklılığı oyun ekranında görünüyor.
-- İlerleme mevcut oyuncu kayıtlarına eklendi. Aynı cesetten iki kez ürün alınmasını önleyen sunucu kontrolü ve yeniden yükleme testleri eklendi.
-
-### v0.1.1
-
-- Three.js oyun dosyaları, karakter modeli, yüzey dokuları ve tarayıcı testleri eklendi.
+```bash
+npm ci                # Sadece ilk kurulumda
+npm start             # Oyunu başlatmak için
+npm run start:lan     # Yerel ağda (LAN) paylaşmak için
+npm run start:hamachi # Hamachi ile paylaşmak için

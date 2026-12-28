@@ -7,7 +7,10 @@ import {createServer as probe} from 'node:net';
 import {execFile, fork} from 'node:child_process';
 import {setTimeout as wait} from 'node:timers/promises';
 import {randomBytes,createHash} from 'node:crypto';
-
+if (Number(process.versions.node.split('.')[0]) < 22) {
+  console.error('Node.js 22 veya daha yeni bir LTS surumu gerekli: https://nodejs.org/en/download/');
+  process.exit(1);
+}
 const host='127.0.0.1';
 const worldMarker=dir=>'/__saim_'+createHash('sha256').update(dir.toLowerCase()).digest('hex').slice(0,20);
 const marker=worldMarker(process.cwd());
@@ -26,10 +29,20 @@ async function available(port,address=host){
 async function check(url){
  try{return await (await fetch(url,{signal:AbortSignal.timeout(900),redirect:'error'})).text()}catch{return ''}
 }
-function openGame(url){
- console.log('Oyunu ac: '+url);
- if(!process.argv.includes('--no-browser')&&process.platform==='win32')
-  execFile('rundll32.exe',['url.dll,FileProtocolHandler',url],err=>{if(err)console.log('Tarayicida acin: '+url)});
+function openGame(url) {
+  console.log('Oyunu ac: ' + url);
+  if (process.argv.includes('--no-browser')) return;
+
+  const [cmd, args] =
+    process.platform === 'win32'
+      ? ['rundll32.exe', ['url.dll,FileProtocolHandler', url]]
+      : process.platform === 'darwin'
+        ? ['open', [url]]
+        : ['xdg-open', [url]];
+
+  execFile(cmd, args, err => {
+    if (err) console.log('Tarayicida acin: ' + url);
+  });
 }
 async function main(){
  const lan=process.argv.includes('--lan');
@@ -54,8 +67,7 @@ async function main(){
  }
  if(selected&&!active.includes(Number(selected)))throw Error('Secilen dunya acik degil.');
  if(active.length){
-  if(lan&&active.length>1&&!selected)throw Error('Birden fazla oyun acik. Dunyani sec: lan-ac.cmd --world='+active.join(' veya --world='));
-  const current=selected?Number(selected):active[0];
+  if(lan&&active.length>1&&!selected)throw Error('Birden fazla oyun acik. Dunyani sec: npm run start:lan -- --world='+active.join(' veya --world='));  const current=selected?Number(selected):active[0];
   const base='http://'+host+':'+current+'/';
   if(hamachi)throw Error('Once acik oyunu Ctrl+C ile kapatin.');
   if(lan){

@@ -1,3 +1,4 @@
+import {LootEffects} from './loot-effects.js';
 import {wolfLevels} from './wolf-levels.js';
 import {performanceConfig as perf} from './frame-budget.js';
 import {PowerShotLayer} from '../vfx/ArcherPowerShotVFX.js';
@@ -84,6 +85,7 @@ export class RealmScene{
   this.surface=actorSurface(this.environment.atlas);
   stabilizeCharacter({material:this.surface},this.renderer);
   this.effects=new Effects(this.scene);
+  this.loot=new LootEffects(this.scene);
   this.powerShots=new PowerShotLayer();
   this.actors=new Actors(this.scene,this.surface);this.actors.initNPCs(map);
   this.environment.loaded.then(loaded=>{
@@ -300,6 +302,7 @@ export class RealmScene{
   for(const model of this.models.values())model.obj.visible=false;
   this.actors.sync(data,colors,this.models,atlas);
   this.powerShots.sync(this);
+  this.loot.sync(data?.drops);
   if(data)this.effects.reserve(1+data.players.length);
   const p=data?.me||preview;
   // Avoid rebuilding both visible sets when circling the trader on a tile seam.
@@ -312,7 +315,7 @@ export class RealmScene{
   if(this.disposed||!this.ready)return;
   this.disposed=true;this.ready=false;this.terrainWorker?.terminate();
   this.powerShots.dispose();
-  this.effects.dispose();this.actors.dispose();this.sun.shadow.dispose();
+  this.loot.dispose();this.effects.dispose();this.actors.dispose();this.sun.shadow.dispose();
   for(const model of this.models.values())model.locomotion?.dispose();
   disposeTree(this.scene,this.pool);
   this.pool.dispose();this.environment.forest.dispose();this.environment.depth.dispose();this.environment.terrain.dispose();
@@ -397,6 +400,7 @@ export class RealmScene{
   this.view.lookAt(x-s*5*d,ground,z-c*5*d);this.view.updateMatrixWorld();
   }
   this.camera=this.view;
+  this.loot.update(now,this.view);
   this.environment.update(this.view,now*.001,x,z);
   // Bakış güneşe dönerken yalnızca mercek parlamasını yumuşat.
   const e=this.view.matrixWorld.elements;

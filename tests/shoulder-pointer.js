@@ -3,9 +3,9 @@
 export async function checkPointer(){
  const canvas=document.getElementById('game'),panels=document.getElementById('panels');
  const check=(ok,msg)=>{if(!ok)throw Error(msg)};
- check(!document.pointerLockElement && localStorage.getItem('saim-play')==='shoulder','Start unlocked in shoulder mode');
+ check(!document.getElementById('reticle').hidden && localStorage.getItem('saim-play')==='shoulder','Start aiming in shoulder mode');
  // Headless Chrome can refuse native lock. Replace only the browser API.
- let current=null;
+ let current=canvas;
  function change(el){
   current=el;
   queueMicrotask(()=>document.dispatchEvent(new Event('pointerlockchange')));
@@ -22,6 +22,8 @@ export async function checkPointer(){
  }
  try{
   canvas.focus();
+  await key('x');
+  check(!current,'X must release pointer');
   await key('x');
   check(current===canvas,'X must capture pointer');
   for(const [open,close] of [['i','i'],['m','Escape'],['f','button'],['l','Escape']]){
@@ -40,6 +42,7 @@ export async function checkPointer(){
   await key('v');await key('m');await key('Escape');
   check(!current&&localStorage.getItem('saim-play')==='iso','iso must remain free');
   await key('v');
+  check(current===canvas&&!document.getElementById('reticle').hidden,'V must restore aim');
   return 'PASS';
  }finally{
   delete document.pointerLockElement;

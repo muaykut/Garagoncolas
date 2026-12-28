@@ -83,7 +83,7 @@ try {
     applyLoadedState(loaded);
   }
 } catch (error) {
-  if (error.code !== 'ENOENT') throw new Error('world-save okunamadi. Kayit korunuyor.', { cause: error });
+  if (error.code !== 'ENOENT') throw new Error('world-save.json okunamadı. Kayıt korunuyor.', { cause: error });
 }
 
 let persistTimer=null,writes=Promise.resolve();
@@ -100,7 +100,13 @@ async function writeWorld(){
     await rename(tempPath,savePath);
   }
 }
-function persist(){
+function persist(options){
+  if(options?.immediate){
+    clearTimeout(persistTimer);persistTimer=null;
+    const pending=writes.then(writeWorld);
+    writes=pending.catch(error=>{console.error('Satış kaydı başarısız:',error);persist()});
+    return pending;
+  }
   if(persistTimer)return;
   persistTimer=setTimeout(()=>{
     persistTimer=null;

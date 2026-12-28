@@ -20,7 +20,7 @@ assert.equal(actionFor('e',{corpse:'lamb'}),'butcher');
 assert.equal(actionFor(' ',{}),'jump');
 assert.equal(actionFor(' ',{},true),'j');
 assert.equal(actionFor(' ',{cast:{}}),'j');
-for(const key of ['j','h','z'])assert.equal(actionFor(key),undefined);
+for(const key of ['j','h','control'])assert.equal(actionFor(key),undefined);
 assert.ok(conflict(defaults,'chop',' '));
 assert.ok(conflict(defaults,'j','e'));
 assert.deepEqual(restore(defaults),defaults);
@@ -37,3 +37,7 @@ assert.ok(!('k' in migrated||'isoHit' in migrated));
 assert.deepEqual(restore(migrated),migrated);
 assert.deepEqual(restore({...defaults,w:'s',s:'w'}),{...defaults,w:'s',s:'w'});
 assert.deepEqual(restore(null),defaults);
+
+assert.equal(actionFor('z'),'control');
+assert.equal(restore({...defaults,control:'control'}).control,'z');
+assert.ok(conflict(defaults,'control','control'));

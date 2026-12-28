@@ -34,12 +34,13 @@ assert.equal(a.v.gatheringXP,18);
 forest.update(a.socket.snapshot.me,Date.now());assert.equal(scene.children[0].children[0].visible,false);
 send('chop',{tree});assert(a.errors.pop());
 const gold=a.p.gold,wood=bag.green_wood;
-send('sellLife',{item:'green_wood',qty:1});assert(a.errors.pop());assert.equal(a.p.gold,gold);
+const slotIndex=a.socket.snapshot.me.inventoryLayout.find(e=>e.key==='i:green_wood').slotIndex;
+send('sellLife',{slotIndex,quantity:1});assert(a.errors.pop());assert.equal(a.p.gold,gold);
 await wait(760);
 forest.update(a.socket.snapshot.me,Date.now());assert(scene.children[0].children[0].visible);forest.dispose();
 Object.assign(a.v,{x:trader.x,y:trader.y});
-for(const qty of [0,-1,1.5,999,'1']){send('sellLife',{item:'green_wood',qty});assert(a.errors.pop())}
-send('sellLife',{item:'green_wood',qty:1});assert.equal(a.p.gold,gold+prices.green_wood);
+for(const qty of [0,-1,1.5,999,'1']){send('sellLife',{slotIndex,quantity:qty});assert(a.errors.pop())}
+send('sellLife',{slotIndex,quantity:1});assert.equal(a.p.gold,gold+prices.green_wood);
 send('repairTools');assert.equal(a.v.axeDurability,100);assert.equal(a.p.gold,gold+prices.green_wood-10);
 a.handlers['craft:make']('grilledChop');assert(a.errors.pop());
 bag.lambMeat=1;

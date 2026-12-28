@@ -1,6 +1,5 @@
 import {networkInterfaces} from 'node:os';
 import {BlockList,isIPv4} from 'node:net';
-import {createHash} from 'node:crypto';
 import {io} from 'socket.io-client';
 
 export function lanInterface(requested,interfaces=networkInterfaces()){
@@ -31,12 +30,10 @@ export function relayGuest(peer,api){
  upstream.onAny((event,...args)=>peer.emit(event,...args));
  peer.on('select_class',(choice,reply)=>{
   if(typeof reply!=='function')return;
-  const id=choice?.characterId;
-  if(typeof id!=='string'||!id||id.length>80)return reply({error:'Karakter geçersiz.'});
-  const characterId='guest-'+createHash('sha256').update(id).digest('hex');
-  upstream.emit('select_class',{characterId,name:choice.name,classId:choice.classId},reply);
+  const {mode,name,classId,password}=choice||{};
+  upstream.emit('select_class',{mode,name,classId,password},reply);
  });
- for(const event of ['move','attack_enemy','valley_action','craft:make','equip_item','interact_npc']){
+ for(const event of ['loot_open','loot_take_item','loot_take_all','move','attack_enemy','valley_action','craft:make','equip_item','interact_npc']){
   peer.on(event,payload=>{if(upstream.connected)upstream.emit(event,payload)});
  }
 }

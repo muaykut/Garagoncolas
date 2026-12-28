@@ -1,7 +1,7 @@
 import {keyLabel} from './keybinds.js';
-import equipment from '../../shared/equipment.json';
+import {catalog,calculateItemPower} from '../../shared/inventory.js';
 const $=id=>document.getElementById(id);
-export const catalog=new Map(equipment.items.map(item=>[item.id,item]));
+export {catalog};
 const main={head:'Kask',chest:'Zırh',shoulders:'Omuzluk',necklace:'Kolye',weapon:'Ana silah',pants:'Pantolon',boots:'Ayakkabı',ring1:'Yüzük I',ring2:'Yüzük II',offhand:'Yan silah'};
 const valley={helmet:'Kask',armor:'Zırh',boots:'Ayakkabı',necklace:'Kolye',earrings:'Küpe',seal:'Ruh mührü'};
 const paths={
@@ -68,6 +68,7 @@ export function drawKit(p,meta,send,openBag){
   card.querySelector('p').textContent=labels[slot]+(item?' · '+(item.rarity||'Takılı'):'');
   const list=card.querySelector('dl');
   if(item){
+   stat(list,'Eşya Gücü',calculateItemPower({...item,slot}));
    const values=extra?{power:item.power,vitality:item.vitality}:item.stats;
    for(const [attr,label] of Object.entries({attack:'Hasar',armor:'Zırh',maxHp:'Can',maxMana:'Mana',crit:'Kritik',power:'Güç',vitality:'Can'})){
     if(values[attr])stat(list,label,'+'+values[attr]);

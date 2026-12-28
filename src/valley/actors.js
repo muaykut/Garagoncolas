@@ -262,7 +262,7 @@ export class Actors{
   const evade=e?.kind==='dash'&&clock<e.until;
   const blade=s.cls==='ranger'&&e?.blade&&clock<e.until;
   if(hit)q.angle=Math.atan2(e.x-q.x,e.y-q.y);
-  if(q.local&&!view.tactical&&blade)q.angle=(view.freeYaw??view.yaw)+Math.PI;
+  if(q.local&&!view.tactical&&blade)q.angle=view.yaw+Math.PI;
   if(shot)q.angle=Math.atan2(e.x-e.fromX,e.y-e.fromY);
   if(evade)q.angle=e.facing;
   if(cast)q.angle=Math.atan2(cast.x-q.x,cast.y-q.y);
@@ -296,7 +296,7 @@ export class Actors{
    pose.fishing=!!cast;
    pose.swing=cast?Math.max(0,1-(view.snapshot.serverNow+performance.now()-view.receivedAt-cast.castTime)/450):0;
    pose.directed=!!(hit||shot||evade||cast||work||blade);
-   if(m.locomotion)m.locomotion.step(q,pose,dt,now,view.sprinting,(view.freeYaw??view.yaw)+Math.PI);
+   if(m.locomotion)m.locomotion.step(q,pose,dt,now,view.sprinting,view.yaw+Math.PI);
    else animateHero(m.bones,pose,now);
    if(m.locomotion?.hands){
     m.locomotion.hands.L((cast||q.bow?.visible||work?.chopping) ? .96 : .06);

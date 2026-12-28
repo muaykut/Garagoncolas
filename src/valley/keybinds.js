@@ -1,22 +1,22 @@
 const groups=[
  ['Hareket',[
  ['w','İleri','w'],['s','Geri','s'],['a','Sol','a'],['d','Sağ','d'],
- ['shift','Koş','shift'],['control','Kaçın','control'],['jump','Zıpla · Omuz',' '],['c','Çömel','c']]],
+ ['shift','Koş','shift'],['control','Kaçın','z'],['jump','Zıpla · Omuz',' '],['c','Çömel','c']]],
  ['Savaş',[
  ['attack','Saldır','mouse0'],['knife','Bıçak','mouse2'],
  ['q','Güçlü atış','q'],['e','Atılma','e'],['r','Hançer','r']]],
  ['Etkileşim',[
- ['g','Konuş','g'],['butcher','Kasaplık','e'],['chop','Ağaç kes','e'],['j','Olta at / çek',' '],
+ ['g','Etkileşim / Ganimet','g'],['butcher','Kasaplık','e'],['chop','Ağaç kes','e'],['j','Olta at / çek',' '],
  ['t','Depo','t'],['1','Can iksiri','1'],['2','Mana iksiri','2'],['3','Pirzola','3']]],
  ['Kamera ve menüler',[
- ['alt','Serbest bakış','alt'],['x','İmleç','x'],['v','Kamera modu','v'],['i','Ekipman ve envanter','i'],
+ ['x','İmleç','x'],['v','Kamera modu','v'],['i','Ekipman ve envanter','i'],
  ['l','Geliştirme ve yaşam','l'],['f','Üretim / ekipman işlemi','f'],['m','Harita','m']]]
 ];
 const rows=groups.flatMap(([,items])=>items);
 export const defaults=Object.fromEntries(rows.map(([id,,key])=>[id,key]));
 const labels=Object.fromEntries(rows.map(([id,label])=>[id,label]));
 const storage='garagoncolas.keybinds.v2';
-const names={' ':'Boşluk',control:'Ctrl',shift:'Shift',alt:'Alt',mouse0:'Sol tık',mouse2:'Sağ tık'};
+const names={' ':'Boşluk',control:'Ctrl',shift:'Shift',mouse0:'Sol tık',mouse2:'Sağ tık'};
 const reserved=new Set(['tab','b','escape','enter','arrowup','arrowdown','arrowleft','arrowright','meta','capslock','altgraph']);
 export function physical(event){
  const code=event.code||'';
@@ -26,6 +26,7 @@ export function physical(event){
  return (event.key||'').toLowerCase().replace(/[ıİ]/g,'i').replace('i̇','i');
 }
 export function conflict(values,id,key){
+ if(key==='control')return 'Ctrl tarayıcı kısayollarıyla çakışıyor. Başka bir tuş seç.';
  if(reserved.has(key)||!(Object.hasOwn(names,key)||/^[a-z0-9çşğüö.,+\-]$/.test(key)))return 'Bu tuş ayrılmış veya desteklenmiyor.';
  if(key.startsWith('mouse')&&defaults[id]!==key)return 'Sol tık saldırı, sağ tık bıçak için ayrılmıştır.';
  for(const [other,label] of rows){

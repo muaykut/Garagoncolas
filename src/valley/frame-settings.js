@@ -29,7 +29,7 @@ export function setupFrames(editor,changed){
   toggle.textContent=settings.vsync?'Açık':'Kapalı';
   input.value=String(settings.fps);
   for(const button of presets)button.setAttribute('aria-pressed',String(+button.dataset.fps===settings.fps));
-  status.textContent=settings.fps?settings.fps+' FPS':'Sınırsız';
+  status.textContent=settings.fps?settings.fps+' kare/sn':'Sınırsız';
  }
  function commit(vsync,fps,force=false){
   const modified=vsync!==settings.vsync||fps!==settings.fps;

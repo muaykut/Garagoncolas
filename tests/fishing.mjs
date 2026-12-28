@@ -56,7 +56,7 @@ for(const [item,r,price,xp] of [['sudak_fish',.1,20,25],['clam',.3,10,15],['seaw
  if(price){
   assert.equal(p.bag[item],1);assert.equal(prices[item],price);
   p.x=trader.x;p.y=trader.y;
-  const gold=p.gold;life.trade(p,{type:'sellLife',item,qty:1},t);
+  const gold=p.gold;life.trade(p,{type:'sellLife',slotIndex:0,quantity:1},t,[{slotIndex:0,key:'i:'+item,qty:1}]);
   assert.equal(p.gold-gold,price);p.x=1300;p.y=75;
  }else assert(!('nothing' in p.bag));
  life.step([p],t+600,.05);

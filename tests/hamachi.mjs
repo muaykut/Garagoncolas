@@ -78,6 +78,12 @@ try{
    do{[snapshot]=await once(client,'state_snapshot',{signal})}while(snapshot.players.length<2);
    assert.deepEqual([snapshot.me.name,...snapshot.players.map(p=>p.name)].sort(),['Friend','Host','Lan']);
   }
+  third.emit('valley_action',{type:'sortBag',sortBy:'power',sortDirection:'desc'});
+  let view;
+  do{[view]=await once(third,'state_snapshot',{signal})}while(!view.me.bagSort);
+  assert.deepEqual(view.me.bagSort,{by:'power',dir:'desc'});
+  const [hostView]=await once(host,'state_snapshot',{signal});
+  assert.equal(hostView.me.bagSort,undefined);
   const expected=await (await fetch(local+'/api/characters')).json();
   assert.deepEqual(await (await list(guest,'test')).json(),expected);
   assert.deepEqual(await (await list(url,invite)).json(),expected);

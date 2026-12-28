@@ -1,6 +1,27 @@
-# Garagoncolas · v0.1.117
+# Garagoncolas · v0.1.118
 
 ## Değişiklik günlüğü
+
+### v0.1.118
+
+#### Canavar ganimetleri
+
+- Canavarın düştüğü yere 3 metre yaklaşarak **G** ile ganimeti açabilirsin. Eşyaları ve altını ayrı ayrı seçebilir veya **Tümünü Al** ile toplayabilirsin. Çantaya sığmayan ekipman yerde kalır. **Esc** ile veya 4,5 metreden fazla uzaklaşarak pencereyi kapatabilirsin.
+- Her canavar altın bırakır. Ayrıca %25 olasılıkla zırh, kask, ayakkabı, kolye veya küpe düşer. Düşen ekipmanların **%90’ı Nadir, %10’u Kadim** olur. Canavarlar artık iksir, et, deri ve diğer malzemeleri bırakmaz. Kuzu kasaplığı, odunculuk ve balıkçılık ödülleri korunur.
+- İlk 30 saniye yalnızca canavarı öldüren oyuncu ganimeti alabilir. Normal ganimetler 90 saniye, Efsanevi veya Kadim eşya içerenler 180 saniye kalır. Sunucu mesafeyi, sahipliği ve çanta kapasitesini denetler, aynı eşyanın iki kez alınmasını engeller.
+- Yerdeki parlama, kalan en nadir eşyaya göre değişir. Altı nadirlik için ayrı efektler hazırlandı. Efsanevi ve Kadim efektlerini denemek için oyun adresinin sonuna `?ganimet=efsanevi` veya `?ganimet=kadim` ekleyebilirsin. 20 saniyelik önizleme eşya üretmez.
+
+#### Envanter ve satış
+
+- Türe, birim satış fiyatına ve eşya gücüne göre sıralama eklendi. Ölçütü veya yönü değiştirdiğinde sıralama hemen uygulanır. Filtreli sıralama diğer sekmelerdeki eşyaların yerini korur.
+- Türkçe eşya kartları takılı ekipmanla karşılaştırma yapar. Güç farkını, kazanılan ve kaybedilen özellikleri, birim fiyatı ve yığın toplamını gösterir.
+- Erzakçı Selim’de ekipman fiyatları nadirliğe, yuvaya ve geliştirme seviyesine göre hesaplanır. Kadim eşyalarda ve 100 altın veya üzerindeki satışlarda onay istenir. Kuşanılmış ve kilitli eşyaların satışı engellenir.
+- Satış ve ganimet işlemleri kayda hemen yazılır. Okunamayan yerel kayıtların üzerine yazılması önlenir.
+
+#### Kamera ve kontroller
+
+- Omuz kamerasında oyuna giriş ve menüden dönüşte nişangâhın kaybolması düzeltildi. Alt ile serbest bakış kaldırıldı. İmleç için **X**, kamera değiştirmek için **V** kullanılır.
+- Kaçınmanın varsayılan tuşu **Z** oldu. **G** yakın etkileşimlerde ve ganimet toplamayı başlatırken kullanılır. **R** hançer saldırısına ayrıldı.
 
 ### v0.1.117
 

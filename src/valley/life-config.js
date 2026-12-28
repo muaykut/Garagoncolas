@@ -13,7 +13,6 @@ export const config={
 export const inPasture=(x,z)=>config.pastures.some(p=>Math.hypot(x+30-p.x/20,z+18-p.y/20)<config.herdRadius+1.5);
 
 export const trader={id:'provisions',name:'Erzakçı Selim',color:'#257568',x:490,y:385};
-import {catches} from '../../shared/fishing.js';
-export const prices={...Object.fromEntries(catches.filter(([,v])=>v.sellPrice).map(([k,v])=>[k,v.sellPrice])),rawhide:8,lambMeat:12,lifeEssence:95,green_wood:6,grilledChop:32};
+export {prices} from '../../shared/prices.js';
 export const trees=[[763,606],[820,620],[881,543],[760,290],[823,205],[936,748],[1035,820],[1120,519],[1200,489],[1320,512],[1350,858],[1550,940],[1680,741],[1790,518],[1970,560],[2100,765],[2340,925],[2510,1190],[1500,1250],[1310,1320],[865,1110],[530,975],[320,841],[166,924],[683,535]].map(([x,y],i)=>({id:'birch'+i,x,y}));
 export const logging={duration:3200,respawn:90000,xp:18};

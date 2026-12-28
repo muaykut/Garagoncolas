@@ -42,7 +42,6 @@ try{
    me=JSON.parse(payload.slice(2))[1].me;
   }
  }));
- await page.addInitScript(()=>localStorage.setItem('saim-play','iso'));
  await page.goto(url);
  const ready=()=>page.locator('#overlay:not(.hidden) #roster:not([aria-busy])').waitFor();
  await ready();
@@ -56,6 +55,20 @@ try{
  }
  await create();
  await page.waitForSelector('#overlay.hidden',{state:'attached'});
+
+ assert.equal(await page.locator('[data-mode=shoulder]').getAttribute('aria-pressed'),'true');
+ // The game's pointerlockchange handler clears held movement keys on release.
+ await page.evaluate(()=>{
+  if(document.pointerLockElement){
+   window.cameraReleased=new Promise(resolve=>{
+    document.addEventListener('pointerlockchange',()=>resolve(),{once:true});
+   });
+  }
+ });
+ await page.keyboard.press('v');
+ await page.waitForFunction(()=>!document.pointerLockElement);
+ await page.evaluate(()=>window.cameraReleased);
+ assert.equal(await page.locator('[data-mode=iso]').getAttribute('aria-pressed'),'true');
 
  // In isometric mode D+S points through the gate. Start both on the same frame.
  await page.keyboard.down('Shift');

@@ -2,6 +2,14 @@ import recipes from '../../shared/recipes.json';
 const $=id=>document.getElementById(id);
 const stations={smelter:'Dökümhane',woodshop:'Marangoz',tannery:'Tabakhane',loom:'Dokuma tezgâhı',stonecutting:'Taş kesimi',forge:'Demirhane',outfitting:'Zırh ustası',workshop:'Atölye',arcana:'Simya',kitchen:'Mutfak',camp:'Kampçılık'};
 const art={
+ lambMeat:['#d8907b','M31 18 46 7Q48 1 53 5L55 9Q64 11 59 17L43 27Q49 47 25 56Q8 61 5 43Q3 24 31 18Z M19 32Q33 23 35 36T19 44Z'],
+ meat:['#ab4c41','M6 36Q-1 22 20 15L42 9Q61 10 58 29L48 47Q39 58 22 51Z M6 32Q20 48 36 41T58 22 M25 23Q32 13 40 23T25 30Z'],
+ flint:['#718598','M7 48 17 27 45 6 55 17 46 41 31 56Z M7 48 32 36 45 6 M32 36 46 41'],
+ shard:['#70bdea','M9 45 11 21 24 36 35 5 49 18 38 44 57 31 47 54 21 59Z M35 5 30 42 49 18 M30 42 21 59'],
+ relic:['#bf924c','M32 4 56 18 56 46 32 60 8 46 8 18Z M32 11 49 22 49 42 32 53 15 42 15 22Z M32 20 40 32 32 44 24 32Z'],
+ essence:['#b48ada','M32 5Q24 22 13 35A20 20 0 1 0 51 35Q41 22 32 5Z M32 23 40 39 32 50 24 39Z'],
+ ore:['#74a88d','M6 44 18 19 29 22 43 7 54 26 60 45 35 56Z M18 19 24 44 6 44 M29 22 35 56 54 26 43 7'],
+
  sudak_fish:['#84acab','M4 31Q23 7 47 27L59 17V46L47 36Q23 57 4 31Z M19 23Q24 31 19 40 M13 29H15'],
  clam:['#d7a6a4','M21 52Q-9 21 13 17Q30 0 49 16Q73 22 42 52Z M32 50V12 M26 50L12 19 M39 50L51 19'],
  seaweed:['#6fbd74','M30 58Q7 49 10 20Q26 28 30 58 M33 58Q24 24 38 5Q49 18 33 58 M37 55Q43 25 57 23Q55 49 37 55'],
@@ -17,7 +25,7 @@ const art={
  herb:['#729d60','M10 56 39 21 M25 38Q8 36 9 12Q31 19 25 38 M31 30Q28 5 56 6Q52 29 31 30 M20 46Q42 26 56 38Q44 55 20 46'],
  iron_ore:['#9b8774','M5 39 10 23 29 9 50 16 60 38 44 54 19 52Z M10 23 27 30 50 16 M27 30 19 52 M27 30 44 54 47 34 60 38']
 };
-const aliases={lambMeat:'travel_ration',silver_ingot:'iron_ingot',green_wood:'timber',rawhide:'coarse_leather',hemp_fiber:'linen',meat:'travel_ration',stone:'stone_block',silver_ore:'iron_ore',flint:'iron_ore'};
+const aliases={silver_ingot:'iron_ingot',green_wood:'timber',rawhide:'coarse_leather',hemp_fiber:'linen',stone:'stone_block',silver_ore:'iron_ore'};
 const symbols={iron_sword:'sword',iron_armor:'armor',cut_gem:'crystal',raw_gem:'crystal',health_potion:'potion'};
 export function craftIcon(id){
  const symbol=symbols[id];

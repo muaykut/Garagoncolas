@@ -1,4 +1,6 @@
-import {config as C,trees,logging,trader,prices} from '../../src/valley/life-config.js';
+import {describe} from '../../shared/inventory.js';
+import {calculateSellPrice} from '../../shared/prices.js';
+import {config as C,trees,logging,trader} from '../../src/valley/life-config.js';
 import {fishingSpot,pos,trailZ,terrainHeight} from '../../src/valley/world-geometry.js';
 import {randomUUID} from 'node:crypto';
 const dist=(p,q)=>Math.hypot(p.x-q.x,p.y-q.y)/20;
@@ -83,7 +85,7 @@ export class LifeSkillSystem{
    next:i<levels.length-1?C.xpNeeded(i):0};
  }
  nearTrader(p){return p.zone==='findikli'&&dist(p,trader)<=3.5}
- trade(p,a,now){
+ trade(p,a,now,layout=[]){
   if(a.type==='eatChop'){
    if(!(p.bag.grilledChop>0))return {error:'Çantanda pirzola yok.'};
    if(p.mealUntil>now)return {error:'Pirzola etkisi hâlâ aktif.'};
@@ -96,10 +98,29 @@ export class LifeSkillSystem{
    p.gold-=10;p.rodDurability=p.axeDurability=p.toolDurability=C.toolMaxDurability;
    return {message:'Olta, balta ve bıçak onarıldı.'};
   }
-  const k=a.item,n=a.qty;
-  if(typeof k!=='string'||!Object.hasOwn(prices,k)||!Number.isSafeInteger(n)||n<1||!(p.bag[k]>=n))return {error:'Geçersiz satış.'};
-  p.bag[k]-=n;p.gold+=n*prices[k];
-  return {message:products[k]+' ×'+n+' satıldı · +'+n*prices[k]+' altın'};
+  const {slotIndex,quantity}=a;
+  if(a.type!=='sellLife'||Object.keys(a).some(k=>!['type','slotIndex','quantity'].includes(k))||
+     !Number.isSafeInteger(slotIndex)||slotIndex<0||!Number.isSafeInteger(quantity)||quantity<1)
+   return {error:'Geçersiz satış isteği.'};
+  const entry=layout.find(e=>e.slotIndex===slotIndex);
+  if(!entry)return {error:'Yuva değişti. Kuşanılmış eşya satılamaz, önce envantere çıkar.'};
+  const id=entry.key.slice(2),unique=entry.key.startsWith('g:');
+  const index=unique?p.gear.findIndex(g=>g.id===id):-1;
+  if(unique&&(p.equipped===id||Object.values(p.equipment||{}).includes(id)))
+   return {error:'Kuşanılmış eşya satılamaz, önce envantere çıkar.'};
+  const count=unique?1:p.bag[id];
+  if((unique&&index<0)||!Number.isSafeInteger(count)||quantity>count||quantity>(entry.qty??1))
+   return {error:'Geçersiz satış adedi.'};
+  const item=describe(id,unique?p.gear[index]:undefined);
+  if(item.locked)return {error:'Kilitli eşya satılamaz.'};
+  const total=calculateSellPrice(item)*quantity;
+  if(!total)return {error:'Bu eşya satılamaz.'};
+  if(!Number.isSafeInteger(total)||!Number.isSafeInteger(p.gold+total))return {error:'Altın sınırı aşılıyor.'};
+  // No asynchronous work between validation and the two balance changes.
+  if(unique)p.gear.splice(index,1);
+  else p.bag[id]-=quantity;
+  p.gold+=total;
+  return {message:item.name+' ×'+quantity+' satıldı · +'+total.toLocaleString('tr-TR')+' Altın'};
  }
  check(p,m){
   if(m?.tree){
@@ -118,7 +139,7 @@ export class LifeSkillSystem{
   const job=this.jobs.get(p.id);
   const m=job?.m||[...this.lambs.filter(q=>q.state==='Dead'),...this.trees.filter(t=>!t.until)].filter(q=>dist(p,q)<=C.interactRange).sort((a,b)=>dist(p,a)-dist(p,b))[0];
   const cast=this.fishing.get(p.id);
-  return {cast:cast&&{...cast,state:phase(cast,now)},...this.stats(p),nearTrader:this.nearTrader(p),cut:this.trees.filter(t=>t.until).map(t=>t.id),tree:m?.tree?m.id:null,notice:this.notices.get(p.id),corpse:m?.token,reason:m&&this.check(p,m),
+  return {cast:cast&&{...cast,state:phase(cast,now)},...this.stats(p),nearTrader:this.nearTrader(p),cut:this.trees.filter(t=>t.until).map(t=>t.id),gatherDistance:m?dist(p,m):undefined,tree:m?.tree?m.id:null,notice:this.notices.get(p.id),corpse:m?.token,reason:m&&this.check(p,m),
    job:job&&{chopping:!!m.tree,x:m.x,y:m.y,progress:Math.min(1,(now-job.start)/(job.end-job.start))}};
  }
  start(p,token,now,loggingJob=false){

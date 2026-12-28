@@ -55,7 +55,7 @@
 </svg>
 <main class="game-shell">
  <div class="stage"><canvas id="game" tabindex="0" width="1200" height="720"></canvas>
-  <button id="traderTag" class="npcTag hidden">Erzakçı Selim <small>Malzeme sat · Onar</small></button>
+  <button id="traderTag" class="npcTag hidden">Erzakçı Selim <small>Eşya sat · Onar</small></button>
   <button id="keeperTag" class="npcTag hidden">▣ Depocu <small>Depoyu aç</small></button>
   <button id="merchantTag" class="npcTag hidden">✦ İksirci</button>
  </div>
@@ -91,7 +91,7 @@
     <button id="skill" class="ability special"><svg class="icon"><use href="#vadi-bow"/></svg><kbd>Q</kbd><small>Özel</small></button>
     <button id="support" class="ability"><svg class="icon"><use href="#vadi-dash"/></svg><kbd>E</kbd><small>Destek</small></button>
     <button id="ultimate" class="ability special"><svg class="icon"><use href="#vadi-blade"/></svg><kbd>R</kbd><small>Özel</small></button>
-    <button id="dodge" class="ability"><svg class="icon"><use href="#i-dodge"/></svg><kbd>Ctrl</kbd><small>Kaçın</small></button>
+    <button id="dodge" class="ability"><svg class="icon"><use href="#i-dodge"/></svg><kbd>Z</kbd><small>Kaçın</small></button>
     <div class="divider"></div>
     <button id="healthQuick" class="ability potion health"><svg class="icon"><use href="#art-potion"/></svg><kbd>1</kbd><small id="healthCount">Can ×0</small></button>
     <button id="manaQuick" class="ability potion mana"><svg class="icon"><use href="#art-manaPotion"/></svg><kbd>2</kbd><small id="manaCount">Mana ×0</small></button>
@@ -120,6 +120,11 @@
  <div id="kitStage"><div id="kitModel"><div class="preview-stage"><canvas id="characterPreview" aria-label="Karakterin 3D görünümü"></canvas></div></div><div id="kitRows"></div></div>
  <div id="pack"><aside class="inventory-pane"><header><h3>Envanter</h3><span id="bagCount"></span></header>
    <div class="inventory-filters" aria-label="Eşya filtresi"><button data-filter="all" class="active">Tümü</button><button data-filter="gear">Ekipman</button><button data-filter="potion">İksir</button><button data-filter="material">Malzeme</button></div>
+   <div class="bag-sort">
+    <select id="bagOrder" aria-label="Sıralama ölçütü"><option value="type">Türe Göre</option><option value="price">Birim Fiyatına Göre</option><option value="power">Gücüne Göre</option></select>
+    <button id="bagDirection" title="Sıralama yönünü değiştir">↑ Artan</button>
+    <button id="sortBag">Otomatik Sırala</button>
+   </div>
    <div id="bagGrid" class="itemgrid"></div><div id="itemDetail" class="itemdetail">Bir eşya seç.</div>
   </aside><aside class="kit-card" id="kitDetail"></aside></div>
  <footer id="kitFooter"><span id="kitHp"></span><span id="kitCoins"></span><span id="kitMp"></span></footer>
@@ -132,26 +137,28 @@
 <label>Fare hassasiyeti <input type="range" min="1" max="10" id="sensitivity"></label>
 <label><input type="checkbox" id="reverseY"> Dikey ekseni ters çevir</label>
 <div id="frameSettings">
-<div class="frameRow"><span id="vsyncLabel">V-Sync</span><button type="button" id="vsync" role="switch" aria-checked="true" aria-labelledby="vsyncLabel" aria-describedby="syncHelp">Açık</button></div>
+<div class="frameRow"><span id="vsyncLabel">Dikey eşitleme</span><button type="button" id="vsync" role="switch" aria-checked="true" aria-labelledby="vsyncLabel" aria-describedby="syncHelp">Açık</button></div>
 <div id="syncHelp">Açıkken kareler ekran yenilemesini izler. Kapalıyken bağımsız zamanlayıcı kullanılır. Tarayıcı ve sürücü görüntü hızını yine sınırlayabilir.</div>
-<div class="frameRow"><span id="limitLabel">Maksimum FPS Sınırı</span><output id="frameStatus" for="fpsLimit"></output></div>
+<div class="frameRow"><span id="limitLabel">Kare hızı sınırı</span><output id="frameStatus" for="fpsLimit"></output></div>
 <div class="fpsChoices" role="group" aria-labelledby="limitLabel">
 <button type="button" data-fps="0">Sınırsız</button><button type="button" data-fps="30">30</button><button type="button" data-fps="60">60</button>
 <button type="button" data-fps="120">120</button><button type="button" data-fps="144">144</button><button type="button" data-fps="240">240</button>
 </div>
-<label for="fpsLimit">Özel FPS <input id="fpsLimit" type="number" min="0" max="1000" step="1" inputmode="numeric" placeholder="0" aria-describedby="limitHelp"></label>
-<div id="limitHelp">15–1000 FPS · 0 veya boş alan sınırsızdır.</div>
+<label for="fpsLimit">Özel kare hızı <input id="fpsLimit" type="number" min="0" max="1000" step="1" inputmode="numeric" placeholder="0" aria-describedby="limitHelp"></label>
+<div id="limitHelp">15–1000 Kare/sn · 0 veya boş alan sınırsızdır.</div>
 </div>
 <p><button id="resumeGame">Devam et</button> <button id="returnMenu">Karakter seçimine dön</button></p></section>
 <section class="kit-card bindingCard"><div class="eyebrow">KLAVYE VE FARE</div><h2>Tuş atamaları</h2>
-<div class="bindTools"><span id="bindingStatus" role="status" aria-live="polite"></span><button id="resetBindings" title="Tuşları, V-Sync ve FPS sınırını sıfırla">Varsayılan Tuşlar / Ayarlar</button></div>
+<div class="bindTools"><span id="bindingStatus" role="status" aria-live="polite"></span><button id="resetBindings" title="Tuşları, dikey eşitleme ve Kare/sn sınırını sıfırla">Varsayılan Tuşlar / Ayarlar</button></div>
 <div id="bindingList"></div></section></div>
 <div id="atlas" class="tab hidden guild"><canvas id="atlasBackdrop" width="1120" height="672" aria-hidden="true"></canvas><section class="kit-card"><div class="eyebrow">FINDIKLI</div><h2>Vadi haritası</h2><p>Köşedeki Saimin Yeri güvenli bölgedir. Uzaklaştıkça yaratıklar güçlenir.</p><canvas id="worldmap" width="720" height="432"></canvas></section></div>
 <div id="supplyWindow" class="tab guild serviceTab hidden"><section class="kit-card servicepanel">
 
  <div class="eyebrow">FINDIKLI KALESİ · ERZAK PAZARI</div>
  <h2>Erzakçı Selim</h2><p id="saleBalance"></p>
+ <h3>Eşya Sat</h3>
  <div id="saleList"></div>
+ <small>Kuşanılmış eşya satılamaz, önce envantere çıkar.</small>
  <div class="supplyTools"><span id="toolStatus"></span><button id="mend">Onar · 10 altın</button></div>
  <p>1 Kuzu Eti ve 1 Yeşil Odun ile pirzola pişirebilirsin.</p>
  <button id="kitchen">Mutfağa geç · F</button>
@@ -202,6 +209,12 @@
   </section>
 </div>
 <form id="newHero"><label for="heroName">KARAKTER ADI</label><input id="heroName" maxlength="18" required placeholder="Adını yaz" aria-label="Karakter adı"><strong><svg class="icon" aria-hidden="true"><use href="#vadi-bow"/></svg>Avcı <span>Yay ve Hançer</span></strong><p id="specialty"></p><button>Karakter oluştur ve başla</button></form><p id="joinStatus"></p></section></div>
+<div id="lootHint" hidden></div>
+<aside id="lootWindow" hidden aria-label="Ganimet">
+ <header><div><h2>Ganimet</h2><small id="lootSource"></small></div><span id="lootTime"></span></header>
+ <div id="lootEntries"></div><p id="lootRange" hidden>Almak için 3 metreye yaklaş.</p>
+ <footer><button id="lootClose">Kapat</button><button id="lootAll">Tümünü Al</button></footer>
+</aside>
 <div id="reticle" hidden></div><div id="townHint"></div>
 <script>
 if(location.protocol==='file:'){
@@ -210,6 +223,10 @@ if(location.protocol==='file:'){
  document.querySelector('#newHero button').disabled=true;
 }
 </script>
+<dialog id="saleDialog" aria-labelledby="saleQuestion">
+ <h3>Satışı onayla</h3><p id="saleQuestion"></p>
+ <form method="dialog"><button value="cancel" autofocus>Vazgeç</button><button value="sell">Satışı Onayla</button></form>
+</dialog>
 <dialog id="discardDialog" aria-labelledby="discardTitle">
  <form id="discardForm">
   <h2 id="discardTitle">Eşyayı sil</h2>

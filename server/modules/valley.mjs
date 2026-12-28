@@ -1,3 +1,6 @@
+import {monsterSlots,rollMonsterRarity} from '../../shared/loot.js';
+import {createLoot} from './loot.mjs';
+import {validSort,bagLayout,bagFilters} from '../../shared/inventory.js';
 import {createCollision} from '../../shared/collision.js';
 import {trace,point,multiplier,floor,movingStart} from '../../src/valley/ballistics.js';
 import {settlement} from './settlement.mjs';
@@ -14,7 +17,7 @@ const classes=Object.fromEntries(Object.entries(definitions).map(([key,c])=>[key
 const town=settlement({world,save,definitions,statsFor,equipmentItems,classes,maxhp,map});
 const zones=[{id:'findikli',name:'Saimin Vadisi',level:1}];
 const city={x:360,y:360}, merchant={x:390,y:330}, cityRadius=340;
-const keeper={x:325,y:430}, slots=['seal','armor','helmet','boots','necklace','earrings'];
+const keeper={x:325,y:430}, slots=['seal',...monsterSlots];
 const slotNames={seal:'Ruh Mührü',armor:'Zırh',helmet:'Kask',boots:'Ayakkabı',necklace:'Kolye',earrings:'Küpe'};
 const storageCapacity=90;
 const sizes={seal:[1,2],armor:[2,3],helmet:[2,2],boots:[2,2],necklace:[1,2],earrings:[1,1]};
@@ -36,14 +39,18 @@ function layout(bag,gear,rows){
  return entries;
 }
 // Bag rows grow with the number of distinct stacks and unequipped pieces.
+const layouts=new WeakMap();
+const loot=createLoot(world,inventoryLayout,save);
+// Each layout receives a fresh range. A delayed click cannot sell the next occupant.
+let nextSlot=0;
 function inventoryLayout(p){
- const entries=[];
- function append(key){
-  const i=entries.length;
-  entries.push({key,x:i%5,y:Math.floor(i/5),w:1,h:1});
- }
- for(const gear of p.gear)if(!worn(p,gear))append('g:'+gear.id);
- for(const [key,count] of Object.entries(p.bag))if(count>0)append('i:'+key);
+ // Snapshot ticks reuse the layout until ownership, equipment or sort order changes.
+ const signature=JSON.stringify([p.bag,p.gear,p.equipped,p.equipment,p.bagSort,p.bagFilters]);
+ const cached=layouts.get(p);
+ if(cached?.signature===signature)return cached.entries;
+ const entries=bagLayout(p,worn);
+ for(const entry of entries)entry.slotIndex=nextSlot++;
+ layouts.set(p,{signature,entries});
  return entries;
 }
 function fitsStorage(bag,gear){return !!layout(bag,gear,18)}
@@ -82,7 +89,7 @@ for(let i=0;i<60;i++)mobs.push(i<9?spawn('findikli',{x:700+Math.random()*500,y:3
 for(const def of enemyDefs){
  const x=740+(def.spawn.x+43)*6,y=400+(def.spawn.z-29)*6;
  mobs.push({...spawn('findikli'),id:def.id,name:def.name,x,y,home:{x,y},level:def.level,
-  hp:def.maxHp,max:def.maxHp,power:def.attack,armor:def.armor,lootTable:def.lootTable,respawnMs:def.respawnMs});
+  hp:def.maxHp,max:def.maxHp,power:def.attack,armor:def.armor,respawnMs:def.respawnMs});
 }
 function worn(p,g){return (g.slot||'seal')==='seal'?p.equipped===g.id:p.equipment?.[g.slot]===g.id}
 function gearBonus(p,key){return (p.gear||[]).filter(g=>worn(p,g)).reduce((n,g)=>n+(g[key]||0),0)}
@@ -97,7 +104,8 @@ function act(p,a){
  if(a.type==='dodge'&&(!Number.isFinite(a.x)||!Number.isFinite(a.y)))return;
  const c=classes[p.cls], now=Date.now();
  if(leaps.has(p)&&!a.impact&&['attack','skill','jump','dodge','butcher','chop','cast'].includes(a.type))return;
- if(['eatChop','sellLife','repairTools'].includes(a.type))return life.trade(p,a,now);
+ if(a.type==='sellLife')return life.trade(p,a,now,inventoryLayout(p));
+ if(['eatChop','repairTools'].includes(a.type))return life.trade(p,a,now);
  if(a.type==='cast')return life.cast(p,a.yaw,now);
  if(a.type==='pull')return life.pull(p,a.id,now);
  if(a.type==='cancel'){if(life.fishing.get(p.id)?.id===a.id)life.cancel(p);return}
@@ -262,21 +270,17 @@ function act(p,a){
   if(a.impact)p.lastArrow={zone,amount:dealt,at:now};
   m.aggro=p.id;
   if(m.hp<=0){
-   p.xp+=35+m.level*6;let gold=12+m.level+Math.floor(Math.random()*15);p.gold+=gold;
+   p.xp+=35+m.level*6;const gold=12+m.level+Math.floor(Math.random()*15);
    const drops=[];
-   const addStack=k=>{p.bag[k]=(p.bag[k]||0)+1;drops.push(materials[k]||items[k]||({healthPotion:'Can İksiri',manaPotion:'Mana İksiri'})[k])};
-   addStack(['iron_ore','green_wood','rawhide','hemp_fiber','herb','stone'][Math.floor(Math.random()*6)]);const keys=Object.keys(items);if(Math.random()<0.8)addStack(keys[Math.floor(Math.random()*keys.length)]);
-   if(Math.random()<0.18)addStack('healthPotion');
-   if(Math.random()<0.14)addStack('manaPotion');
-   if(Math.random()<0.25){
-    p.gear??=[];let rarity=Math.random()<0.12?'Kadim':'Nadir',scale=rarity==='Kadim'?3:1;
-    const slot=slots[1+Math.floor(Math.random()*(slots.length-1))];
-    const g={id:randomUUID(),slot,name:rarity+' '+slotNames[slot],power:scale*(1+Math.floor(Math.random()*3)),vitality:scale*5,up:0};
-    p.gear.push(g);drops.push(g.name)
+   const rarity=rollMonsterRarity();
+   if(rarity){
+    const scale=rarity==='Kadim'?3:1;
+    const slot=monsterSlots[Math.floor(Math.random()*monsterSlots.length)];
+    const g={id:randomUUID(),slot,rarity,name:rarity+' '+slotNames[slot],power:scale*(1+Math.floor(Math.random()*3)),vitality:scale*5,up:0};
+    drops.push({itemId:g.id,gear:g,quantity:1});
    }
-   p.lootNotice={id:randomUUID(),items:drops,gold};
    while(p.xp>=xpNeeded(p.level)){p.xp-=xpNeeded(p.level);p.level++;p.hp=maxhp(p)}
-   for(const [key,n] of Object.entries(m.lootTable||{}))for(let i=0;i<n;i++)addStack(key);
+   loot.spawn(m,p,drops,gold,now);save();
    m.hp=0;m.aggro=null;m.respawnAt=now+(m.respawnMs||14000);
   }return;
  }
@@ -351,11 +355,11 @@ function advanceShots(now,online){
   if(ground||first||t>=1)shots.splice(i,1);else entry.previous=t;
  }
 }
-let tick=0;
+let tick=0,nextPrune=0;
 function sendSnapshot(socket,p,online){
   const safe=distanceFromCity(p.x,p.y)<cityRadius,level=regionLevel(p.x,p.y);
   const nearStorage=safe||Math.hypot(p.x-keeper.x,p.y-keeper.y)<=200;
-  const payload={arrows:shots.filter(({shot:s})=>Math.hypot(s.fromX-p.x,s.fromY-p.y)<1800).map(e=>e.shot),serverNow:Date.now(),me:{...state(p,nearStorage),nearStorage,safe,nearMerchant:Math.hypot(p.x-merchant.x,p.y-merchant.y)<=140,region:safe?'Saimin Yeri':level<3?'Yeşil Vadi':level<8?'Sisli Orman':'Yüksek Yayla',regionLevel:level},
+  const payload={drops:loot.nearby(socket,p,Date.now()),arrows:shots.filter(({shot:s})=>Math.hypot(s.fromX-p.x,s.fromY-p.y)<1800).map(e=>e.shot),serverNow:Date.now(),me:{...state(p,nearStorage),nearStorage,safe,nearMerchant:Math.hypot(p.x-merchant.x,p.y-merchant.y)<=140,region:safe?'Saimin Yeri':level<3?'Yeşil Vadi':level<8?'Sisli Orman':'Yüksek Yayla',regionLevel:level},
    players:online.filter(q=>q.id!==p.id&&Math.hypot(q.x-p.x,q.y-p.y)<900).map(publicState),
    mobs:mobs.filter(m=>m.hp>0&&Math.hypot(m.x-p.x,m.y-p.y)<850).concat(life.nearby(p)),
    chat:chatLog.filter(m=>m.seq>(chatCursors.get(socket)||0))};
@@ -365,6 +369,7 @@ function sendSnapshot(socket,p,online){
   }else socket.volatile.emit('state_snapshot',payload);
  }
 setInterval(()=>{
+ if(Date.now()>=nextPrune){loot.prune(Date.now());nextPrune=Date.now()+1000}
  if(!clients.size)return;const now=Date.now(), online=[...new Set(clients.values())];
  for(const p of online){
   const v=p.input&&now-p.last<1200?p.input:{x:0,y:0};const mag=Math.hypot(v.x,v.y)||1;
@@ -430,9 +435,25 @@ return function join(socket,profile){
  Object.assign(p,{id:profile.id,name:profile.name,cls:profile.classId,baseMax:stats.maxHp,
    strengthBonus:stats.attack-definitions[profile.classId].baseAttack,weapon:profile.equipment.weapon,offhand:profile.equipment.offhand,
    ranged:!!profile.equipment.weapon&&classes[profile.classId].range>105,inputSeq:0,input:{x:0,y:0},crouch:false,block:false});
+ if(!validSort(p.bagSort))delete p.bagSort;
  starterEquipment(p);p.hp=storedHp;if(wallBlocked(p.x,p.y))Object.assign(p,city);const train=town.bind(socket,profile,p);
+ delete p.lootNotice;loot.bind(socket,p);
  clients.set(socket,p);chatCursors.set(socket,Math.max(0,chatSequence-20));
- const dispatch=a=>{const result=act(p,a);if(result?.message)socket.emit('game:toast',result.message);if(result?.error)socket.emit('game:error',result.error);if(a.type!=='input')save()};
+ const dispatch=a=>{
+  const result=act(p,a);
+  if(result?.error)socket.emit('game:error',result.error);
+  if(a.type==='sellLife'){
+   if(!result?.message)return;
+   layouts.delete(p);
+   Promise.resolve(save({immediate:true})).then(
+    ()=>socket.emit('game:toast',result.message),
+    ()=>socket.emit('game:error','Satış kaydedilemedi. Kayıt yeniden denenecek.')
+   );
+   return;
+  }
+  if(result?.message)socket.emit('game:toast',result.message);
+  if(a.type!=='input')save();
+ };
 
  socket.on('craft:make',id=>{
   const recipe=recipes.find(r=>r.id===id);
@@ -452,6 +473,21 @@ return function join(socket,profile){
    target:a?.target,autoAim:a?.autoAim===true,aimPoint:a?.aimPoint,facing:a?.facing});
  });
  socket.on('valley_action',a=>{
+  if(a?.type==='sortBag'){
+   const {sortBy,sortDirection,filter='all'}=a;
+   const sort={by:sortBy,dir:sortDirection};
+   if(!validSort(sort)||!(filter==='all'||bagFilters.includes(filter)))
+    return socket.emit('game:error','Geçersiz sıralama seçimi.');
+   if(filter==='all'){
+    p.bagSort=sort;
+    delete p.bagFilters;
+   }else{
+    p.bagFilters={...p.bagFilters,[filter]:sort};
+   }
+   layouts.delete(p);
+   save();
+   return;
+  }
   if(!['cast','pull','cancel','chop','sellLife','repairTools','eatChop','butcher','cancelGather','jump','chat','discard','transfer','buyPotion','usePotion','dodge','upgrade','equip','unequip','talent'].includes(a?.type))return;
   if(a.type==='talent')return train(a.branch);
   dispatch(a);

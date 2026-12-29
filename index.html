@@ -177,17 +177,13 @@
 
     <!-- 1. AŞAMA: GİRİŞ & HESAP OLUŞTUR -->
     <div id="authStep">
-      <div class="auth-tabs" style="display:flex;gap:8px;margin-bottom:12px;">
-        <button type="button" id="tabLogin" class="active">Giriş Yap</button>
-        <button type="button" id="tabRegister">Hesap Oluştur</button>
-      </div>
-
       <form id="loginAccountForm" style="display:flex;flex-direction:column;gap:8px;">
         <label for="loginUsername">KULLANICI ADI</label>
         <input id="loginUsername" maxlength="18" required placeholder="Kullanıcı adın" autocomplete="username">
         <label for="loginPassword">ŞİFRE</label>
         <input id="loginPassword" type="password" required placeholder="Şifren" autocomplete="current-password">
         <button type="submit">Giriş Yap</button>
+        <button type="button" id="goToRegisterBtn" style="background:transparent;border:none;color:#b8c7c4;font-size:13px;font-weight:400;padding:4px;margin-top:2px;cursor:pointer;text-decoration:underline;">Yeni hesap oluştur</button>
       </form>
 
       <form id="registerAccountForm" style="display:none;flex-direction:column;gap:8px;">
@@ -196,6 +192,7 @@
         <label for="regPassword">ŞİFRE (En az 4 karakter)</label>
         <input id="regPassword" type="password" minlength="4" required placeholder="Şifre belirle" autocomplete="new-password">
         <button type="submit">Hesap Oluştur</button>
+        <button type="button" id="backToLoginBtn" style="background:transparent;border:none;color:#b8c7c4;font-size:13px;font-weight:400;padding:4px;margin-top:2px;cursor:pointer;text-decoration:underline;">Giriş ekranına dön</button>
       </form>
     </div>
 

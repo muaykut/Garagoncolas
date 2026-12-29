@@ -30,12 +30,13 @@ export function roster(onEnterGame) {
 
   const showAuthTab = mode => {
     const isLogin = mode === 'login';
-    tabLogin.classList.toggle('active', isLogin);
-    tabRegister.classList.toggle('active', !isLogin);
     loginForm.style.display = isLogin ? 'flex' : 'none';
     regForm.style.display = isLogin ? 'none' : 'flex';
     setStatus('');
   };
+
+  goToRegisterBtn.onclick = () => showAuthTab('register');
+  backToLoginBtn.onclick = () => showAuthTab('login');
 
   function renderCharacters(list, selectId = null) {
     currentCharacters = list || [];
@@ -65,15 +66,15 @@ export function roster(onEnterGame) {
 
   function openCharacterStep(username, password, characters) {
     session = { username, password };
-    activeAccountLabel.textContent = `Hesap: ${username}`;
+    activeAccountLabel.textContent = `Hoşgeldin ${username}!`;
     authStep.style.display = 'none';
     charStep.style.display = 'flex';
     renderCharacters(characters);
     setStatus('');
   }
 
-  tabLogin.onclick = () => showAuthTab('login');
-  tabRegister.onclick = () => showAuthTab('register');
+  const goToRegisterBtn = document.getElementById('goToRegisterBtn');
+  const backToLoginBtn = document.getElementById('backToLoginBtn');
   logoutBtn.onclick = () => {
     session = null;
     charStep.style.display = 'none';

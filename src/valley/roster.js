@@ -2,10 +2,10 @@ export function roster(onEnterGame) {
   const el = document.getElementById('roster');
   const authStep = document.getElementById('authStep');
   const charStep = document.getElementById('charStep');
-  const tabLogin = document.getElementById('tabLogin');
-  const tabRegister = document.getElementById('tabRegister');
   const loginForm = document.getElementById('loginAccountForm');
   const regForm = document.getElementById('registerAccountForm');
+  const goToRegisterBtn = document.getElementById('goToRegisterBtn');
+  const backToLoginBtn = document.getElementById('backToLoginBtn');
   const loginUser = document.getElementById('loginUsername');
   const loginPass = document.getElementById('loginPassword');
   const regUser = document.getElementById('regUsername');
@@ -73,8 +73,6 @@ export function roster(onEnterGame) {
     setStatus('');
   }
 
-  const goToRegisterBtn = document.getElementById('goToRegisterBtn');
-  const backToLoginBtn = document.getElementById('backToLoginBtn');
   logoutBtn.onclick = () => {
     session = null;
     charStep.style.display = 'none';

@@ -235,36 +235,6 @@
     </div>
   </form>
 </dialog>
-
-    <!-- MEVCUT KARAKTER İLE GİRİŞ -->
-<!-- MEVCUT KARAKTER İLE GİRİŞ -->
-    <div id="loginView">
-      <form id="loginHero" style="display:flex;flex-direction:column;gap:8px;margin-top:10px;">
-        <label for="loginName">KARAKTER SEÇ</label>
-        <select id="loginName" required style="padding:10px;border-radius:6px;background:#10232a;color:#efe0bc;border:1px solid #3c545b;">
-          <option value="" disabled selected>Karakterini seç...</option>
-        </select>
-        <label for="loginPass">PAROLA</label>
-        <input id="loginPass" type="password" required placeholder="Parolanı gir" autocomplete="current-password">
-        <button type="submit">Giriş yap ve başla</button>
-      </form>
-    </div>
-
-    <!-- YENİ KARAKTER OLUŞTUR -->
-    <form id="newHero" style="display:none;flex-direction:column;gap:8px;margin-top:10px;">
-      <label for="heroName">KARAKTER ADI</label>
-      <input id="heroName" maxlength="18" required placeholder="Adını yaz" aria-label="Karakter adı" autocomplete="username">
-      <label for="heroPass">PAROLA (En az 4 karakter)</label>
-      <input id="heroPass" type="password" minlength="4" required placeholder="Parola belirle" autocomplete="new-password">
-      <strong><svg class="icon" aria-hidden="true"><use href="#vadi-bow"/></svg>Avcı <span>Yay ve Hançer</span></strong>
-      <p id="specialty"></p>
-      <button type="submit">Karakter oluştur ve başla</button>
-    </form>
-
-    <p id="joinStatus"></p>
-  </section>
-</div>
-<form id="newHero"><label for="heroName">KARAKTER ADI</label><input id="heroName" maxlength="18" required placeholder="Adını yaz" aria-label="Karakter adı"><strong><svg class="icon" aria-hidden="true"><use href="#vadi-bow"/></svg>Avcı <span>Yay ve Hançer</span></strong><p id="specialty"></p><button>Karakter oluştur ve başla</button></form><p id="joinStatus"></p></section></div>
 <div id="lootHint" hidden></div>
 <aside id="lootWindow" hidden aria-label="Ganimet">
  <header><div><h2>Ganimet</h2><small id="lootSource"></small></div><span id="lootTime"></span></header>

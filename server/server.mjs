@@ -33,9 +33,8 @@ if (mongoUri) {
   console.log('MongoDB baglantisi kuruldu.');
 }
 
-let state={players:{},characters:{},resources:{},chat:[]};
+let state = { players: {}, characters: {}, accounts: {}, resources: {}, chat: [] };
 const record=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
-
 function hashPassword(password) {
   const salt = randomBytes(16).toString('hex');
   const hash = scryptSync(password, salt, 64).toString('hex');
@@ -67,7 +66,7 @@ function applyLoadedState(loaded) {
     }
   }
   delete loaded.orders;
-  state={...state,...loaded,players:{},resources:loaded.resources||{},chat:loaded.chat||[]};
+  state={...state,...loaded,players:{},resources:loaded.resources||{},chat:loaded.chat||[],accounts:loaded.accounts||{}};
 }
 
 try {
@@ -129,8 +128,91 @@ function characterList() {
   }));
   return { characters: list };
 }
-app.get('/api/characters', (_, res) => {
-  res.set('Cache-Control','no-store').json(characterList());
+// Hesap doğrulama yardımcısı
+function verifyAccount(username, password) {
+  const key = normalizeName(username);
+  const acc = state.accounts?.[key];
+  if (!acc || !verifyPassword(password, acc.passwordHash)) return null;
+  return acc;
+}
+
+function getAccountCharacters(acc) {
+  return (acc.characterIds || [])
+    .map(id => state.characters[id])
+    .filter(Boolean)
+    .map(c => ({
+      id: c.id,
+      name: c.name,
+      classId: c.classId,
+      level: c.level || c.valley?.level || 1
+    }));
+}
+
+// 1. Hesap Oluştur
+app.post('/api/auth/register', (req, res) => {
+  const { username, password } = req.body || {};
+  const cleanUser = String(username || '').trim().slice(0, 18);
+  const key = normalizeName(cleanUser);
+  if (key.length < 2) return res.status(400).json({ error: 'Kullanıcı adı en az 2 karakter olmalı.' });
+  if (typeof password !== 'string' || password.length < 4) return res.status(400).json({ error: 'Şifre en az 4 karakter olmalı.' });
+  state.accounts ??= {};
+  if (state.accounts[key]) return res.status(409).json({ error: 'Bu kullanıcı adı zaten alınmış.' });
+
+  state.accounts[key] = {
+    username: cleanUser,
+    passwordHash: hashPassword(password),
+    characterIds: [],
+    createdAt: Date.now()
+  };
+  persist();
+  res.json({ ok: true, username: cleanUser, characters: [] });
+});
+
+// 2. Hesaba Giriş Yap ve Karakterleri Getir
+app.post('/api/auth/login', (req, res) => {
+  const { username, password } = req.body || {};
+  const acc = verifyAccount(username, password);
+  if (!acc) return res.status(401).json({ error: 'Kullanıcı adı veya şifre hatalı.' });
+  res.json({ ok: true, username: acc.username, characters: getAccountCharacters(acc) });
+});
+
+// 3. Hesaba Yeni Karakter Oluştur
+app.post('/api/auth/characters/create', (req, res) => {
+  const { username, password, name, classId = 'ranger' } = req.body || {};
+  const acc = verifyAccount(username, password);
+  if (!acc) return res.status(401).json({ error: 'Oturum doğrulanamadı.' });
+
+  const cleanName = String(name || '').trim().slice(0, 18);
+  const nameKey = normalizeName(cleanName);
+  if (nameKey.length < 2) return res.status(400).json({ error: 'Karakter adı en az 2 karakter olmalı.' });
+  if (!Object.hasOwn(classes, classId)) return res.status(400).json({ error: 'Geçersiz sınıf.' });
+
+  const nameExists = Object.values(state.characters).some(c => normalizeName(c.name) === nameKey);
+  if (nameExists) return res.status(409).json({ error: 'Bu isimde bir karakter zaten var.' });
+
+  const id = 'char-' + nameKey;
+  const p = createCharacter({ id, name: cleanName, classId }, classes, equipmentItems);
+  state.characters[id] = p;
+  acc.characterIds ??= [];
+  acc.characterIds.push(id);
+  persist();
+
+  res.json({ ok: true, characters: getAccountCharacters(acc), createdId: id });
+});
+
+// 4. Hesaptan Karakter Sil
+app.post('/api/auth/characters/delete', (req, res) => {
+  const { username, password, characterId } = req.body || {};
+  const acc = verifyAccount(username, password);
+  if (!acc) return res.status(401).json({ error: 'Oturum doğrulanamadı.' });
+  if (!acc.characterIds?.includes(characterId)) return res.status(404).json({ error: 'Karakter bu hesaba ait değil.' });
+  if (sessions.has(characterId)) return res.status(409).json({ error: 'Oyunda aktif olan karakter silinemez.' });
+
+  acc.characterIds = acc.characterIds.filter(id => id !== characterId);
+  delete state.characters[characterId];
+  persist();
+
+  res.json({ ok: true, characters: getAccountCharacters(acc) });
 });
 const distDir = path.join(root, 'dist');
 if (existsSync(distDir)) {
@@ -142,54 +224,22 @@ if (existsSync(distDir)) {
 }
 
 const joinValley=createValley(state,persist,classes,statsFor,Object.fromEntries(items.map(i=>[i.id,i.label])),recipes,equipmentItems,settlementMap,enemyDefs);
-function onConnection(socket, guest = false) {
+function onConnection(socket) {
   socket.on('select_class', (choice, reply) => {
     const error = message => typeof reply === 'function' ? reply({ error: message }) : socket.emit('game:error', message);
-    const { mode = 'create', classId, name, password } = choice || {};
+    const { username, password, characterId } = choice || {};
 
-    const cleanName = typeof name === 'string' ? name.trim().slice(0, 18) : '';
-    const nameKey = normalizeName(cleanName);
-    if (!cleanName || nameKey.length < 2) return error('Karakter adı en az 2 karakter olmalı.');
-    if (typeof password !== 'string' || password.length < 4) return error('Parola en az 4 karakter olmalı.');
+    const acc = verifyAccount(username, password);
+    if (!acc) return error('Kullanıcı adı veya şifre hatalı.');
+    if (!acc.characterIds?.includes(characterId)) return error('Bu karakter hesabına ait değil.');
 
-    // İsme göre mevcut karakteri bul (büyük/küçük harf duyarsız)
-    const existing = Object.values(state.characters).find(c => normalizeName(c.name) === nameKey);
+    const p = state.characters[characterId];
+    if (!p) return error('Karakter bulunamadı.');
+    if (socket.data.joined || sessions.has(characterId)) return error('Bu karakter zaten oyunda.');
 
-    if (mode === 'login') {
-      if (!existing) return error('Bu isimde bir karakter bulunamadı.');
-      if (existing.passwordHash) {
-        if (!verifyPassword(password, existing.passwordHash)) {
-          return error('Parola hatalı.');
-        }
-      } else {
-        // Eski (parolasız) bir karakterle ilk kez giriş yapılıyorsa bu parolayı ata
-        existing.passwordHash = hashPassword(password);
-        persist();
-      }
-      if (socket.data.joined || sessions.has(existing.id)) return error('Bu karakter zaten oyunda.');
-      sessions.set(existing.id, socket.id);
-      socket.data.joined = true;
-      socket.on('disconnect', () => sessions.delete(existing.id));
-      const meta = joinValley(socket, existing);
-      if (typeof reply === 'function') reply(meta);
-      return;
-    }
-
-    // mode === 'create'
-    if (existing) return error('Bu isimde bir karakter zaten var. Giriş sekmesinden parolanla bağlan.');
-    if (!Object.hasOwn(classes, classId)) return error('Karakter sınıfı geçersiz.');
-
-    const id = 'char-' + nameKey;
-    if (socket.data.joined || sessions.has(id)) return error('Karakter zaten oyunda.');
-
-    const p = createCharacter({ id, name: cleanName, classId }, classes, equipmentItems);
-    p.passwordHash = hashPassword(password);
-    state.characters[id] = p;
-    persist();
-
-    sessions.set(id, socket.id);
+    sessions.set(characterId, socket.id);
     socket.data.joined = true;
-    socket.on('disconnect', () => sessions.delete(id));
+    socket.on('disconnect', () => sessions.delete(characterId));
     const meta = joinValley(socket, p);
     if (typeof reply === 'function') reply(meta);
   });

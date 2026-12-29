@@ -1,86 +1,185 @@
-export async function roster(onSelect,invite) {
+export function roster(onEnterGame) {
   const el = document.getElementById('roster');
+  const authStep = document.getElementById('authStep');
+  const charStep = document.getElementById('charStep');
   const tabLogin = document.getElementById('tabLogin');
-  const tabCreate = document.getElementById('tabCreate');
-  const loginView = document.getElementById('loginView');
-  const newHero = document.getElementById('newHero');
-  const loginForm = document.getElementById('loginHero');
-  const loginName = document.getElementById('loginName');
-  const loginPass = document.getElementById('loginPass');
-  const heroName = document.getElementById('heroName');
-  const heroPass = document.getElementById('heroPass');
+  const tabRegister = document.getElementById('tabRegister');
+  const loginForm = document.getElementById('loginAccountForm');
+  const regForm = document.getElementById('registerAccountForm');
+  const loginUser = document.getElementById('loginUsername');
+  const loginPass = document.getElementById('loginPassword');
+  const regUser = document.getElementById('regUsername');
+  const regPass = document.getElementById('regPassword');
+  const activeAccountLabel = document.getElementById('activeAccountLabel');
+  const logoutBtn = document.getElementById('logoutBtn');
+  const charSelect = document.getElementById('charSelect');
+  const enterGameBtn = document.getElementById('enterGameBtn');
+  const deleteCharBtn = document.getElementById('deleteCharBtn');
+  const createCharForm = document.getElementById('createCharForm');
+  const newCharName = document.getElementById('newCharName');
   const joinStatus = document.getElementById('joinStatus');
+  const confirmDialog = document.getElementById('confirmDeleteDialog');
+  const confirmText = document.getElementById('confirmDeleteText');
+  const cancelDeleteBtn = document.getElementById('cancelDeleteBtn');
+  const confirmDeleteBtn = document.getElementById('confirmDeleteBtn');
 
-  const showTab = mode => {
+  let session = null; // { username, password }
+  let currentCharacters = [];
+
+  const setStatus = msg => { if (joinStatus) joinStatus.textContent = msg || ''; };
+
+  const showAuthTab = mode => {
     const isLogin = mode === 'login';
-    tabLogin?.classList.toggle('active', isLogin);
-    tabCreate?.classList.toggle('active', !isLogin);
-    if (loginView) loginView.style.display = isLogin ? '' : 'none';
-    if (newHero) newHero.style.display = isLogin ? 'none' : 'flex';
-    if (joinStatus) joinStatus.textContent = '';
+    tabLogin.classList.toggle('active', isLogin);
+    tabRegister.classList.toggle('active', !isLogin);
+    loginForm.style.display = isLogin ? 'flex' : 'none';
+    regForm.style.display = isLogin ? 'none' : 'flex';
+    setStatus('');
   };
 
-  tabLogin.onclick = () => showTab('login');
-  tabCreate.onclick = () => showTab('create');
-
-  // Açılır listeyi sıfırla
-  loginName.replaceChildren();
-  const placeholder = document.createElement('option');
-  placeholder.value = '';
-  placeholder.disabled = true;
-  placeholder.selected = true;
-  placeholder.textContent = 'Karakterini seç...';
-  loginName.append(placeholder);
-
-  el.setAttribute('aria-busy', 'true');
-
-  let list;
-  try {
-    const headers = invite ? {'X-Game-Invite': invite} : {};
-    const res = await fetch('/api/characters', {headers, redirect: 'error'});
-    if (!res.ok || !res.headers.get('content-type')?.includes('application/json')) throw Error();
-    const data = await res.json();
-    if (!Array.isArray(data?.characters) || !data.characters.every(c => typeof c?.name === 'string' && c.name.trim())) throw Error();
-    list = data.characters;
-  } catch {
-    showTab('login');
-    if (joinStatus) joinStatus.textContent = 'Karakter listesi alınamadı.';
-  }
-
-  if (list?.length === 0) {
-    placeholder.textContent = 'Henüz kayıtlı karakter yok';
-    showTab('create');
-  } else if (list) {
-    showTab('login');
-    for (const c of list) {
+  function renderCharacters(list, selectId = null) {
+    currentCharacters = list || [];
+    charSelect.replaceChildren();
+    if (currentCharacters.length === 0) {
       const opt = document.createElement('option');
-      opt.value = c.name;
-      opt.textContent = `${c.name} (Sv. ${c.level || 1}${c.hasPassword ? ' 🔒' : ''})`;
-      loginName.append(opt);
+      opt.value = '';
+      opt.disabled = true;
+      opt.selected = true;
+      opt.textContent = 'Henüz karakterin yok — aşağıdan oluştur';
+      charSelect.append(opt);
+      enterGameBtn.disabled = true;
+      deleteCharBtn.disabled = true;
+      return;
     }
+    for (const c of currentCharacters) {
+      const opt = document.createElement('option');
+      opt.value = c.id;
+      opt.textContent = `${c.name} (Sv. ${c.level || 1})`;
+      if (selectId && c.id === selectId) opt.selected = true;
+      charSelect.append(opt);
+    }
+    if (!selectId) charSelect.selectedIndex = 0;
+    enterGameBtn.disabled = false;
+    deleteCharBtn.disabled = false;
   }
+
+  function openCharacterStep(username, password, characters) {
+    session = { username, password };
+    activeAccountLabel.textContent = `Hesap: ${username}`;
+    authStep.style.display = 'none';
+    charStep.style.display = 'flex';
+    renderCharacters(characters);
+    setStatus('');
+  }
+
+  tabLogin.onclick = () => showAuthTab('login');
+  tabRegister.onclick = () => showAuthTab('register');
+  logoutBtn.onclick = () => {
+    session = null;
+    charStep.style.display = 'none';
+    authStep.style.display = 'block';
+    loginPass.value = '';
+    setStatus('');
+  };
+
+  async function postJson(url, payload) {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'İşlem başarısız.');
+    return data;
+  }
+
+  loginForm.onsubmit = async e => {
+    e.preventDefault();
+    setStatus('Giriş yapılıyor...');
+    try {
+      const username = loginUser.value.trim();
+      const password = loginPass.value;
+      const data = await postJson('/api/auth/login', { username, password });
+      openCharacterStep(data.username, password, data.characters);
+    } catch (err) {
+      setStatus(err.message);
+    }
+  };
+
+  regForm.onsubmit = async e => {
+    e.preventDefault();
+    setStatus('Hesap oluşturuluyor...');
+    try {
+      const username = regUser.value.trim();
+      const password = regPass.value;
+      const data = await postJson('/api/auth/register', { username, password });
+      openCharacterStep(data.username, password, data.characters);
+    } catch (err) {
+      setStatus(err.message);
+    }
+  };
+
+  createCharForm.onsubmit = async e => {
+    e.preventDefault();
+    if (!session) return;
+    setStatus('Karakter oluşturuluyor...');
+    try {
+      const name = newCharName.value.trim();
+      const data = await postJson('/api/auth/characters/create', {
+        ...session,
+        name,
+        classId: 'ranger'
+      });
+      newCharName.value = '';
+      renderCharacters(data.characters, data.createdId);
+      setStatus('Karakter oluşturuldu!');
+    } catch (err) {
+      setStatus(err.message);
+    }
+  };
+
+  enterGameBtn.onclick = () => {
+    const characterId = charSelect.value;
+    if (!session || !characterId) return;
+    onEnterGame({
+      username: session.username,
+      password: session.password,
+      characterId
+    });
+  };
+
+  let pendingDeleteId = null;
+  deleteCharBtn.onclick = () => {
+    const characterId = charSelect.value;
+    const target = currentCharacters.find(c => c.id === characterId);
+    if (!target) return;
+    pendingDeleteId = characterId;
+    confirmText.textContent = `"${target.name}" (Sv. ${target.level || 1}) karakteri kalıcı olarak silinecek. Emin misin?`;
+    confirmDialog.showModal();
+  };
+
+  cancelDeleteBtn.onclick = () => {
+    pendingDeleteId = null;
+    confirmDialog.close();
+  };
+
+  confirmDeleteBtn.onclick = async () => {
+    if (!session || !pendingDeleteId) return;
+    const idToDelete = pendingDeleteId;
+    pendingDeleteId = null;
+    confirmDialog.close();
+    setStatus('Karakter siliniyor...');
+    try {
+      const data = await postJson('/api/auth/characters/delete', {
+        ...session,
+        characterId: idToDelete
+      });
+      renderCharacters(data.characters);
+      setStatus('Karakter silindi.');
+    } catch (err) {
+      setStatus(err.message);
+    }
+  };
 
   el.removeAttribute('aria-busy');
-
-  loginForm.onsubmit = e => {
-    e.preventDefault();
-    const name = loginName.value.trim();
-    const password = loginPass.value;
-    if (!name || password.length < 4) {
-      if (joinStatus) joinStatus.textContent = 'Bir karakter seç ve en az 4 haneli parola gir.';
-      return;
-    }
-    onSelect({ mode: 'login', name, password, heroClass: 'ranger' });
-  };
-
-  newHero.onsubmit = e => {
-    e.preventDefault();
-    const name = heroName.value.trim();
-    const password = heroPass.value;
-    if (name.length < 2 || password.length < 4) {
-      if (joinStatus) joinStatus.textContent = 'Ad en az 2, parola en az 4 karakter olmalı.';
-      return;
-    }
-    onSelect({ mode: 'create', name, password, heroClass: 'ranger' });
-  };
 }

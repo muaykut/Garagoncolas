@@ -62,7 +62,7 @@ function menu(){
  roster(r=>{
   if(graphicsProblem)return;
   setMode('shoulder');
-  character={mode:r.mode,name:r.name,password:r.password,classId:r.heroClass};
+  character={username:r.username,password:r.password,characterId:r.characterId};
   joinStatus('Fındıklı’ya bağlanılıyor…');socket.disconnect().connect();
  },invite);
 }

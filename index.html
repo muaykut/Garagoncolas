@@ -175,10 +175,69 @@
     <small>KARADENİZ  ◆  FINDIKLI</small>
     <h1>Garagoncolas</h1>
 
-    <div class="auth-tabs" style="display:flex;gap:8px;margin-bottom:12px;">
-      <button type="button" id="tabLogin" class="active">Mevcut Karakterler</button>
-      <button type="button" id="tabCreate">Yeni Karakter</button>
+    <!-- 1. AŞAMA: GİRİŞ & HESAP OLUŞTUR -->
+    <div id="authStep">
+      <div class="auth-tabs" style="display:flex;gap:8px;margin-bottom:12px;">
+        <button type="button" id="tabLogin" class="active">Giriş Yap</button>
+        <button type="button" id="tabRegister">Hesap Oluştur</button>
+      </div>
+
+      <form id="loginAccountForm" style="display:flex;flex-direction:column;gap:8px;">
+        <label for="loginUsername">KULLANICI ADI</label>
+        <input id="loginUsername" maxlength="18" required placeholder="Kullanıcı adın" autocomplete="username">
+        <label for="loginPassword">ŞİFRE</label>
+        <input id="loginPassword" type="password" required placeholder="Şifren" autocomplete="current-password">
+        <button type="submit">Giriş Yap</button>
+      </form>
+
+      <form id="registerAccountForm" style="display:none;flex-direction:column;gap:8px;">
+        <label for="regUsername">YENİ KULLANICI ADI</label>
+        <input id="regUsername" maxlength="18" required placeholder="En az 2 karakter" autocomplete="username">
+        <label for="regPassword">ŞİFRE (En az 4 karakter)</label>
+        <input id="regPassword" type="password" minlength="4" required placeholder="Şifre belirle" autocomplete="new-password">
+        <button type="submit">Hesap Oluştur</button>
+      </form>
     </div>
+
+    <!-- 2. AŞAMA: KARAKTER SEÇİMİ / OLUŞTURMA / SİLME -->
+    <div id="charStep" style="display:none;flex-direction:column;gap:10px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong id="activeAccountLabel" style="color:#efe0bc;"></strong>
+        <button type="button" id="logoutBtn" style="padding:4px 8px;font-size:12px;">Çıkış</button>
+      </div>
+
+      <label for="charSelect">KARAKTERLERİN</label>
+      <select id="charSelect" style="padding:10px;border-radius:6px;background:#10232a;color:#efe0bc;border:1px solid #3c545b;"></select>
+
+      <div style="display:flex;gap:8px;">
+        <button type="button" id="enterGameBtn" style="flex:1;">Giriş Yap</button>
+        <button type="button" id="deleteCharBtn" style="flex:1;background:#6e2b2b;">Sil</button>
+      </div>
+
+      <hr style="border-color:#2a3f45;margin:4px 0;">
+
+      <form id="createCharForm" style="display:flex;flex-direction:column;gap:8px;">
+        <label for="newCharName">YENİ KARAKTER OLUŞTUR</label>
+        <input id="newCharName" maxlength="18" required placeholder="Karakter adı">
+        <button type="submit">Oluştur ve Listeye Ekle</button>
+      </form>
+    </div>
+
+    <p id="joinStatus"></p>
+  </section>
+</div>
+
+<!-- SİLME ONAY DIALOG -->
+<dialog id="confirmDeleteDialog" aria-labelledby="confirmDeleteTitle">
+  <form method="dialog" style="display:flex;flex-direction:column;gap:10px;">
+    <h2 id="confirmDeleteTitle">Karakteri Sil</h2>
+    <p id="confirmDeleteText"></p>
+    <div style="display:flex;gap:8px;justify-content:flex-end;">
+      <button type="button" id="cancelDeleteBtn">Vazgeç</button>
+      <button type="button" id="confirmDeleteBtn" style="background:#8a2c2c;color:#fff;">Kalıcı Olarak Sil</button>
+    </div>
+  </form>
+</dialog>
 
     <!-- MEVCUT KARAKTER İLE GİRİŞ -->
 <!-- MEVCUT KARAKTER İLE GİRİŞ -->

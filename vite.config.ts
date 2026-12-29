@@ -27,5 +27,13 @@ export default defineConfig({
    return 'export default '+JSON.stringify(deflateSync(pixels).toString('base64'));
   }
  }],
- server:{host:'127.0.0.1',port:gamePort-1,strictPort:true,proxy:gameProxy('http://127.0.0.1:'+gamePort)}
+ server:{
+  host:'127.0.0.1',
+  port:gamePort-1,
+  strictPort:true,
+  proxy:{
+   ...gameProxy('http://127.0.0.1:'+gamePort),
+   '/api':'http://127.0.0.1:'+gamePort
+  }
+ }
 });

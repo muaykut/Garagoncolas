@@ -1,3 +1,6 @@
+let session = null; // { username, password }
+let currentCharacters = [];
+
 export function roster(onEnterGame) {
   const el = document.getElementById('roster');
   const authStep = document.getElementById('authStep');
@@ -22,9 +25,6 @@ export function roster(onEnterGame) {
   const confirmText = document.getElementById('confirmDeleteText');
   const cancelDeleteBtn = document.getElementById('cancelDeleteBtn');
   const confirmDeleteBtn = document.getElementById('confirmDeleteBtn');
-
-  let session = null; // { username, password }
-  let currentCharacters = [];
 
   const setStatus = msg => { if (joinStatus) joinStatus.textContent = msg || ''; };
 
@@ -179,6 +179,14 @@ export function roster(onEnterGame) {
       setStatus(err.message);
     }
   };
-
+  if (session) {
+    authStep.style.display = 'none';
+    charStep.style.display = 'flex';
+    activeAccountLabel.textContent = `Hoşgeldin ${session.username}!`;
+    renderCharacters(currentCharacters, charSelect.value || null);
+  } else {
+    authStep.style.display = 'block';
+    charStep.style.display = 'none';
+  }
   el.removeAttribute('aria-busy');
 }

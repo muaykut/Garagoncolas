@@ -111,9 +111,10 @@ socket.on('state_snapshot',snapshot=>{
   if(previewDrop&&data.serverNow<previewDrop.expiresAt)data.drops=[...(data.drops||[]),previewDrop];
  }
  if(document.hidden&&active)return;
- const refresh=activeTab==='atlas'&&!document.hidden&&atlasMarkers.begin(data.me,snapshotAt);
+ const atlasOpen=activeTab==='atlas'&&!document.hidden;
+ const refresh=atlasOpen&&atlasMarkers.begin(data.me,snapshotAt);
  if(scene?.ready)scene.sync(data,colors,refresh?atlasMarkers:null);
- if(refresh)drawMap();
+ if(atlasOpen&&(atlasMarkers.removeFallen(snapshot.fallenIds)||refresh))drawMap();
  update();
  if(!active){
    const roster=JSON.parse(localStorage.getItem('saim-characters')||'[]');
@@ -774,6 +775,7 @@ function frame(t){
  interfaceUI?.compass(scene.yaw);
  const predicted=!data?null:data.me.effect?.kind==='dash'&&data.me.effect.until>Date.now()?data.me:predict(data.me,motion,snapshotAt,t,delta);
  scene.sprinting=keys.has('shift');
+ if(data)loot.expire(data,data.serverNow+performance.now()-snapshotAt,scene.loot,!!activeTab||!active);
  scene.render(data,target,delta,ms,predicted,motion);
  fishingHUD(data?.me.life?.cast,(data?.serverNow||0)+performance.now()-snapshotAt,audio,toast,scene);
 }

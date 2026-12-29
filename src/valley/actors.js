@@ -1,4 +1,6 @@
-import {writeInstance,flushInstances} from './frame-budget.js';
+import {createHalysPool} from './halys.js';
+import {isInsect} from './ballistics.js';
+import {ParpaliPool} from './parpali.js';
 import {workMotion} from './work-motion.js';
 import {bladePose,shaftPose} from './aim-pose.js';
 import {FishingRig} from './fishing.js';
@@ -24,14 +26,15 @@ function geometry(frame,next){
 }
 const guardPose={guard:true};
 export class Actors{
- constructor(scene,surface){
+ constructor(scene,surface,anisotropy=4){
+  this.anisotropy=anisotropy;
   this.arrows=[];
   this.scene=scene;this.surface=surface;
   this.flash=new T.MeshLambertMaterial({color:0xffb392,emissive:0xa63219});
   this.normal=new T.Vector3();this.tilt=new T.Quaternion();
   this.cache=new Map();this.jobs=new Map();this.pending=new Map();
   this.records=new Map();this.players=[];this.mobs=[];this.version=0;
-  this.idleBatches=[];this.pose={};this.empty=new T.BufferGeometry();
+  this.parpaliMoving=false;this.pose={};this.empty=new T.BufferGeometry();
   this.ring=new T.Mesh(new T.CircleGeometry(1,24),new T.MeshLambertMaterial({color:0xd8b269,side:T.DoubleSide}));
   this.ring.rotation.x=-Math.PI/2;scene.add(this.ring);
   try{
@@ -56,17 +59,6 @@ export class Actors{
   this.pending.delete(key);
   const loop=frames.length===8;
   job.frames=frames.map((f,i)=>geometry(f,frames.length===1?null:frames[i+1]||(loop?frames[0]:null)));
-  if(job.type==='mob'&&job.state==='idle'){
-   // The same resting pose is shared. Keep the original shadow distance.
-   job.batches=[false,true].map(shadow=>{
-    const mesh=new T.InstancedMesh(job.frames[0],this.surface,128);
-    mesh.matrixAutoUpdate=false;mesh.castShadow=shadow;mesh.receiveShadow=true;mesh.frustumCulled=false;
-    mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
-    mesh.count=0;mesh.visible=false;
-    this.scene.add(mesh);this.idleBatches.push(mesh);
-    return mesh;
-   });
-  }
  }
  request(job){
   if(job.sent)return;
@@ -114,24 +106,39 @@ export class Actors{
    this.add(data.me,true,true,colors,models);
    for(const q of data.players)this.add(q,true,false,colors,models);
    for(const q of data.mobs){
+    if(isInsect(q)&&q.hp<=0){const old=this.records.get('m'+q.id);if(old)old.dead=true;continue;}
     this.add(q,false,false,colors,models);
     if(atlas)atlas.consider(q);
    }
   }
   for(const [key,q] of this.records)if(q.version!==this.version){
-   q.tools?.dispose();q.rig?.dispose();this.scene.remove(q.mesh);this.records.delete(key);
+   if(q.insect){
+    const dead=q.src.hp<=0||data?.fallenIds?.includes(q.src.id)||q.dead;
+    q.pool.release(q.insect,dead);
+    this.removedInsect=true;
+   }
+   else{q.tools?.dispose();q.rig?.dispose();this.scene.remove(q.mesh)}this.records.delete(key);
   }
  }
  add(src,player,local,colors,models){
   const key=(player?'p':'m')+src.id;
   let q=this.records.get(key);
   if(!q){
+   if(!player&&src.kind!=='lamb'){
+    const pool=src.kind==='halys'
+     ?(this.halys??=createHalysPool(this.scene,this.anisotropy))
+     :(this.insects??=new ParpaliPool(this.scene,this.anisotropy));
+    const insect=pool.acquire(src);
+    q={pool,insect,mesh:insect.mesh,x:src.x,y:src.y,angle:0,seed:parseInt(String(src.id).split('_').pop(),10)||0};
+   }else{
    const mesh=new T.Mesh(this.empty,this.surface);
    mesh.matrixAutoUpdate=src.kind==='lamb';mesh.morphTargetInfluences=[0];mesh.visible=false;mesh.receiveShadow=true;
    this.scene.add(mesh);
    q={mesh,x:src.x,y:src.y,angle:0,seed:player?0:Number(String(src.id).slice(4))||0};
+   }
    this.records.set(key,q);
   }
+  if(q.insect&&q.insect.elite!==!!src.elite)q.pool.variant(q.insect,src);
   q.src=src;q.version=this.version;q.local=local;
   if(!player){
    const opponent=src.aggro==null?null:this.records.get('p'+src.aggro);
@@ -145,8 +152,8 @@ export class Actors{
     q.knife=q.model.obj.getObjectByName('R_Hand')?.getObjectByName('grip');
     q.weapon=src.weapon;q.offhand=src.offhand;q.equipped=q.model;
    }
-  }else if(!local){
-   const type=player?'hero':src.kind==='lamb'?'lamb':'mob';
+  }else if(!local&&!q.insect){
+   const type=player?'hero':'lamb';
    q.set=this.appearance(type,player?colors[src.cls]||'#e7b66e':'',local,player?1:src.level>5?6:1);
    if(type==='lamb')this.request(q.set[src.hp<=0?'Dead':src.state]||q.set.Idle);
    else{
@@ -183,11 +190,6 @@ export class Actors{
    if(!m.matrixAutoUpdate)m.updateMatrix();
    q.placed=true;
   }
-  const batch=state==='idle'&&q.set.idle?.batches?.[shadow?1:0];
-  if(batch&&batch.count<batch.instanceMatrix.count){
-   m.visible=false;
-   writeInstance(batch,batch.count++,m.matrix);
-  }
  }
  update(view,p,target,now,clock,alpha){
   this.grove?.update(p.src||p,clock);
@@ -203,19 +205,22 @@ export class Actors{
    m.visible=!!g&&Math.hypot(p.x-n[0],p.y-n[1])<700;
    if(m.visible)m.geometry=g;
   }
-  for(const batch of this.idleBatches)batch.count=0;
+  this.insects?.begin(now);this.halys?.begin(now);
+  this.parpaliMoving=false;
+  const enemyClock=view.snapshot?view.snapshot.serverNow+performance.now()-view.receivedAt:clock;
   view.effects.begin();
   for(let i=0;i<this.mobs.length;i++){
    const q=this.mobs[i],s=q.src,m=q.mesh;
    m.visible=false;this.smooth(q,s.x,s.y,alpha,clock);
    const dx=q.x-p.x,dy=q.y-p.y,distanceSq=dx*dx+dy*dy;
    if(distanceSq>=750*750)continue;
-   view.mobBounds.center.set(q.a,q.h+1,q.b);
+   view.mobBounds.radius=q.insect?3.4*m.scale.x:2.3;
+   view.mobBounds.center.set(q.a,q.h+(q.insect?m.scale.x:1),q.b);
    if(!view.frustum.intersectsSphere(view.mobBounds))continue;
    const lamb=s.kind==='lamb';
    if(s.id===target&&s.hp>0){
-    this.ring.visible=true;this.ring.scale.setScalar(lamb?.59:.72);
-    this.ring.position.set(q.a,q.h+(lamb?.027:.045),q.b);
+    this.ring.visible=true;this.ring.scale.setScalar(lamb?.59:1.75*m.scale.x);
+    this.ring.position.set(q.a,q.h+(lamb?.027:.045*m.scale.x),q.b);
    }
    if(lamb){
     const state=s.hp<=0?'Dead':s.state;
@@ -236,16 +241,15 @@ export class Actors{
     m.material=hit>.65?this.flash:this.surface;
    }else{
     const opponent=q.opponent;
-    if(opponent)q.angle=Math.atan2(opponent.x-q.x,opponent.y-q.y);
-    const hit=(clock-s.swingStart)/700,attack=hit>0&&hit<1;
-    this.show(q,attack?'hit':q.walk?'walk':'idle',attack?hit*6:q.walk?now/125%8:0,q.angle,distanceSq<600*600);
+    if(Number.isFinite(s.angle))q.angle=s.angle;
+    else if(opponent)q.angle=Math.atan2(opponent.x-q.x,opponent.y-q.y);
+    if(distanceSq<360000&&(q.walk||enemyClock-s.swingStart<700||enemyClock-s.damageEvent?.start<300))this.parpaliMoving=true;
+    q.pool.draw(q,distanceSq,now,enemyClock);
    }
   }
   for(let i=0;i<this.players.length;i++)this.player(this.players[i],view,now,clock);
-  for(const batch of this.idleBatches){
-   flushInstances(batch);
-  }
-  view.effects.fly(this.arrows,view.snapshot?view.snapshot.serverNow+performance.now()-view.receivedAt:clock);view.effects.end();
+  this.insects?.end();this.halys?.end();
+  view.effects.fly(this.arrows,view.snapshot?view.snapshot.serverNow+performance.now()-view.receivedAt:clock,view.snapshot?.mobs,view.snapshot?.serverNow);view.effects.end();
  }
  player(q,view,now,clock){
   const s=q.src,e=s.effect,m=q.model;
@@ -327,8 +331,8 @@ export class Actors{
   this.grove?.dispose();
   if(this.guard){this.scene.remove(this.guard);this.guard.userData.release()}
   if(this.smith){this.scene.remove(this.smith);this.smith.userData.release()}
-  for(const batch of this.idleBatches){this.scene.remove(batch);batch.dispose()}
-  this.idleBatches.length=0;
+  for(const q of this.records.values())if(q.insect)q.pool.release(q.insect,false);
+  this.insects?.dispose();this.halys?.dispose();
   clearTimeout(this.timer);this.worker?.terminate();
   for(const job of this.jobs.values())if(job.frames)for(const g of job.frames)g.dispose();
   this.flash.dispose();this.empty.dispose();this.pending.clear();this.records.clear();this.cache.clear();this.jobs.clear();

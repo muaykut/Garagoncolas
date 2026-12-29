@@ -1,3 +1,6 @@
+import {isInsect} from './ballistics.js';
+import {trace,point} from './ballistics.js';
+const start={},end={},contact={};
 import {writeInstance,flushInstances} from './frame-budget.js';
 import {arrow} from './archery.js';
 import * as T from 'three';
@@ -47,10 +50,29 @@ export class Effects{
    m.setColorAt(index,rgb);m.colorDirty=true;
   }
  }
- fly(shots,clock){
+ fly(shots,clock,targets,serverNow){
   let count=0;
   for(const s of shots){
    if(clock<s.release||clock>=s.until)continue;
+   // Only extrapolate the portion not yet confirmed by the server.
+   // Never predict or send damage from this visual pass.
+   if(targets&&Number.isFinite(serverNow)){
+    if(s.visualImpact)continue;
+    const duration=s.until-s.release;
+    const from=s.visualProgress??Math.max(0,(serverNow-s.release)/duration);
+    const to=(clock-s.release)/duration;
+    if(to>from){
+     point(s,from,start);point(s,to,end);
+     for(let i=0;i<targets.length;i++){
+      const target=targets[i];
+      if(isInsect(target)&&target.hp>0&&trace(start,end,target,contact)){
+       s.visualImpact=true;break;
+      }
+     }
+     s.visualProgress=to;
+    }
+    if(s.visualImpact)continue;
+   }
    let model=this.pool[count++];
    if(!model){model=arrow();this.scene.add(model);this.pool.push(model)}
    const t=(clock-s.release)/(s.until-s.release);

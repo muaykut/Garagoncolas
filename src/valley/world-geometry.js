@@ -608,49 +608,6 @@ function hero(m,p,col,pose={},me=false){
   profile(m,P,[[1.74,.182,.18,lean],[1.758,.182,.18,lean]],trim);
  }
 }
-function creature(m,p,selected,pose={}){
- let [x,,z]=pos(p.x,p.y),phase=pose.phase||0,w=pose.walk?Math.sin(phase):0;
- let hit=pose.attack?Math.sin(Math.PI*pose.attack):0,bob=pose.walk?Math.abs(w)*.045:0;
- const P=(a,b,c)=>[x+a,b+bob,z+c];
- let skin=p.level>5?'#62694a':'#69794d',light=p.level>5?'#80885e':'#829567',cloth='#645044',tusk='#e4d7ad';
- if(selected)m.disk(x,.045,z,.72,'#d8b269');
- for(let s of [-1,1]){
-  let step=w*s*.27;
-  m.limb(P(s*.22,1,0),P(s*.24,.54,step*.5),.20,.15,cloth);
-  m.limb(P(s*.24,.54,step*.5),P(s*.25,.18,step),.15,.13,skin);
-  m.ball(...P(s*.25,.103,.09+step),.148,.13,.227,'#443328');
-  m.limb(P(s*.25,.139,step),P(s*.24,.41,step*.68),.138,.161,'#463426',9);
-  m.limb(P(s*.24,.371,step*.72),P(s*.24,.434,step*.65),.16,.171,'#886644',9);
- }
- profile(m,P,[[.88,.356,.256],[1.13,.314,.247],[1.43,.484,.29,hit*.085],[1.61,.535,.32,hit*.13],[1.73,.355,.239,.06+hit*.14]],skin);
- m.limb(P(-.375,1.604,.19),P(.246,1.12,.228),.076,.065,'#472c23',7);
- m.limb(P(0,.98,0),P(0,1.14,0),.40,.40,cloth,8);
- m.ball(x,1.66+bob,z+.08+hit*.14,.36,.27,.33,skin);
- m.ball(x,1.91+bob,z+.11+hit*.14,.34,.37,.31,light);
- m.ball(...P(0,1.896,.413+hit*.14),.096,.089,.055,skin);
- m.ball(...P(0,1.79,.33+hit*.14),.213,.091,.094,'#544332');
- for(let s of [-1,1]){
-  m.limb(P(.035*s,2.012,.418+hit*.14),P(.267*s,2.082,.272+hit*.14),.038,.057,skin,7);
-  m.ball(x+s*.14,1.99+bob,z+.36+hit*.14,.067,.05,.045,'#edb94b');
-  m.limb(P(s*.32,1.94,.08),P(s*.58,2.03,.01),.13,.025,skin);
-  m.limb(P(s*.20,1.66,.32+hit*.14),P(s*.22,1.89,.37+hit*.14),.07,.015,tusk,5);
-  let ext=s===1?hit:0,shoulder=P(s*.48,1.56,0);
-  let elbow=P(s*(.66-.08*ext),1.19+ext*.21,-w*s*.16+ext*.4);
-  let hand=P(s*(.67-.18*ext),.90+ext*.55,-w*s*.23+ext*.86);
-  m.ball(...shoulder,.218,.202,.226,'#3a3935');
-  for(let j=0;j<3;j++){
-   const r=.22-j*.027;
-   m.limb(P(s*.48,1.51+j*.074,0),P(s*.48,1.59+j*.074,0),r,r-.024,j%2?'#917046':'#46535a',10);
-  }
-  m.limb(P(.14*s,1.99,.391+hit*.14),P(.14*s,1.99,.411+hit*.14),.022,.016,'#291f13',6);
-  m.limb(P(s*.477,1.55,0),P(s*.49,1.597,0),.235,.23,'#ae8b52',9);
-  m.limb(P(s*.52,1.71,0),P(s*.64,1.88,.022),.088,.004,tusk,7);m.limb(shoulder,elbow,.20,.16,skin);
-  m.limb(elbow,hand,.17,.14,skin);
-  m.limb(add(mul(elbow,.79),mul(hand,.21)),add(mul(elbow,.16),mul(hand,.84)),.176,.162,'#594234',8);m.ball(...hand,.18,.20,.17,skin);
- }
- profile(m,P,[[2.127,.303,.278,.1+hit*.14],[2.22,.253,.219,.092+hit*.14],[2.289,.146,.143,.073+hit*.14],[2.32,0,0,.07+hit*.14]],'#382d28');
- m.limb(P(0,2.22,.094+hit*.14),P(0,2.49,-.079+hit*.14),.087,.044,'#54382b',7);
-}
 function spellEffect(m,e,now){
  if(!e||e.until<=now)return;
  let t=clamp((now-(e.start||e.until-700))/(e.until-(e.start||e.until-700)),0,1);
@@ -718,11 +675,6 @@ function cachedHero(m,p,col,me,angle=0,pose={}){
  let prefix='hero:'+col+':'+me+':',build=p=>t=>hero(t,{x:600,y:360},col,p,me);
  instance(m,prefix+(pose.key||'idle'),x,z,angle,build(pose),pose.next?prefix+pose.next.key:null,pose.blend||0,pose.next?build(pose.next):null);
 }
-function cachedCreature(m,p,selected,angle=0,pose={}){
- let [x,,z]=pos(p.x,p.y),level=p.level>5?6:1;
- let prefix='mob:'+level+':'+selected+':',build=p=>t=>creature(t,{x:600,y:360,level},selected,p);
- instance(m,prefix+(pose.key||'idle'),x,z,angle,build(pose),pose.next?prefix+pose.next.key:null,pose.blend||0,pose.next?build(pose.next):null);
-}
 function animationPose(walking,attack,now,react=0){
  if(react>0&&react<1){
   let f=react*4,i=Math.floor(f),at=n=>({key:'react'+n,react:Math.sin(Math.PI*n/4)});
@@ -739,7 +691,7 @@ function animationPose(walking,attack,now,react=0){
  return {};
 }
 
-export {Mesh,landHeight,pos,terrain,cachedHero,cachedCreature,animationPose,spellEffect,hero,creature,clamp,smoothstep};
+export {Mesh,landHeight,pos,terrain,cachedHero,animationPose,spellEffect,hero,clamp,smoothstep};
 
 // Local +Z faces forward. All moving poses share vertex ordering for morph targets.
 export function lamb(m,pose,selected){

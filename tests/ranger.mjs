@@ -16,7 +16,7 @@ const p=profile.valley;
 const errors=[];
 const fire=(skillSlot,extra={})=>handlers.attack_enemy({skillSlot,...extra});
 await wait(210);
-const m=state.mobs.find(t=>t.id==='goblin_scout_01');
+const m=state.mobs.find(t=>t.id==='parpali_scout_01');
 assert(m);
 Object.assign(p,{x:800,y:500,mana:100});
 Object.assign(m,{x:840,y:500,hp:999,armor:0});

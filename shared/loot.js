@@ -4,7 +4,7 @@ export const monsterSlots=['armor','helmet','boots','necklace','earrings'];
 export const lootConfig={
  equipmentChance:.25,kadimChance:0.1,
  lootInteractRange:3,lootCloseRange:4.5,tolerance:.2,ownerLockSec:30,
- lootLifetimeSec:90,rareLootLifetimeSec:180,maxActiveDrops:128,
+ lootLifetimeSec:45,maxActiveDrops:128,
  bagSlots:180,viewRange:65,
  profiles:[
   {color:'#fff9ec',beam:false,height:0,width:.1,rings:0,particles:5,pulse:2,sound:null},

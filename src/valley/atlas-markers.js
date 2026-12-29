@@ -15,17 +15,37 @@ export class AtlasMarkers{
   this.y=new Float64Array(capacity);
   this.distances=new Float64Array(capacity);
   this.lamb=new Uint8Array(capacity);
+  this.ids=new Array(capacity).fill(null);
   this.clear();
  }
  clear(){
+  this.ids.fill(null);
   this.count=0;
   this.nextRefresh=0;
  }
  begin(player,now){
   if(now<this.nextRefresh)return false;
+  this.ids.fill(null,0,this.count);
   this.nextRefresh=now+MAP_REFRESH_MS;
   this.center.set(player.x,player.y);
   this.count=0;
+  return true;
+ }
+ removeFallen(ids){
+  if(!ids?.length||!this.count)return false;
+  let next=0;
+  for(let i=0;i<this.count;i++){
+   if(ids.includes(this.ids[i]))continue;
+   if(next!==i){
+    this.ids[next]=this.ids[i];
+    this.distances[next]=this.distances[i];
+    this.x[next]=this.x[i];this.y[next]=this.y[i];this.lamb[next]=this.lamb[i];
+   }
+   next++;
+  }
+  if(next===this.count)return false;
+  this.ids.fill(null,next,this.count);
+  this.count=next;
   return true;
  }
  distanceSquared(entity){
@@ -41,9 +61,11 @@ export class AtlasMarkers{
   if(!capacity||this.count===capacity&&d>=this.distances[capacity-1])return;
   let i=Math.min(this.count,capacity-1);
   while(i>0&&d<this.distances[i-1]){
+   this.ids[i]=this.ids[i-1];
    this.distances[i]=this.distances[i-1];
    this.x[i]=this.x[i-1];this.y[i]=this.y[i-1];this.lamb[i]=this.lamb[i-1];i--;
   }
+  this.ids[i]=m.id;
   this.distances[i]=d;this.x[i]=m.x;this.y[i]=m.y;this.lamb[i]=m.kind==='lamb'?1:0;
   if(this.count<capacity)this.count++;
  }

@@ -16,7 +16,7 @@ const p=profile.valley;
 const errors=[];
 const fire=(skillSlot,extra={})=>handlers.attack_enemy({skillSlot,...extra});
 await wait(210);
-const m=state.mobs.find(t=>t.id==='goblin_scout_01');
+const m=state.mobs.find(t=>t.id==='parpali_scout_01');
 assert(m);
 
 import {trace,movingStart} from '../src/valley/ballistics.js';
@@ -58,8 +58,8 @@ for(const iso of [true,false]){
  for(const slot of ['basic','q','knife','r']){
   reset();
   const blade=slot==='knife'||slot==='r';
-  Object.assign(m,{x:371.8,y:blade?326:260,hp:5000,home:null,aggro:null,armor:0});
-  shoulder(camera,-12,0,0,.07,.89,false);
+  Object.assign(m,{elite:false,x:371.8,y:blade?326:260,hp:5000,home:null,aggro:null,armor:0});
+  shoulder(camera,-12,0,0,.268,.89,false);
   const aimPoint=sight(camera,0,.04,[{src:m,x:m.x,y:m.y}],p);
   if(blade){
    const enemy=bladeTarget([m],p,aimPoint.hitId,Math.PI,slot==='r');

@@ -1,10 +1,10 @@
 [
-  {"id":"goblin_scout_01","name":"Kıyı Goblini","level":3,"maxHp":100,"attack":8,"armor":1,"respawnMs":18000,"spawn":{"x":-38,"z":29}},
-  {"id":"goblin_scout_02","name":"Kıyı Goblini","level":3,"maxHp":100,"attack":8,"armor":1,"respawnMs":18000,"spawn":{"x":-26,"z":42}},
-  {"id":"goblin_scout_03","name":"Orman Goblini","level":4,"maxHp":115,"attack":9,"armor":2,"respawnMs":20000,"spawn":{"x":-12,"z":49}},
-  {"id":"goblin_scout_04","name":"Orman Goblini","level":4,"maxHp":115,"attack":9,"armor":2,"respawnMs":20000,"spawn":{"x":2,"z":43}},
-  {"id":"goblin_scout_05","name":"Orman Goblini","level":4,"maxHp":115,"attack":9,"armor":2,"respawnMs":20000,"spawn":{"x":14,"z":49}},
-  {"id":"goblin_scout_06","name":"Dağ Goblini","level":5,"maxHp":135,"attack":11,"armor":3,"respawnMs":24000,"spawn":{"x":28,"z":36}},
-  {"id":"goblin_scout_07","name":"Dağ Goblini","level":5,"maxHp":135,"attack":11,"armor":3,"respawnMs":24000,"spawn":{"x":40,"z":53}},
-  {"id":"goblin_scout_08","name":"Kıyı Goblini","level":3,"maxHp":100,"attack":8,"armor":1,"respawnMs":18000,"spawn":{"x":-43,"z":58}}
+  {"id":"parpali_scout_01","name":"Parpali","kind":"parpali","level":3,"maxHp":100,"attack":8,"armor":1,"respawnMs":18000,"spawn":{"x":-38,"z":29}},
+  {"id":"parpali_scout_02","name":"Parpali","kind":"parpali","level":3,"maxHp":100,"attack":8,"armor":1,"respawnMs":18000,"spawn":{"x":-26,"z":42}},
+  {"id":"parpali_scout_03","name":"Parpali","kind":"parpali","level":4,"maxHp":115,"attack":9,"armor":2,"respawnMs":20000,"spawn":{"x":-12,"z":49}},
+  {"id":"parpali_scout_04","name":"Parpali","kind":"parpali","level":4,"maxHp":115,"attack":9,"armor":2,"respawnMs":20000,"spawn":{"x":2,"z":43}},
+  {"id":"parpali_scout_05","name":"Parpali","kind":"parpali","level":4,"maxHp":115,"attack":9,"armor":2,"respawnMs":20000,"spawn":{"x":14,"z":49}},
+  {"id":"parpali_scout_06","name":"Parpali","kind":"parpali","level":5,"maxHp":135,"attack":11,"armor":3,"respawnMs":24000,"spawn":{"x":28,"z":36}},
+  {"id":"parpali_scout_07","name":"Parpali","kind":"parpali","level":5,"maxHp":135,"attack":11,"armor":3,"respawnMs":24000,"spawn":{"x":40,"z":53}},
+  {"id":"parpali_scout_08","name":"Parpali","kind":"parpali","level":3,"maxHp":100,"attack":8,"armor":1,"respawnMs":18000,"spawn":{"x":-43,"z":58}}
 ]

@@ -9,8 +9,12 @@ function wearable({gear,itemId,quantity}){
 
 export function createLoot(world,layout,save,config=lootConfig){
  const drops=world.groundLoot??=[];
+ const lifetime=config.lootLifetimeSec*1000,loadedAt=Date.now();
+ let nextExpiry=Infinity;
  // Older saves may still contain materials in unclaimed monster drops.
  for(const d of [...drops]){
+  if(!Number.isFinite(d.createdAt))d.createdAt=loadedAt;
+  d.expiresAt=Math.min(Number.isFinite(d.expiresAt)?d.expiresAt:Infinity,d.createdAt+lifetime);
   d.items=d.items.filter(wearable);
   d.rank=lootRank(d.items);
   if(!d.gold&&!d.items.length)drops.splice(drops.indexOf(d),1);
@@ -21,11 +25,16 @@ export function createLoot(world,layout,save,config=lootConfig){
   for(const [socket,id] of sessions)if(id===d.dropId)sessions.delete(socket);
  }
  function prune(now){
+  if(now<nextExpiry&&drops.length<=config.maxActiveDrops)return;
   for(let i=drops.length-1;i>=0;i--)if(drops[i].expiresAt<=now)remove(drops[i]);
   while(drops.length>config.maxActiveDrops){
    remove(drops.reduce((a,b)=>a.rank<b.rank||a.rank===b.rank&&a.createdAt<=b.createdAt?a:b));
   }
+  nextExpiry=Infinity;
+  for(const d of drops)nextExpiry=Math.min(nextExpiry,d.expiresAt);
  }
+ nextExpiry=loadedAt;
+ prune(loadedAt);
  function spawn(m,p,entries,gold,now){
   if(m.kind==='lamb'||(!entries.length&&!gold))return;
   const items=entries.filter(wearable).map(({itemId,gear,quantity})=>({
@@ -36,7 +45,8 @@ export function createLoot(world,layout,save,config=lootConfig){
   const d={dropId:randomUUID(),position:{x:m.x,y:m.y,height:pos(m.x,m.y)[1]},zone:m.z,
    monsterType:m.name,items,gold,goldEntryId:randomUUID(),rank,ownerId:p.id,
    createdAt:now,ownerLockUntil:now+config.ownerLockSec*1000,
-   expiresAt:now+1000*(rank>=4?config.rareLootLifetimeSec:config.lootLifetimeSec)};
+   expiresAt:now+lifetime};
+  nextExpiry=Math.min(nextExpiry,d.expiresAt);
   drops.push(d);prune(now);
   return d;
  }

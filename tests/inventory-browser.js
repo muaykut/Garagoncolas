@@ -133,6 +133,18 @@ async function run(){
  await until(()=>panel.hidden&&me.gold===gold+728&&!me.bag.green_wood);
  check(!released&&!loot.open,'Ganimet kapanışı');
  results.push('Ganimet seçimi ve tümünü alma');
+ // Simulate a delayed snapshot while a rare drop is open.
+ const fx=new LootEffects(new Scene());
+ let opened;
+ const ui=lootUI({on:(_,fn)=>opened=fn,emit:(_,data)=>opened(data)},()=>{},()=>{});
+ const sample={me:{...me,x:750,y:500},serverNow:1000,drops:[{dropId:'limit',position:{x:750,y:500},
+  rank:5,createdAt:1000,expiresAt:46000,available:true,items:[],gold:1,monsterType:'Parpali'}]};
+ fx.sync(sample.drops);ui.update(sample,null,false);check(ui.interact(),'expiry open');
+ ui.update(sample,null,false);ui.expire(sample,45999,fx,false);
+ check(!panel.hidden&&fx.active.size===1,'early expiry');
+ ui.expire(sample,46000,fx,false);
+ check(panel.hidden&&hint.hidden&&!ui.open&&!fx.active.size&&!sample.drops.length,'expiry cleanup');
+ fx.dispose();
  return results;
 }
 run().then(results=>window.outcome={results}).catch(e=>window.outcome={error:e.message}).finally(()=>socket.disconnect());

@@ -2,13 +2,28 @@ import {monsterSlots,rollMonsterRarity} from '../../shared/loot.js';
 import {createLoot} from './loot.mjs';
 import {validSort,bagLayout,bagFilters} from '../../shared/inventory.js';
 import {createCollision} from '../../shared/collision.js';
-import {trace,point,multiplier,floor,movingStart} from '../../src/valley/ballistics.js';
+import {trace,point,multiplier,floor,movingStart,parpaliAim} from '../../src/valley/ballistics.js';
 import {settlement} from './settlement.mjs';
 import {LifeSkillSystem,initLife,products} from './life-system.js';
 import {config as lifeConfig,bounds} from '../../src/valley/life-config.js';
 import {randomUUID} from 'node:crypto';
+// Keep unmodified spawn stats out of serialized snapshots and reuse them on respawn.
+const parpaliBases=new WeakMap();
+export function rollParpali(m,roll=Math.random()){
+ let base=parpaliBases.get(m);
+ if(!base){
+  base={hp:m.max,power:m.power??(7+m.level)};
+  parpaliBases.set(m,base);
+ }
+ m.elite=roll<.10;
+ const species=m.kind==='halys'?'Halyomorpha halys':'Parpali';
+ m.name=m.elite?'Elite '+species:species;
+ const factor=m.elite?1.5:1;
+ m.max=m.hp=base.hp*factor;
+ m.power=base.power*factor;
+}
 export function createValley(world,save,definitions,statsFor,materials,recipes,equipmentItems=[],map={nodes:[],npcs:[]},enemyDefs=[]){
-const clients=new Map(), mobs=[];
+const clients=new Map(), mobs=[],respawning=new Set();
 
 const classes=Object.fromEntries(Object.entries(definitions).map(([key,c])=>[key,{
  ...c, hp:c.baseHp, damage:c.baseAttack, skill:c.baseAttack*c.skillMultipliers.q,
@@ -77,20 +92,33 @@ const chatLog=[],chatCursors=new Map(),lastChatAt=new Map();let chatSequence=0;
 const life=new LifeSkillSystem(gearBonus,save);
 let nextMob=0;
 function spawn(z,near){
- const id=++nextMob;let x,y;
+ const id='parpali_'+(++nextMob);let x,y;
  do{
   x=near?Math.max(20,Math.min(bounds.maxX,near.x+(Math.random()-.5)*300)):30+Math.random()*(bounds.width-60);
   y=near?Math.max(20,Math.min(bounds.maxY,near.y+(Math.random()-.5)*300)):30+Math.random()*(bounds.height-60);
  }while(distanceFromCity(x,y)<cityRadius+35);
  const level=regionLevel(x,y),hp=55+level*8;
- return {id,name:'Vadi Goblini',z,x,y,level,hp,max:hp,attack:0,aggro:null,strikeAt:0,swingStart:0,damageEvent:null};
+ return {id,kind:'parpali',name:'Parpali',z,x,y,level,hp,max:hp,angle:0,attack:0,aggro:null,strikeAt:0,swingStart:0,damageEvent:null};
 }
 for(let i=0;i<60;i++)mobs.push(i<9?spawn('findikli',{x:700+Math.random()*500,y:350+Math.random()*450}):spawn('findikli'));
+// Network offsets from the coastal pasture centre, outside the lamb spawn ring.
+const coast=lifeConfig.pastures.find(p=>p.name==='Kıyı ovası');
+const halysHomes=new Map([
+ ['parpali_scout_01',[-220,-10]],['parpali_scout_02',[-100,190]],
+ ['parpali_scout_03',[100,190]],['parpali_scout_04',[220,-10]]
+]);
 for(const def of enemyDefs){
  const x=740+(def.spawn.x+43)*6,y=400+(def.spawn.z-29)*6;
- mobs.push({...spawn('findikli'),id:def.id,name:def.name,x,y,home:{x,y},level:def.level,
-  hp:def.maxHp,max:def.maxHp,power:def.attack,armor:def.armor,respawnMs:def.respawnMs});
+ const scout={...spawn('findikli'),id:def.id,name:def.name,x,y,home:{x,y},level:def.level,
+  hp:def.maxHp,max:def.maxHp,power:def.attack,armor:def.armor,respawnMs:def.respawnMs};
+ mobs.push(scout);
+ const offset=halysHomes.get(def.id);
+ if(offset){
+  const home={x:coast.x+offset[0],y:coast.y+offset[1]};
+  mobs.push({...scout,...home,home,id:def.id.replace('parpali_','halys_'),kind:'halys'});
+ }
 }
+for(const m of mobs)rollParpali(m);
 function worn(p,g){return (g.slot||'seal')==='seal'?p.equipped===g.id:p.equipment?.[g.slot]===g.id}
 function gearBonus(p,key){return (p.gear||[]).filter(g=>worn(p,g)).reduce((n,g)=>n+(g[key]||0),0)}
 function used(bag,gear){return Object.values(bag||{}).filter(n=>n>0).length+(gear||[]).reduce((n,g)=>{let [w,h]=sizes[g.slot||'seal']||[1,2];return n+w*h},0)}
@@ -99,7 +127,7 @@ function xpNeeded(level){return Math.round(100*Math.pow(1.19,level-1))}
 function state(p,includeStorage=false){return {...p,life:life.view(p,Date.now()),token:undefined,input:undefined,last:undefined,storage:includeStorage?p.storage:undefined,maxHp:maxhp(p),xpNext:xpNeeded(p.level),storageCapacity,storageUsed:includeStorage?used(p.storage?.bag,p.storage?.gear):undefined,inventoryLayout:inventoryLayout(p),storageLayout:includeStorage?layout(p.storage?.bag,p.storage?.gear,18)||[]:undefined}}
 function publicState(p){return {weapon:p.weapon,offhand:p.offhand,jumpAt:p.jumpAt,crouch:p.crouch,block:p.block,cast:life.fishing.get(p.id),work:life.view(p,Date.now()).job,id:p.id,name:p.name,cls:p.cls,x:p.x,y:p.y,level:p.level,hp:p.hp,maxHp:maxhp(p),effect:p.effect,damageEvent:p.damageEvent}}
 const leaps=new Map();
-function act(p,a){
+function act(p,a,contact=null){
  if(a.type==='input'&&(!Number.isFinite(a.x)||!Number.isFinite(a.y)))return;
  if(a.type==='dodge'&&(!Number.isFinite(a.x)||!Number.isFinite(a.y)))return;
  const c=classes[p.cls], now=Date.now();
@@ -213,7 +241,7 @@ function act(p,a){
   if(!a.impact&&now<(skill?p[cooldown]:p.hitReady))return skill?{error:archer?'Yetenek henüz hazır değil.':'Q ve R ortak bekleme süresinde.'}:undefined;
   if(!blade&&!a.impact&&p.ranged){
    if(now<(p.drawUntil||0))return;
-   const enemy=(skill||a.autoAim)?[...mobs,...life.lambs].find(m=>m.id===a.target&&m.z===p.zone&&m.hp>0&&m.state!=='Hidden'):null;
+   const enemy=(skill||a.autoAim)?targetById(a.target,p.zone):null;
    const end=a.autoAim?enemy:a.aimPoint||enemy;
    if(a.autoAim&&(!enemy||Math.hypot(enemy.x-p.x,enemy.y-p.y)>c.range+(skill?110:0)))return {error:'Hedef menzil dışında.'};
    if(skill&&!end)return {error:'Güçlü Atış için bir hedef seç.'};
@@ -223,19 +251,19 @@ function act(p,a){
    const fromH=floor(p.x,p.y)+(p.crouch?1.27:1.59);
    if(skill&&p.mana<15)return {error:'Bu yetenek için 15 mana gerekli.'};
    if(skill){p.mana-=15;p.skillReady=now+4000;p.lastCast={key:'Q',at:now}}
-   const height=Number.isFinite(end.h)?Math.max(-120,Math.min(120,end.h)):floor(end.x,end.y)+(enemy?.kind==='lamb'?.58:1.1);
+   const height=Number.isFinite(end.h)?Math.max(-120,Math.min(120,end.h)):floor(end.x,end.y)+(enemy?.kind==='lamb'?.58:(enemy?.kind==='parpali'||enemy?.kind==='halys')?parpaliAim(enemy):1.1);
    const draw=skill?480:315,release=now+draw,length=Math.hypot(len,(height-fromH)*20);
    const ratio=Math.min(1,(c.range+(skill?110:0))/(length||1));
    const shot={x:p.x+dx*ratio,y:p.y+dy*ratio,h:fromH+(height-fromH)*ratio,fromH,fromX:p.x,fromY:p.y,start:now,release,
     until:release+Math.max(115,length*ratio/(skill?800:640)*1000),kind:'ranger',projectile:true,skill};
    p.drawUntil=release;p.hitReady=release+155;p.effect=shot;
    // Preserve the actual aim offset during the draw only for a confirmed contact.
-   const marked=!a.autoAim&&end.hitId!=null&&[...mobs,...life.lambs].find(t=>t.id===end.hitId&&t.hp>0&&t.z===p.zone);
-   const follow=marked&&trace(point(shot,0),point(shot,1),marked)?{m:marked,x:marked.x,y:marked.y}:null;
-   shots.push({p,shot,previous:0,lock:a.autoAim?enemy:null,follow,positions:new Map()});return;
+   const marked=!a.autoAim&&end.hitId!=null&&targetById(end.hitId,p.zone);
+   const follow=marked&&trace(point(shot,0,startPos),point(shot,1,endPos),marked,hitOut)?{m:marked,x:marked.x,y:marked.y}:null;
+   shots.push({p,shot,previous:0,lock:a.autoAim?enemy:null,follow,released:false});return;
   }
   if(!a.impact&&skill&&p.mana<15)return {error:'Bu yetenek için 15 mana gerekli.'};
-  let m=(typeof a.target==='string'&&a.target.startsWith('lamb')?life.lambs:mobs).find(m=>m.id===a.target&&m.state!=='Hidden'&&m.z===p.zone&&m.hp>0);
+  let m=contact||(typeof a.target==='string'&&a.target.startsWith('lamb')?life.lambs:mobs).find(m=>m.id===a.target&&m.state!=='Hidden'&&m.z===p.zone&&m.hp>0);
   if(blade){
    const reach=skill?60:46;
    const eligible=t=>t.hp>0&&t.z===p.zone&&t.state!=='Hidden'&&Math.hypot(t.x-p.x,t.y-p.y)<=reach;
@@ -268,8 +296,17 @@ function act(p,a){
   const dealt=Math.round(Math.max(1,damage-(m.armor||0))*factor);
   m.hp-=dealt;m.damageEvent={amount:dealt,start:now,zone};
   if(a.impact)p.lastArrow={zone,amount:dealt,at:now};
-  m.aggro=p.id;
-  if(m.hp<=0){
+  if(m.hp>0){m.aggro=p.id;face(m,p.x,p.y)}
+  else{
+   m.hp=0;m.aggro=null;m.strikeAt=m.swingStart=m.attack=0;
+   m.respawnAt=now+(m.respawnMs||14000);
+   mobs.splice(mobs.indexOf(m),1);
+   respawning.add(m);
+   lastPosition.get(m).valid=false;
+   for(const shot of shots){
+    if(shot.lock===m)shot.lock=null;
+    if(shot.follow?.m===m)shot.follow=null;
+   }
    p.xp+=35+m.level*6;const gold=12+m.level+Math.floor(Math.random()*15);
    const drops=[];
    const rarity=rollMonsterRarity();
@@ -281,7 +318,7 @@ function act(p,a){
    }
    while(p.xp>=xpNeeded(p.level)){p.xp-=xpNeeded(p.level);p.level++;p.hp=maxhp(p)}
    loot.spawn(m,p,drops,gold,now);save();
-   m.hp=0;m.aggro=null;m.respawnAt=now+(m.respawnMs||14000);
+
   }return;
  }
  if(a.type==='upgrade'&&p.equipped&&p.gold>=50*(p.up+1)&&p.up<20&&(p.bag.shard||0)>=1){
@@ -300,19 +337,45 @@ function act(p,a){
    p.hp=Math.min(p.hp,maxhp(p))}return;
  }
 }
+function face(m,x,y){
+ const dx=x-m.x,dy=y-m.y;
+ if(dx||dy)m.angle=Math.atan2(dx,dy);
+}
+function disengage(m){m.aggro=null;m.strikeAt=m.swingStart=0}
 const shots=[];
+function discardShot(i){
+ if(i<shots.length-1)shots.copyWithin(i,i+1);
+ shots.pop();
+}
+// All arrows run synchronously against the same simulation tick.
+const groups=[mobs,life.lambs],lastPosition=new WeakMap();
+for(const group of groups)for(const m of group)lastPosition.set(m,{x:0,y:0,valid:false});
+const startPos={x:0,y:0,z:0},endPos={x:0,y:0,z:0},relativePos={x:0,y:0,z:0};
+const finishPos={x:0,y:0,z:0};
+const groundPos={x:0,y:0,z:0},hitOut={t:0,zone:'body'};
+const impact={type:'attack',slot:'q',target:null,impact:true,zone:'body'};
+function targetById(id,z){
+ for(let g=0;g<groups.length;g++){
+  const group=groups[g];
+  for(let i=0;i<group.length;i++){
+   const m=group[i];
+   if(m.id===id&&m.z===z&&m.hp>0&&m.state!=='Hidden')return m;
+  }
+ }
+ return null;
+}
 function advanceShots(now,online){
  for(let i=shots.length-1;i>=0;i--){
   const entry=shots[i],{p,shot:s,previous}=entry;
-  if(!online.includes(p)||p.damageEvent?.start>s.start&&p.x===city.x&&p.y===city.y){shots.splice(i,1);continue}
+  if(!online.includes(p)||p.damageEvent?.start>s.start&&p.x===city.x&&p.y===city.y){discardShot(i);continue}
   if(!entry.released){
-   if(p.effect!==s){shots.splice(i,1);continue}
+   if(p.effect!==s){discardShot(i);continue}
    if(now<s.release)continue;
    const target=entry.lock;
    if(target&&target.hp>0&&target.z===p.zone){
     const d=Math.hypot(target.x-p.x,target.y-p.y),range=classes[p.cls].range+(s.skill?110:0);
     if(d<=range){
-     s.x=target.x;s.y=target.y;s.h=floor(s.x,s.y)+(target.kind==='lamb'?.56:1.1);
+     s.x=target.x;s.y=target.y;s.h=floor(s.x,s.y)+(target.kind==='lamb'?.56:(target.kind==='parpali'||target.kind==='halys')?parpaliAim(target):1.1);
      s.until=s.release+Math.max(115,d/(s.skill?800:640)*1000);
     }
    }
@@ -333,44 +396,78 @@ function advanceShots(now,online){
    entry.released=true;
   }
   const t=Math.min(1,(now-s.release)/(s.until-s.release));
-  const start=point(s,previous),end=point(s,t),finish=point(s,1);
+  const start=point(s,previous,startPos),end=point(s,t,endPos);
   let first=null,best=Infinity,zone='body';
-  for(const mob of [...mobs,...life.lambs]){
-   if(mob.hp<=0||mob.state==='Hidden'||mob.z!==p.zone)continue;
-   const relative=movingStart(start,mob,entry.positions.get(mob));
-   entry.positions.set(mob,{x:mob.x,y:mob.y});
-   const hit=trace(relative,end,mob);
-   if(!hit||hit.t>=best)continue;
-   first=mob;best=hit.t;
-   zone=trace(relative,finish,mob)?.zone||hit.zone;
+  for(let g=0;g<groups.length;g++){
+   const group=groups[g];
+   for(let k=0;k<group.length;k++){
+    const mob=group[k];
+    if(mob.hp<=0||mob.state==='Hidden'||mob.z!==p.zone)continue;
+    const prev=lastPosition.get(mob);
+    const relative=movingStart(start,mob,previous>0&&prev.valid?prev:null,relativePos);
+    const hit=trace(relative,end,mob,hitOut);
+    if(!hit||hit.t>=best)continue;
+    first=mob;best=hit.t;zone=hit.zone;
+   }
   }
   const steps=Math.max(1,Math.ceil(Math.hypot(end.x-start.x,end.z-start.z)*6));
   let ground=false;
   for(let j=1;j<=steps;j++){
-   const f=Math.min(j/steps,best),v=point(s,previous+(t-previous)*f);
+   const f=Math.min(j/steps,best),v=point(s,previous+(t-previous)*f,groundPos);
    if(v.y<floor((v.x+30)*20,(v.z+18)*20)){ground=true;break}
    if(f===best)break;
   }
-  if(first&&!ground)act(p,{type:s.skill?'skill':'attack',slot:'q',target:first.id,impact:true,zone});
-  if(ground||first||t>=1)shots.splice(i,1);else entry.previous=t;
+  if(ground||first||t>=1)discardShot(i);else entry.previous=t;
+  if(first&&!ground){
+   // Pick the first target only from the swept tick. Classify nested vital
+   // regions along the same ray, even when this tick ends on the shell.
+   if(zone==='body'){
+    const prev=lastPosition.get(first);
+    const relative=movingStart(start,first,previous>0&&prev.valid?prev:null,relativePos);
+    zone=trace(relative,point(s,1,finishPos),first,hitOut)?.zone||zone;
+   }
+   impact.type=s.skill?'skill':'attack';impact.target=first.id;impact.zone=zone;
+   act(p,impact,first);
+  }
+ }
+ if(!shots.length)return;
+ for(let g=0;g<groups.length;g++){
+  const group=groups[g];
+  for(let i=0;i<group.length;i++){
+   const m=group[i],prev=lastPosition.get(m);
+   prev.valid=m.hp>0&&m.state!=='Hidden';prev.x=m.x;prev.y=m.y;
+  }
  }
 }
-let tick=0,nextPrune=0;
+let tick=0;
 function sendSnapshot(socket,p,online){
   const safe=distanceFromCity(p.x,p.y)<cityRadius,level=regionLevel(p.x,p.y);
   const nearStorage=safe||Math.hypot(p.x-keeper.x,p.y-keeper.y)<=200;
-  const payload={drops:loot.nearby(socket,p,Date.now()),arrows:shots.filter(({shot:s})=>Math.hypot(s.fromX-p.x,s.fromY-p.y)<1800).map(e=>e.shot),serverNow:Date.now(),me:{...state(p,nearStorage),nearStorage,safe,nearMerchant:Math.hypot(p.x-merchant.x,p.y-merchant.y)<=140,region:safe?'Saimin Yeri':level<3?'Yeşil Vadi':level<8?'Sisli Orman':'Yüksek Yayla',regionLevel:level},
+  const serverNow=Date.now(),nearby=[];
+  let fallenIds;
+  for(const m of mobs){
+   const dx=m.x-p.x,dy=m.y-p.y;
+   if(dx*dx+dy*dy>=850*850)continue;
+   if(m.hp>0)nearby.push(m);
+  }
+  for(const m of respawning){
+   if(m.z!==p.zone||serverNow-m.damageEvent.start>=1000)continue;
+   const dx=m.x-p.x,dy=m.y-p.y;
+   if(dx*dx+dy*dy<850*850)(fallenIds??=[]).push(m.id);
+  }
+  const payload={drops:loot.nearby(socket,p,serverNow),arrows:shots.filter(({shot:s})=>Math.hypot(s.fromX-p.x,s.fromY-p.y)<1800).map(e=>e.shot),serverNow,me:{...state(p,nearStorage),nearStorage,safe,nearMerchant:Math.hypot(p.x-merchant.x,p.y-merchant.y)<=140,region:safe?'Saimin Yeri':level<3?'Yeşil Vadi':level<8?'Sisli Orman':'Yüksek Yayla',regionLevel:level},
    players:online.filter(q=>q.id!==p.id&&Math.hypot(q.x-p.x,q.y-p.y)<900).map(publicState),
-   mobs:mobs.filter(m=>m.hp>0&&Math.hypot(m.x-p.x,m.y-p.y)<850).concat(life.nearby(p)),
+   mobs:nearby.concat(life.nearby(p)),
    chat:chatLog.filter(m=>m.seq>(chatCursors.get(socket)||0))};
+  if(fallenIds)payload.fallenIds=fallenIds;
   if(payload.chat.length){
    socket.emit('state_snapshot',payload);
    chatCursors.set(socket,chatSequence);
   }else socket.volatile.emit('state_snapshot',payload);
  }
 setInterval(()=>{
- if(Date.now()>=nextPrune){loot.prune(Date.now());nextPrune=Date.now()+1000}
- if(!clients.size)return;const now=Date.now(), online=[...new Set(clients.values())];
+ const now=Date.now();loot.prune(now);
+ if(!clients.size)return;const online=[...new Set(clients.values())];
  for(const p of online){
   const v=p.input&&now-p.last<1200?p.input:{x:0,y:0};const mag=Math.hypot(v.x,v.y)||1;
   const speed=p.crouch?2:p.block?3:v.walk?2:5;
@@ -384,32 +481,38 @@ setInterval(()=>{
   if(tick%20===0){p.mana=Math.min(p.maxMana,p.mana+4+(p.focus||0));if(tick%100===0)p.hp=Math.min(maxhp(p),p.hp+1);p.stamina=Math.min(100,(p.stamina??100)+18)}
  }
  if(tick%4===0)for(const m of mobs){
-  if(m.hp<=0){
-   if(now>=m.respawnAt)Object.assign(m,m.home||{},{hp:m.max,respawnAt:0,attack:0,strikeAt:0,damageEvent:null});
-   continue;
-  }
-  if(m.home&&!m.aggro)m.aggro=online.find(q=>distanceFromCity(q.x,q.y)>cityRadius&&Math.hypot(q.x-m.x,q.y-m.y)<130)?.id;
+  if(m.hp<=0)continue;
+  if(m.home&&!m.aggro)m.aggro=online.find(q=>q.zone===m.z&&distanceFromCity(q.x,q.y)>cityRadius&&Math.hypot(q.x-m.x,q.y-m.y)<130)?.id;
   if(!m.aggro&&tick%40===0){
    let x=Math.max(20,Math.min(bounds.maxX,m.x+(Math.random()-.5)*12)),y=Math.max(20,Math.min(bounds.maxY,m.y+(Math.random()-.5)*12));
-   if(distanceFromCity(x,y)>cityRadius+15){m.x=x;m.y=y}
+   if(distanceFromCity(x,y)>cityRadius+15){face(m,x,y);m.x=x;m.y=y}
   }
   const p=online.find(p=>p.id===m.aggro&&p.zone===m.z);
+  if(!p&&m.aggro)disengage(m);
   if(p){let d=Math.hypot(p.x-m.x,p.y-m.y);
-   if(distanceFromCity(p.x,p.y)<cityRadius){m.aggro=null;continue}
+   face(m,p.x,p.y);
+   if(distanceFromCity(p.x,p.y)<cityRadius){disengage(m);continue}
    if(m.strikeAt&&now>=m.strikeAt){
     if(d<=65){
      let amount=Math.max(1,Math.round((m.power||7+m.level)*100/(100+p.armor)*(p.block||now<(p.guardUntil||0)?0.35:1)));
      life.cancel(p,now);p.hp=Math.max(0,p.hp-amount);p.damageEvent={id:randomUUID(),amount,start:now};
     }
     m.strikeAt=0;
-    if(p.hp<=0){leaps.delete(p);p.zone='findikli';p.x=city.x;p.y=city.y;p.hp=maxhp(p);p.mana=100;m.aggro=null}
+    if(p.hp<=0){leaps.delete(p);p.zone='findikli';p.x=city.x;p.y=city.y;p.hp=maxhp(p);p.mana=100;disengage(m)}
    }else if(m.strikeAt){continue}
    else if(d>55&&d<480){let x=m.x+(p.x-m.x)/d*5,y=m.y+(p.y-m.y)/d*5;
-    if(distanceFromCity(x,y)>=cityRadius+5){m.x=x;m.y=y}else m.aggro=null}
+    if(distanceFromCity(x,y)>=cityRadius+5){m.x=x;m.y=y}else disengage(m)}
    else if(d<=55&&now>m.attack&&!m.strikeAt){
     m.swingStart=now;m.strikeAt=now+350;m.attack=now+1800;
-   }else if(d>=480)m.aggro=null;
+   }else if(d>=480)disengage(m);
   }
+ }
+ if(tick%4===0)for(const m of respawning){
+  if(now<m.respawnAt)continue;
+  respawning.delete(m);
+  Object.assign(m,m.home||{},{respawnAt:0,angle:0,aggro:null,attack:0,strikeAt:0,swingStart:0,damageEvent:null});
+  rollParpali(m);
+  mobs.push(m);
  }
  advanceShots(now,online);
  life.step(online,now,.05);
@@ -494,7 +597,7 @@ return function join(socket,profile){
  });
  socket.on('disconnect',()=>{
   leaps.delete(p);clients.delete(socket);chatCursors.delete(socket);
-  for(let i=shots.length-1;i>=0;i--)if(shots[i].p===p)shots.splice(i,1);
+  for(let i=shots.length-1;i>=0;i--)if(shots[i].p===p)discardShot(i);
   life.cancel(p);p.input={x:0,y:0};p.crouch=p.block=false;
   save();
  });

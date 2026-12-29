@@ -37,7 +37,7 @@ try{
   {id:'keep',slot:'boots',name:'Nadir Ayakkabı',up:0,power:1,vitality:5}
  ],equipment:{},storage:{gear:[],bag:{}}};
  const world={};
- createLoot(world).spawn({x:490,y:385,z:'findikli',name:'Goblin'},trader,[{itemId:'new',gear:{id:'new',name:'Nadir Kolye',slot:'necklace',power:2,vitality:5,up:0},quantity:1}],16,Date.now());
+ createLoot(world).spawn({x:490,y:385,z:'findikli',name:'Parpali'},trader,[{itemId:'new',gear:{id:'new',name:'Nadir Kolye',slot:'necklace',power:2,vitality:5,up:0},quantity:1}],16,Date.now());
  writeFileSync(path,JSON.stringify({...world,characters:{seller,sale:trader},orders:[
   {seller:'seller',item:'iron_ore',qty:3},
   {seller:'seller',gear:{id:'helm',slot:'helmet'},qty:1}

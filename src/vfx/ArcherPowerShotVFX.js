@@ -82,11 +82,12 @@ class Strands{
 
 // Use the same target volumes and ground sampling as the server. This returns
 // a visual intersection only and never sends a hit or changes a target.
+const relativeStart={},visualHit={};
 export function segmentHit(a,b,targets,history){
  let first=Infinity;
  for(const m of targets){
   if(m.hp<=0||m.state==='Hidden')continue;
-  const hit=trace(movingStart(a,m,history.get(m.id)),b,m);
+  const hit=trace(movingStart(a,m,history.get(m.id),relativeStart),b,m,visualHit);
   history.set(m.id,m);
   if(hit)first=Math.min(first,hit.t);
  }
@@ -137,7 +138,7 @@ export class ArcherPowerShotVFX{
   this.path(shot);this.prev.copy(this.origin);
  }
  path(s){
-  this.origin.copy(point(s,0));this.end.copy(point(s,1));
+  point(s,0,this.origin);point(s,1,this.end);
   this.dir.subVectors(this.end,this.origin);
   if(this.dir.lengthSq()<1e-10)this.dir.copy(forward);
   this.dir.normalize();this.rot.setFromUnitVectors(forward,this.dir);

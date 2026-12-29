@@ -11,6 +11,7 @@ const $=id=>document.getElementById(id);
 const fmt=n=>n.toLocaleString('tr-TR');
 export function lootUI(socket,release,resume){
  const panel=$('lootWindow'),list=$('lootEntries'),hint=$('lootHint');
+ let nextExpiry=Infinity;
  let target,current,signature='',pending,seen=new Set();
  function close(restore=true){
   pending=null;target=null;hint.hidden=true;
@@ -44,7 +45,12 @@ export function lootUI(socket,release,resume){
  }
  function update(data,audio,blocked){
   const drops=data.drops||[],p=data.me;
-  for(const d of drops)if(!seen.has(d.dropId)&&data.serverNow-d.createdAt<1200)playDrop(audio,d.rank);
+  nextExpiry=Infinity;
+  for(const d of drops){
+   nextExpiry=Math.min(nextExpiry,d.expiresAt);
+   if(!seen.has(d.dropId)&&data.serverNow-d.createdAt<1200)playDrop(audio,d.rank);
+  }
+  if(pending&&!drops.some(d=>d.dropId===pending))pending=null;
   seen=new Set(drops.map(d=>d.dropId));
   target=blocked?null:nearestLoot(data);
   const npc=closestService(p);
@@ -72,7 +78,17 @@ export function lootUI(socket,release,resume){
   for(const entry of d.items)row(d,entry,p);
   for(const button of list.children)button.disabled=distant;
  }
- return {update,close,get open(){return !!current},
+ // Expire against the last server timestamp even when the next packet is late.
+ function expire(data,now,effects,blocked){
+  if(now<nextExpiry||!data?.drops)return;
+  const drops=data.drops;
+  let kept=0;
+  for(const d of drops)if(d.expiresAt>now)drops[kept++]=d;
+  drops.length=kept;
+  effects.sync(drops);
+  update({me:data.me,drops,serverNow:now},null,blocked);
+ }
+ return {update,close,expire,get open(){return !!current},
   interact(){
    if(!target||hint.hidden)return false;
    pending=target.dropId;socket.emit('loot_open',{dropId:pending});return true;

@@ -7,7 +7,7 @@ import {bagLayout} from '../shared/inventory.js';
 import {LootEffects} from '../src/valley/loot-effects.js';
 import {pos} from '../src/valley/world-geometry.js';
 
-const mob={name:'Goblin',x:750,y:500,z:'findikli'};
+const mob={name:'Parpali',x:750,y:500,z:'findikli'};
 const wood={itemId:'green_wood',quantity:3};
 const boots={itemId:'b',gear:{id:'b',name:'Nadir Ayakkabı',slot:'boots',up:0},quantity:1};
 const helmet={itemId:'a',gear:{id:'a',name:'Kadim Kask',slot:'helmet',up:1},quantity:1};
@@ -45,11 +45,12 @@ test('Boş ganimet, kuzu, arazi, süre ve düşük nadirlik öncelikli temizlik'
  const old=spawn([wood],1,now+1);
  const recent=spawn([],2,now+2);
  assert.equal(rare.position.height,pos(mob.x,mob.y)[1]);
- assert.equal(rare.expiresAt-now,180000);
- assert.equal(old.expiresAt-old.createdAt,90000);
+ assert.equal(rare.expiresAt-now,45000);
+ assert.equal(old.expiresAt-old.createdAt,45000);
  assert.deepEqual(drops,[rare,recent]);
- loot.prune(now+90002);assert.deepEqual(drops,[rare]);
- loot.prune(now+180000);assert.equal(drops.length,0);
+ loot.prune(now+44999);assert.deepEqual(drops,[rare,recent]);
+ loot.prune(now+45000);assert.deepEqual(drops,[recent]);
+ loot.prune(now+45002);assert.equal(drops.length,0);
 });
 
 test('Kilit, mesafe, süre, geçersiz veri ve iki oyuncunun aynı anda alması',async()=>{
@@ -117,4 +118,13 @@ test('Altı efekt, katmanlar, sesler ve Three.js kaynak temizliği',()=>{
   }
  }
  fx.dispose();assert.equal(scene.children.length,0);assert.equal(count,disposed);
+});
+
+test('Eski kayıttaki ganimet süresi ilk düşme anından başlar',()=>{
+ const now=Date.now();
+ const world={groundLoot:[{items:[],gold:1,createdAt:now-46000,expiresAt:now+59000},
+  {items:[helmet],gold:0,createdAt:now-10000,expiresAt:now+170000}]};
+ createLoot(world);
+ assert.equal(world.groundLoot.length,1);
+ assert.equal(world.groundLoot[0].expiresAt,now+35000);
 });

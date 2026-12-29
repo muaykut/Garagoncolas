@@ -23,6 +23,7 @@ export function shoulder(camera,x,z,yaw,pitch,zoom,crouch){
  camera.rotation.set(-pitch,yaw,0,'YXZ');
  camera.updateMatrixWorld();
 }
+const sightHit={};
 const ray=new Raycaster(),uv=new Vector2();
 const nearPoint=new Vector3(),farPoint=new Vector3(),eye=new Vector3(),sample=new Vector3();
 export function sight(camera,u,v,actors,player){
@@ -36,7 +37,7 @@ export function sight(camera,u,v,actors,player){
  let nearest=1,hitId;
  for(const r of actors){
   if(r.src.hp<=0)continue;
-  const hit=trace(start,far,{...r.src,x:r.x,y:r.y});
+  const hit=trace(start,far,r.src,sightHit,r.x,r.y,r.angle);
   if(hit&&hit.t<nearest){nearest=hit.t;hitId=r.src.id}
  }
  const distance=start.distanceTo(far),p=sample.copy(start);

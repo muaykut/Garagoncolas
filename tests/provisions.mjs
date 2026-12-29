@@ -15,6 +15,7 @@ function connect(id){
 const a=connect('A'),b=connect('B'),gather='resource:gather';
 
 import {trees,trader,logging,prices} from '../src/valley/life-config.js';
+import {PARPALI_AIM,floor,multiplier} from '../src/valley/ballistics.js';
 import {selectedTarget} from '../src/valley/controls.js';
 import {setTimeout as wait} from 'node:timers/promises';
 import {grove} from '../src/valley/birch.js';
@@ -47,17 +48,22 @@ bag.lambMeat=1;
 a.handlers['craft:make']('grilledChop');assert.equal(a.v.bag.grilledChop,1);assert.equal(a.v.bag.green_wood,wood-2);
 send('eatChop');assert(a.v.mealUntil>Date.now()+599000);assert.equal(a.v.bag.grilledChop,0);
 await wait(200);
-const m=a.socket.snapshot.mobs.find(t=>t.id==='goblin_scout_01');
+const m=a.socket.snapshot.mobs.find(t=>t.id==='parpali_scout_01');
 assert.equal(selectedTarget({me:{x:700,y:360},mobs:[{x:701,y:370,hp:1,kind:'lamb',id:'l'},{x:1150,y:360,id:'x',hp:1}]},null,true),'x');
 let base;
 for(const buff of [false,true]){
  Object.assign(a.v,{x:360,y:360,crit:0,hitReady:0,mealUntil:buff?Date.now()+20000:0});
- Object.assign(m,{x:460,y:360,hp:5000,armor:0,home:null,aggro:null});
+ Object.assign(m,{elite:buff,x:460,y:360,hp:5000,armor:0,home:null,aggro:null});
  a.handlers.attack_enemy({skillSlot:'basic',target:m.id,autoAim:true,aimPoint:{x:200,y:110}});
+ assert.ok(Math.abs(a.v.effect.h-floor(m.x,m.y)-PARPALI_AIM*(buff?1.8:1))<1e-9);
  m.y=420;
  await wait(680);
  const damage=5000-m.hp;assert(damage>0);
- if(!buff)base=damage;else assert.equal(damage,Math.round(base*1.15));
+ // Buff rounds before the hit-zone multiplier. Auto aim must still target the body.
+ assert.equal(a.v.lastArrow.zone,'body');
+ const factor=multiplier.body;
+ if(!buff)base=Math.round(damage/factor);
+ else assert.equal(damage,Math.round(Math.round(base*1.15)*factor));
 }
 assert.deepEqual(a.errors,[]);
 console.log('OK · cutting, contention, respawn, trade, repair, cooking, buff, auto aim');

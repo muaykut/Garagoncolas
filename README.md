@@ -1,6 +1,32 @@
-# Garagoncolas · v0.1.119
+# Garagoncolas · v0.1.120
 
 ## Değişiklik günlüğü
+
+### v0.1.120
+
+#### Parpali ve Halyomorpha halys
+
+- Goblinlerin yerini altı eklemli bacağı, desenli kanatları ve delici hortumuyla Parpali aldı. 60 rastgele ve 8 sabit doğma noktası ile normal düşmanların savaş ve ganimet dengesi korundu.
+- Kıyı Ovası’ndaki dört noktaya kalkan sırtlı, halkalı antenli Halyomorpha halys (kahverengi kokarca) eklendi. Öldükten sonra kendi doğma noktasına döner.
+- Her iki tür de ilk doğuşta ve her yeniden doğuşta %10 olasılıkla elit olur. Elitlerin boyutu normalin 1,8 katı, maksimum canı ve saldırı gücü 1,5 katıdır. Bu artışlar yeniden doğdukça birikmez.
+- Elitler obsidiyen, bordo ve antik altın renkleriyle ayırt edilir. İki tür de sessizdir ve canı bittiğinde ölüm animasyonu olmadan hemen kaybolur.
+
+#### Okçuluk ve hedefleme
+
+- Parpali ilk modelin dörtte birine küçültüldü. İki türün gövde, kanat ve bacak isabet alanları modelin boyutuna, yönüne ve arazi eğimine uyarlandı.
+- Normal oklar ve Güçlü Atış artık iki konum arasındaki yol boyunca sınanıyor. İlk temas eden hedefe tek kez hasar uygulanıyor. Baş, kalp ve gövde hasar ayrımı korunuyor.
+- İzometrik kamerada **Space** ile otomatik saldırı, hedefin boyutuna göre nişan alıyor. Seçim halkası, seviye etiketi ve can çubuğu da boyuta uyuyor.
+
+#### Ganimet ve harita
+
+- Canavarlardan düşen tüm ekipman ve altınların süresi **45 saniye** oldu. İlk 30 saniye yalnızca canavarı öldüren oyuncu, son 15 saniye diğer oyuncular da ganimeti alabilir.
+- **G** ile ganimeti açmak veya bir kısmını almak süreyi uzatmaz. Süre dolunca kalan ganimet ve efekti silinir, açık ganimet penceresi kapanır.
+- **M** haritasında yakındaki düşmanların işaretçileri ölüm bildirimi gelir gelmez kaldırılıyor. Harita kapalıyken işaretçiler güncellenmiyor.
+
+#### Görüntü ve performans
+
+- Kitin kabuğunda damar, girinti ve yüzey parlaklığı için ayrı PBR haritaları kullanılıyor. Halyomorpha halys’in yüksek çözünürlüklü kalkan dokuları Web Worker ile hazırlanıyor.
+- Uzakta duran yaratıklar toplu çiziliyor. Yakın ve uzak modeller ortak kaynakları kullanıyor. Ok çarpışma hesaplarında geçici nesneler yeniden kullanılıyor.
 
 ### v0.1.119
 
@@ -21,7 +47,7 @@
 
 - Canavarın düştüğü yere 3 metre yaklaşarak **G** ile ganimeti açabilirsin. Eşyaları ve altını ayrı ayrı seçebilir veya **Tümünü Al** ile toplayabilirsin. Çantaya sığmayan ekipman yerde kalır. **Esc** ile veya 4,5 metreden fazla uzaklaşarak pencereyi kapatabilirsin.
 - Her canavar altın bırakır. Ayrıca %25 olasılıkla zırh, kask, ayakkabı, kolye veya küpe düşer. Düşen ekipmanların **%90’ı Nadir, %10’u Kadim** olur. Canavarlar artık iksir, et, deri ve diğer malzemeleri bırakmaz. Kuzu kasaplığı, odunculuk ve balıkçılık ödülleri korunur.
-- İlk 30 saniye yalnızca canavarı öldüren oyuncu ganimeti alabilir. Normal ganimetler 90 saniye, Efsanevi veya Kadim eşya içerenler 180 saniye kalır. Sunucu mesafeyi, sahipliği ve çanta kapasitesini denetler, aynı eşyanın iki kez alınmasını engeller.
+- Canavardan düşen ekipman ve altınları ilk 30 saniye yalnızca canavarı öldüren oyuncu alabilir. Sonraki 15 saniye diğer oyuncular da alabilir. Nadirliği ne olursa olsun 45 saniye içinde alınmayan ganimet, yerdeki efektiyle birlikte kaybolur. Sunucu mesafeyi, sahipliği ve çanta kapasitesini denetler, aynı eşyanın iki kez alınmasını engeller.
 - Yerdeki parlama, kalan en nadir eşyaya göre değişir. Altı nadirlik için ayrı efektler hazırlandı. Efsanevi ve Kadim efektlerini denemek için oyun adresinin sonuna `?ganimet=efsanevi` veya `?ganimet=kadim` ekleyebilirsin. 20 saniyelik önizleme eşya üretmez.
 
 #### Envanter ve satış

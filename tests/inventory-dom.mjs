@@ -26,7 +26,7 @@ test('Envanter: gerçek tarayıcı, Socket.IO, sıralama, kartlar, ganimet ve We
    gear:['a','b'].map((id,i)=>({id,slot:'helmet',name:'Nadir Kask',power:i+1,vitality:5,up:0}))};
   const world={characters:{test:p}};
   const gear={id:'drop',slot:'helmet',name:'Kadim Kask',power:5,up:2,vitality:15};
-  createLoot(world).spawn({x:490,y:385,z:'findikli',name:'Goblin'},p,[{itemId:gear.id,gear,quantity:1}],8,Date.now());
+  createLoot(world).spawn({x:490,y:385,z:'findikli',name:'Parpali'},p,[{itemId:gear.id,gear,quantity:1}],8,Date.now());
   writeFileSync(join(dir,'data/world-save.json'),JSON.stringify(world));
   const loot=read('index.html').match(/<div id="lootHint"[\s\S]*?<\/aside>/)[0];
   const pane=read('index.html').match(/<aside class="inventory-pane">[\s\S]*?<\/aside>/)[0];

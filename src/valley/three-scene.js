@@ -1,3 +1,5 @@
+import {isInsect} from './ballistics.js';
+import {parpaliScale} from './ballistics.js';
 import {LootEffects} from './loot-effects.js';
 import {wolfLevels} from './wolf-levels.js';
 import {performanceConfig as perf} from './frame-budget.js';
@@ -87,7 +89,7 @@ export class RealmScene{
   this.effects=new Effects(this.scene);
   this.loot=new LootEffects(this.scene);
   this.powerShots=new PowerShotLayer();
-  this.actors=new Actors(this.scene,this.surface);this.actors.initNPCs(map);
+  this.actors=new Actors(this.scene,this.surface,Math.min(8,this.renderer.capabilities.getMaxAnisotropy()));this.actors.initNPCs(map);
   this.environment.loaded.then(loaded=>{
    if(this.disposed)return;
    this.environmentTarget=this.environment.reflections(this.renderer);
@@ -301,6 +303,10 @@ export class RealmScene{
   this.receivedAt=performance.now();this.snapshot=data;this.colors=colors;
   for(const model of this.models.values())model.obj.visible=false;
   this.actors.sync(data,colors,this.models,atlas);
+  if(this.actors.removedInsect){
+   this.actors.removedInsect=false;
+   this.lastLabels=0;this.shadowDirty=true;
+  }
   this.powerShots.sync(this);
   this.loot.sync(data?.drops);
   if(data)this.effects.reserve(1+data.players.length);
@@ -364,7 +370,7 @@ export class RealmScene{
   for(const m of mobs){
    if(m.hp<=0)continue;
    const a=m.x/20-30,b=m.y/20-18,h=landHeight(a,b);
-   const head=this.screenPoint(a,h+(m.kind==='lamb'?1.1:2.35),b);if(!head)continue;
+   const head=this.screenPoint(a,h+(m.kind==='lamb'?1.1:2.35*parpaliScale(m)),b);if(!head)continue;
    const hx=head[0],hy=head[1],feet=this.screenPoint(a,h,b);if(!feet)continue;
    const r=Math.max(12,Math.abs(feet[1]-hy)*.35),cy=clamp(y,Math.min(hy,feet[1]),Math.max(hy,feet[1]));
    const d=Math.hypot(hx-x,cy-y);if(d<r&&d<dist){best=m;dist=d}
@@ -413,7 +419,7 @@ export class RealmScene{
   }
   if(this.coverDirty){this.refreshPines();this.coverDirty=false;}
   const moving=p.travel>.0001||p.src?.life?.job||p.src?.effect?.until>clock||this.actors.players.length>1;
-  if(this.shadowDirty||now-this.lastShadow>=(moving?perf.movingShadowMs:perf.idleShadowMs)||!this.lastShadow){
+  if(this.shadowDirty||now-this.lastShadow>=(moving||this.actors.parpaliMoving?perf.movingShadowMs:perf.idleShadowMs)||!this.lastShadow){
    if(this.debug)this.stats.shadows++;
    this.trackShadow(x,ground,z);
    this.renderer.shadowMap.needsUpdate=true;this.lastShadow=now;this.shadowDirty=false;
@@ -485,6 +491,22 @@ export class RealmScene{
   }
   for(const r of this.actors.mobs){
    const q=r.src;
+   if(isInsect(q)){
+    const dx=r.x-p.x,dz=r.y-p.y,selected=q.id===this.hoverId;
+    if(!(q.hp>0)||q.active===false||q.state==='Hidden'||dx*dx+dz*dz>(selected?750*750:400*400))continue;
+    const mark=this.screenPoint(r.a,r.h+2.65*parpaliScale(q),r.b);
+    if(!mark)continue;
+    const x=Math.round(mark[0]),y=Math.round(mark[1]);
+    if(x<0||x>this.canvas.width||y<0||y>this.canvas.height)continue;
+    c.save();c.font='600 13px Vadi, sans-serif';c.textAlign='center';c.lineWidth=3;c.strokeStyle='#23150f';
+    const name=(q.elite?'◆ ':'')+(q.name||'Parpali')+' · Sv. '+q.level;
+    c.strokeText(name,x,y-6);c.fillStyle=selected?'#ffebae':'#eabb73';c.fillText(name,x,y-6);
+    c.fillStyle='#302018';c.fillRect(x-39,y-1,78,6);
+    c.fillStyle=selected?'#ef805b':'#cf5941';c.fillRect(x-38,y,76*clamp(q.hp/q.max,0,1),4);
+    c.restore();
+    this.damageLabel(q.damageEvent,r.a,r.h+3.02*parpaliScale(q),r.b,false);
+    continue;
+   }
    if(q.kind!=='lamb'&&q.id!==this.hoverId&&!(Date.now()-q.damageEvent?.start<2600))continue;
    if(Math.hypot(r.x-p.x,r.y-p.y)>=750)continue;
    let a=r.a,h=r.h,b=r.b;

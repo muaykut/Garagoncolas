@@ -1,3 +1,4 @@
+import {isInsect} from './ballistics.js';
 import {trees,trader} from './life-config.js';
 import * as THREE from 'three';
 import {bounds} from './life-config.js';
@@ -202,6 +203,7 @@ export class GameInterface {
    const [x,y]=at(t.x,t.y);ctx.beginPath();ctx.moveTo(x,y-4);ctx.lineTo(x-3,y+2);ctx.lineTo(x+3,y+2);ctx.fill();
   }
   for(let m of data.mobs||[]){
+   if(isInsect(m)&&(!(m.hp>0)||m.active===false||m.state==='Hidden'||m.state==='Dead'||m.state==='Fade'||(m.x-p.x)**2+(m.y-p.y)**2>400*400))continue;
    let [x,y]=at(m.x,m.y);if(x<0||y<0||x>size||y>size)continue;
    ctx.fillStyle=m.kind==='lamb'?'#fff4bc':'#d27d60';ctx.beginPath();ctx.arc(x,y,3,0,Math.PI*2);ctx.fill();
   }

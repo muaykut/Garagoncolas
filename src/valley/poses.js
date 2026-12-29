@@ -1,4 +1,4 @@
-import {Mesh,hero,lamb,creature} from './world-geometry.js';
+import {Mesh,hero,lamb} from './world-geometry.js';
 import {meshArrays} from '../realm/mesh-arrays.js';
 
 // One batch per appearance and motion. Only adjacent frames are blended on the GPU.
@@ -10,7 +10,6 @@ export function bake({type,color,local,level,state}){
    react:state==='react'?Math.sin(Math.PI*i/4):0,work:state==='work'};
   const mesh=new Mesh();
   if(type==='lamb')lamb(mesh,pose,false);
-  else if(type==='mob')creature(mesh,origin,false,pose);
   else hero(mesh,origin,color,pose,local);
   frames.push(meshArrays(mesh));
  }

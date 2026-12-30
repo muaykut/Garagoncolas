@@ -1,5 +1,6 @@
+import {ores} from './miningConfig.js';
 import {catches} from './fishing.js';
-export const prices={...Object.fromEntries(catches.filter(([,v])=>v.sellPrice).map(([k,v])=>[k,v.sellPrice])),rawhide:8,lambMeat:12,lifeEssence:95,green_wood:6,grilledChop:32};
+export const prices={...Object.fromEntries(ores.map(o=>[o.id,o.sellPrice])),...Object.fromEntries(catches.filter(([,v])=>v.sellPrice).map(([k,v])=>[k,v.sellPrice])),rawhide:8,lambMeat:12,lifeEssence:95,green_wood:6,grilledChop:32};
 
 export const economy={
  baseNadirArmorPrice:40,

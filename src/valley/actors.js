@@ -1,3 +1,4 @@
+import {miningHead} from './woodaxe.js';
 import {createHalysPool} from './halys.js';
 import {isInsect} from './ballistics.js';
 import {ParpaliPool} from './parpali.js';
@@ -275,7 +276,7 @@ export class Actors{
    const pose=this.pose,jump=clamp((clock-(s.jumpAt||0))/760,0,1);
    if(s.cls==='ranger'){
     if(work?.chopping&&!m.axe)m.axe=axe(m.obj.getObjectByName('R_Hand'));
-    if(m.axe)m.axe.visible=!!work?.chopping;
+    if(m.axe){m.axe.visible=!!work?.chopping;miningHead(m.axe,!!work?.mining)}
     if(q.bow)q.bow.visible=!blade&&!work&&!cast;
     if(q.knife)q.knife.visible=!!blade&&!work&&!cast;
    }

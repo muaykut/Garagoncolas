@@ -10,7 +10,7 @@ const effects={
  shard:'Ruh mührünü geliştirmekte kullanılır.',lambMeat:'Kızarmış pirzola hazırlamak için kullanılır.',
  rawhide:'Kuzu kesiminden elde edilen ham post.',green_wood:'Ağaç keserek elde edilen odun.',
  seaweed:'Balık tutarken oltaya takılan yosun.',clam:'Kıyıda avlanan kabuklu deniz canlısı.',
- sudak_fish:'Olta ile yakalanan bir balık.',lifeEssence:'Kasaplık sırasında bulunabilen değerli bir öz.'
+ sudak_fish:'Olta ile yakalanan bir balık.',lifeEssence:'Kasaplık ve odunculuk sırasında bulunabilen değerli bir öz.'
 };
 function delta(value,percent=false){
  if(!value)return '';

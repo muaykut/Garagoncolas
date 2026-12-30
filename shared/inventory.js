@@ -1,10 +1,11 @@
+import {ores} from './miningConfig.js';
 import equipment from './equipment.json' with {type:'json'};
 import materials from './items.json' with {type:'json'};
 import {catches} from './fishing.js';
 import {calculateSellPrice,ranks,rarityOf} from './prices.js';
 
 export const catalog=new Map(equipment.items.map(i=>[i.id,i]));
-const goods=new Map(materials.map(i=>[i.id,i]));
+const goods=new Map([...materials,...ores].map(i=>[i.id,i]));
 const types=['Silah','Zırh / Ekipman','Aksesuar','Alet','Tüketilebilir','Balık / Yiyecek','Malzeme','Görev / Diğer'];
 const labels={attack:'Hasar',armor:'Savunma',maxHp:'Can',maxMana:'Mana',crit:'Kritik şansı',power:'Güç',vitality:'Can'};
 export const slots={head:'Miğfer',helmet:'Miğfer',armor:'Zırh',chest:'Göğüslük',shoulders:'Omuzluk',necklace:'Kolye',weapon:'Ana silah',pants:'Pantolon',boots:'Ayakkabı',ring1:'Yüzük I',ring2:'Yüzük II',offhand:'Yan silah',earrings:'Küpe',seal:'Ruh mührü'};

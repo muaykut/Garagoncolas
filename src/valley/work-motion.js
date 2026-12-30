@@ -17,12 +17,12 @@ function burst(scene){
  points.visible=false;points.frustumCulled=false;scene.add(points);
  let age=1,wood=false;
  return {
-  hit(tool,chop){
+  hit(tool,chop,mining){
    wood=chop;age=0;
    points.position.set(0,chop?.57:.393,chop?.24:0);
    tool.localToWorld(points.position);
-   points.material.color.setHex(chop?0xecc183:0xbba487);
-   points.material.size=chop?.028:.014;
+   points.material.color.setHex(mining?0xffda71:chop?0xecc183:0xbba487);
+   points.material.size=mining?.046:chop?.028:.014;
   },
   update(dt){
    age+=dt;points.visible=age<.34;
@@ -45,7 +45,7 @@ export function workMotion(model,scene){
   const fresh=job&&(!active||chop!==!!job.chopping);
   if(fresh){elapsed=0;lastStrike=-1;chop=!!job.chopping}
   active=!!job;
-  const duration=chop?logging.duration:config.gatherDuration*1000;
+  const duration=job?.duration??(chop?logging.duration:config.gatherDuration*1000);
   if(job){
    elapsed+=dt*1000;
    if(Number.isFinite(job.progress)){
@@ -67,7 +67,7 @@ export function workMotion(model,scene){
   const base=terrainHeight(root.position.x,root.position.z);
   root.position.addScaledVector(offset,w);
   root.position.y+=terrainHeight(root.position.x,root.position.z)-base;
-  const cycles=Math.max(0,elapsed-(chop?130:300))/(chop?760:520);
+  const cycles=Math.max(0,elapsed-(chop?130:300))/(job?.mining?600:chop?760:520);
   const phase=cycles%1;
   const strike=Math.floor(cycles-(chop?.52:.54));
   const swing=ramp(phase,.24,.52)+.18*ramp(phase,.56,.69)-1.18*ramp(phase,.69,1);
@@ -97,6 +97,10 @@ export function workMotion(model,scene){
    const yaw=-1.33+1.01*swing+.14*ramp(phase,.56,.68)*(1-ramp(phase,.69,1));
    rotation.setFromAxisAngle(vertical,yaw).multiply(horizontal);
    goal.set(lerp(-.12,-.297+.297*swing,w),lerp(.97,1.12-.038*swing,w),.314+.101*swing);
+   if(job?.mining){
+    rotation.setFromAxisAngle(new V(1,0,0),.24+1.6*swing);
+    goal.set(-.17,1.42-.54*swing,.23+.31*swing);
+   }
    gripAt(root,'R',goal,rotation,elbow.set(-1,-.52,-.46),job?1:w);
    goal.set(0,-.206,0);root.worldToLocal(model.axe.localToWorld(goal));
    gripAt(root,'L',goal,rotation.multiply(support),elbow.set(1,-.54,-.55),job?1:w);
@@ -114,7 +118,7 @@ export function workMotion(model,scene){
   if(job&&strike>lastStrike){
    lastStrike=strike;
    const tool=chop?model.axe:knife;
-   if(tool&&w>.82&&phase<(chop?.68:.74))fx.hit(tool,chop);
+   if(tool&&w>.82&&phase<(chop?.68:.74))fx.hit(tool,chop,job.mining);
   }
  }
  return {update,dispose:fx.dispose};

@@ -10,6 +10,14 @@
 - Esc açık pencereyi kapatır. Menü değiştirirken ayarların yeniden açılmasını önlemek için kamera kilidinin bırakıldığı an ile Esc işlemi ayrıldı.
 - Nadirlik dağılımı ve güç sıralaması için testler eklendi. Envanter ve kayıt testleri hesap tabanlı girişe uyarlandı.
 
+#### Madencilik
+
+- Fındıklı haritasında 10 Bakır, 7 Demir, 2 Gökdemir ve 1 Kadim olmak üzere 20 damar bulunur. Şehir dışında yer alan damarlar arasında en az 14 metre vardır. M ile haritayı açıp renkli elmasları takip edebilirsin.
+- Her karakter 100 dayanıklılığa sahip Temel Kazma ile başlar. Bakır için Acemi 1, Demir için Acemi 3, Gökdemir için Acemi 6, Kadim için Acemi 10 gerekir. L ile madencilik seviyeni ve ustalığını görebilirsin.
+- Damara 2,5 metre yaklaş ve E ile kazmaya başla. Hareket etmek, zıplamak, hasar almak veya Esc tuşuna basmak kazımı iptal eder. İptal edilen kazım enerji veya dayanıklılık tüketmez.
+- Her damar yalnızca kendi cevherini ve Ham Taş verir. Ustalık arttıkça verim, çift ürün şansı ve enerji tasarrufu artar. Cevherleri Erzakçı Selim’e satabilir ve kazmanı orada onarabilirsin.
+- Kazım sırasında damarı sunucu kilitler. Tükenen damarların yeniden doğma süreleri, meslek ilerlemesi ve kazma dayanıklılığı kaydedilir.
+
 ### v0.1.120
 
 #### Parpali ve Halyomorpha halys

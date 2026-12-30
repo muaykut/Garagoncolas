@@ -6,7 +6,7 @@ const groups=[
  ['attack','Saldır','mouse0'],['knife','Bıçak','mouse2'],
  ['q','Güçlü atış','q'],['e','Atılma','e'],['r','Hançer','r']]],
  ['Etkileşim',[
- ['g','Etkileşim / Ganimet','g'],['butcher','Kasaplık','e'],['chop','Ağaç kes','e'],['j','Olta at / çek',' '],
+ ['g','Etkileşim / Ganimet','g'],['butcher','Kasaplık','e'],['chop','Ağaç kes / Kaz','e'],['j','Olta at / çek',' '],
  ['t','Depo','t'],['1','Can iksiri','1'],['2','Mana iksiri','2'],['3','Pirzola','3']]],
  ['Kamera ve menüler',[
  ['x','İmleç','x'],['v','Kamera modu','v'],['i','Ekipman ve envanter','i'],
@@ -76,6 +76,7 @@ if(typeof window!=='undefined'){
 export const keyLabel=id=>names[bindings[id]]||bindings[id]?.toUpperCase()||id;
 export const bound=(id,key)=>bindings[id]===key;
 export function actionFor(key,life,canFish=false){
+ if(bound('chop',key)&&life?.mine)return 'mine';
  if(bound('chop',key)&&life?.tree)return 'chop';
  if(bound('butcher',key)&&life?.corpse)return 'butcher';
  if(bound('j',key)&&(life?.cast||canFish))return 'j';

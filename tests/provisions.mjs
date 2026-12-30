@@ -1,3 +1,4 @@
+import {mineSites} from '../shared/mine-sites.js';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createValley} from '../server/modules/valley.mjs';
@@ -66,5 +67,18 @@ for(const buff of [false,true]){
  else assert.equal(damage,Math.round(Math.round(base*1.15)*factor));
 }
 assert.deepEqual(a.errors,[]);
+const site=mineSites.find(s=>s.vein.level===1);
+Object.assign(a.v,{x:site.x,y:site.y,drawUntil:0,last:0,currentEnergy:30});
+const payload={nodeId:site.id};
+a.handlers.mine_start(payload);
+await wait(240);
+assert.equal(a.socket.snapshot.me.life.job.mining,site.id);
+a.handlers.mine_cancel(payload);
+assert.equal(a.v.pickaxeDurability,100);
+a.handlers.mine_start(payload);
+await wait(2700);
+assert.equal(a.v.miningXP,15);
+assert.ok(a.p.inventory.copper_ore>=2);
+assert.ok(a.socket.snapshot.me.life.depleted.includes(site.id));
 console.log('OK · cutting, contention, respawn, trade, repair, cooking, buff, auto aim');
 process.exit(0);

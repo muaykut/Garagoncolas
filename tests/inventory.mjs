@@ -84,6 +84,8 @@ const quantities=Object.fromEntries(bagLayout(mixed,()=>false).filter(e=>e.qty).
 assert.deepEqual(quantities,mixed.bag);
 for(const dir of ['asc','desc']){
  const priced=keysFor({...mixed,bagSort:{by:'price',dir}});
- assert.deepEqual(priced.slice(0,3),dir==='asc'?['i:green_wood','i:clam','i:lambMeat']:['g:3','g:2','i:ranger_bow']);
- assert.equal(priced.slice(8).some(k=>k.startsWith('g:')),false);
+ assert.deepEqual(priced.slice(0,3),dir==='asc'?['i:green_wood','i:iron_ore','i:clam']:['g:3','g:2','i:ranger_bow']);
+ const values=priced.map(k=>describe(k.slice(2),mixed.gear.find(g=>'g:'+g.id===k)).price);
+ const sellable=values.filter(v=>v!==null);
+ assert.deepEqual(values,[...sellable.sort((a,b)=>dir==='asc'?a-b:b-a),...Array(values.length-sellable.length).fill(null)]);
 }

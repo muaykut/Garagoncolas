@@ -89,7 +89,7 @@ function movePlayer(p,dx,dy){
 function regionLevel(x,y){return Math.min(60,1+Math.floor(Math.max(0,distanceFromCity(x,y)-cityRadius)/550))}
 const items={shard:'Mana Parçası',ore:'Vaditaşı',essence:'Öz Kristali',relic:'Kadim Mühür'};
 const chatLog=[],chatCursors=new Map(),lastChatAt=new Map();let chatSequence=0;
-const life=new LifeSkillSystem(gearBonus,save);
+const life=new LifeSkillSystem(gearBonus,save,world.mineCooldowns??={});
 let nextMob=0;
 function spawn(z,near){
  const id='parpali_'+(++nextMob);let x,y;
@@ -539,7 +539,7 @@ return function join(socket,profile){
    ranged:!!profile.equipment.weapon&&classes[profile.classId].range>105,inputSeq:0,input:{x:0,y:0},crouch:false,block:false});
  if(!validSort(p.bagSort))delete p.bagSort;
  starterEquipment(p);p.hp=storedHp;if(wallBlocked(p.x,p.y))Object.assign(p,city);const train=town.bind(socket,profile,p);
- delete p.lootNotice;loot.bind(socket,p);
+ delete p.lootNotice;loot.bind(socket,p);life.bindMines(socket,p);
  clients.set(socket,p);chatCursors.set(socket,Math.max(0,chatSequence-20));
  const dispatch=a=>{
   const result=act(p,a);

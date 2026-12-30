@@ -1,3 +1,17 @@
+import {lootConfig as mineralColors} from '../../shared/loot.js';
+import {mineSites} from '../../shared/mine-sites.js';
+import {miningConfig as mining} from '../../shared/miningConfig.js';
+let lastPick='';
+function strikeSound(ctx){
+ if(!ctx||ctx.state!=='running')return;
+ const t=ctx.currentTime;
+ for(const hz of [180,1140,2610]){
+  const o=ctx.createOscillator(),g=ctx.createGain();
+  o.type='triangle';o.frequency.value=hz;g.gain.setValueAtTime(.085,t);
+  g.gain.exponentialRampToValueAtTime(.0001,t+.22);
+  o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+.24);
+ }
+}
 import {lootUI} from './loot-ui.js';
 import {clickRoute} from './click-route.js';
 import {setupFrames} from './frame-settings.js';
@@ -188,7 +202,7 @@ window.addEventListener('pointerdown',()=>{if(window.AudioContext){audio??=new A
 const sounds=new Map();
 function castYaw(){return scene.yaw+Math.PI}
 function readyToCast(p){
- return !p.life.cast&&!p.life.job&&!p.life.tree&&!p.life.corpse&&!p.life.nearTrader&&
+ return !p.life.cast&&!p.life.job&&!p.life.mine&&!p.life.tree&&!p.life.corpse&&!p.life.nearTrader&&
   fishingSpot(p,castYaw());
 }
 function updateLife(p){
@@ -197,7 +211,7 @@ function updateLife(p){
  const knife=p.lifeTool?p.toolDurability+'/'+C.toolMaxDurability:'Yok';
  const remaining=Math.ceil((p.mealUntil-data.serverNow)/1000);
  const food=remaining>0?'  ·  +%15 hasar '+Math.floor(remaining/60)+':'+String(remaining%60).padStart(2,'0'):p.bag.grilledChop?'  ·  ['+keyLabel('3')+'] Pirzola ×'+p.bag.grilledChop:'';
- setText('lifeHud','Enerji '+Math.floor(p.currentEnergy)+'/'+C.maxEnergy+' · Balta '+p.axeDurability+' ['+keyLabel('l')+']'+food);
+ setText('lifeHud','Enerji '+Math.floor(p.currentEnergy)+'/'+C.maxEnergy+' · Kazma '+p.pickaxeDurability+' · Balta '+p.axeDurability+' ['+keyLabel('l')+']'+food);
  setText('rodLife',p.rodDurability+'/'+C.toolMaxDurability);
  setText('axeLife',p.axeDurability+'/'+C.toolMaxDurability);setText('treesCut',p.choppedCount);
  const rank=p.gatheringRank+' '+p.gatheringLevel;
@@ -208,9 +222,23 @@ function updateLife(p){
  setText('fishRank',p.fishingRank+' '+p.fishingLevel+' · '+p.fishingXP+' Deneyim');
  setText('fishCount',p.totalCasts+' / '+Object.values(p.catchesById).reduce((a,b)=>a+b,0));
  const ready=readyToCast(p);
- $('gatherBox').classList.toggle('hidden',!!life.cast||!(ready||life.corpse||life.tree));
+ const ms=life.mining;
+ setText('miningRank',p.miningRank+' '+p.miningLevel+' · '+p.miningXP+'/'+(ms?.next||'∞')+' Deneyim');
+ setText('miningTool',p.pickaxeDurability+'/100 · '+ms?.mastery+' · %'+Math.round(100*ms?.saveChance)+' tasarruf');
+ const vein=mineSites.find(t=>t.id===life.nearMine)?.vein;
+ $('gatherLabel').style.color=vein&&!life.tree&&!life.corpse?mineralColors.profiles.find(t=>t.name===vein.rarity).color:'';
+ $('gatherBox').classList.toggle('hidden',!!life.cast||!(ready||life.corpse||life.tree||vein));
  if(ready){setText('gatherLabel',F.requireRod&&!p.rodDurability?'Oltanı Erzakçı Selim’de onar':'['+keyLabel('j')+'] Olta At');$('gatherBar').hidden=true}
- if(life.tree){
+ if(vein&&!life.tree&&!life.corpse){
+  const info=vein.name+' · '+vein.rarity+' · Acemi '+vein.level;
+  const job=life.job;
+  setText('gatherLabel',job?vein.name+' kazılıyor · Esc ile iptal':!life.mine?info:life.reason?info+' · '+life.reason:'['+keyLabel('chop')+'] Kaz · '+info);
+  $('gatherBar').hidden=!job;$('gatherBar').value=job?.progress||0;
+  if(job){
+   const i=Math.floor((job.progress*job.duration-442)/600);
+   if(i>=0&&lastPick!==life.mine+i){lastPick=life.mine+i;strikeSound(audio)}
+  }else lastPick='';
+ }else if(life.tree){
   setText('gatherLabel',life.job?'Huş kesiliyor · Esc ile iptal':life.reason||keyLabel('chop')+'  Kesilebilir huş · 1 enerji');
   $('gatherBar').hidden=!life.job;$('gatherBar').value=life.job?.progress||0;
  }else if(life.corpse){
@@ -220,7 +248,7 @@ function updateLife(p){
  const n=life.notice;
  if(n&&lastGather!==n.id){
   lastGather=n.id;
-  if(Date.now()-n.at<5000)toast(Object.entries(n.drops).map(([k,v])=>(k==='lambMeat'?'🍖 ':'◆ ')+meta.items[k]+' ×'+v).join(' · ')+'   +'+n.xp+' Toplama Deneyim'+(n.levelUp?'  ↑ '+rank:''));
+  if(Date.now()-n.at<5000)toast(n.error||Object.entries(n.drops).map(([k,v])=>(k==='lambMeat'?'🍖 ':'◆ ')+meta.items[k]+' ×'+v).join(' · ')+'   +'+n.xp+(n.mining?' Madencilik deneyimi':' Toplama deneyimi')+(n.levelUp?'  ↑ '+(n.mining?p.miningRank+' '+p.miningLevel:rank):''));
  }
  for(const m of data.mobs)if(m.kind==='lamb'&&audio&&m.damageEvent&&Date.now()-m.damageEvent.start<400&&sounds.get(m.id)!==m.damageEvent.start){
   sounds.set(m.id,m.damageEvent.start);
@@ -364,7 +392,7 @@ function renderSales(p){
  if(saleKey===key)return;
  saleKey=key;
  setText('saleBalance','Kesende '+p.gold+' altın var. Satmak istediğin miktarı seç.');
- setText('toolStatus','Olta '+p.rodDurability+'/100 · Balta '+p.axeDurability+'/100 · Bıçak '+p.toolDurability+'/100');
+ setText('toolStatus','Kazma '+p.pickaxeDurability+'/100 · Olta '+p.rodDurability+'/100 · Balta '+p.axeDurability+'/100 · Bıçak '+p.toolDurability+'/100');
  $('mend').disabled=p.gold<10||(p.axeDurability===100&&p.toolDurability===100&&p.rodDurability===100);
  drawSales(p,action);
 }
@@ -443,6 +471,12 @@ function drawMap(){
  for(let i=0;i<trees.length;i++){
   const t=trees[i];if(data.me.life?.cut?.includes(t.id))continue;
   const x=t.x*sx,y=t.y*sy;c.beginPath();c.moveTo(x,y-5);c.lineTo(x-4,y+3);c.lineTo(x+4,y+3);c.fill();
+ }
+ const depleted=new Set(data.me.life?.depleted);
+ for(const m of mineSites){
+  const x=m.x*sx,y=m.y*sy;
+  c.fillStyle=depleted.has(m.id)?'#625b50':mineralColors.profiles.find(p=>p.name===m.vein.rarity).color;
+  c.strokeStyle='#281f16';c.beginPath();c.moveTo(x,y-4);c.lineTo(x+3,y);c.lineTo(x,y+4);c.lineTo(x-3,y);c.closePath();c.fill();c.stroke();
  }
  atlasMarkers.draw(c,sx,sy,trader);
  for(let i=0;i<data.players.length;i++){const p=data.players[i];c.fillStyle='#81bde3';c.fillRect(p.x*sx-2,p.y*sy-2,4,4)}
@@ -527,6 +561,7 @@ window.addEventListener('keydown',e=>{
   if(activeTab){closePanel();return}
   const life=data?.me.life;
   if(life?.cast)action('cancel',{id:life.cast.id});
+  else if(life?.job?.mining)socket.emit('mine_cancel',{nodeId:life.mine});
   else if(life?.job)action('cancelGather');
   else openPanel('options');
   return;
@@ -554,6 +589,14 @@ window.addEventListener('keydown',e=>{
  const pull=k==='j';
  if(cast&&pull){reel(cast,action);return}
  if((life?.job||cast)&&['chop','butcher'].includes(k))return;
+ if(k==='mine'&&life.mine){
+  if(window.AudioContext){audio??=new AudioContext();audio.resume().catch(()=>{})}
+  if(!life.job&&!cast){
+   dest=null;pendingRoute=[];sendMovement();
+   socket.emit('mine_start',{nodeId:life.mine});
+  }
+  return;
+ }
  if(life?.tree&&k==='chop'){
   if(!life.reason){dest=null;pendingRoute=[];sendMovement();action('chop',{tree:life.tree})}
   return;
@@ -689,6 +732,7 @@ document.addEventListener('pointerlockchange',()=>{
   if(!aiming||locked()||!active||activeTab||loot.open||!document.hasFocus())return;
   const life=data?.me.life;
   if(life?.cast)action('cancel',{id:life.cast.id});
+  else if(life?.job?.mining)socket.emit('mine_cancel',{nodeId:life.mine});
   else if(life?.job)action('cancelGather');
   else openPanel('options');
  },80);

@@ -132,3 +132,19 @@ export function axe(hand){
  prepareAxe();
  const tool=prototype.clone();mount(tool,'R');hand.add(tool);return tool;
 }
+let pickHead;
+const picks=new WeakMap();
+export function miningHead(tool,on){
+ if(!tool||tool.userData.mining===on)return;
+ tool.userData.mining=on;
+ const blade=tool.getObjectByName('Forged head');
+ if(blade)blade.visible=!on;
+ if(!picks.has(tool)){
+  pickHead??=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3([
+   new T.Vector3(0,.44,-.29),new T.Vector3(0,.55,-.14),new T.Vector3(0,.57,0),
+   new T.Vector3(0,.55,.14),new T.Vector3(0,.42,.34)
+  ]),16,.042,6,false),new T.MeshStandardMaterial({color:0x9ba5aa,metalness:.65,roughness:.36}));
+  const head=pickHead.clone();picks.set(tool,head);tool.add(head);
+ }
+ picks.get(tool).visible=on;
+}

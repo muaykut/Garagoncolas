@@ -1,3 +1,4 @@
+import {Mines} from './mines.js';
 import {isInsect} from './ballistics.js';
 import {parpaliScale} from './ballistics.js';
 import {LootEffects} from './loot-effects.js';
@@ -87,6 +88,7 @@ export class RealmScene{
   this.surface=actorSurface(this.environment.atlas);
   stabilizeCharacter({material:this.surface},this.renderer);
   this.effects=new Effects(this.scene);
+  this.mines=new Mines(this.scene);
   this.loot=new LootEffects(this.scene);
   this.powerShots=new PowerShotLayer();
   this.actors=new Actors(this.scene,this.surface,Math.min(8,this.renderer.capabilities.getMaxAnisotropy()));this.actors.initNPCs(map);
@@ -308,6 +310,7 @@ export class RealmScene{
    this.lastLabels=0;this.shadowDirty=true;
   }
   this.powerShots.sync(this);
+  this.mines.sync(data);
   this.loot.sync(data?.drops);
   if(data)this.effects.reserve(1+data.players.length);
   const p=data?.me||preview;
@@ -321,7 +324,7 @@ export class RealmScene{
   if(this.disposed||!this.ready)return;
   this.disposed=true;this.ready=false;this.terrainWorker?.terminate();
   this.powerShots.dispose();
-  this.loot.dispose();this.effects.dispose();this.actors.dispose();this.sun.shadow.dispose();
+  this.mines.dispose();this.loot.dispose();this.effects.dispose();this.actors.dispose();this.sun.shadow.dispose();
   for(const model of this.models.values())model.locomotion?.dispose();
   disposeTree(this.scene,this.pool);
   this.pool.dispose();this.environment.forest.dispose();this.environment.depth.dispose();this.environment.terrain.dispose();
@@ -406,6 +409,7 @@ export class RealmScene{
   this.view.lookAt(x-s*5*d,ground,z-c*5*d);this.view.updateMatrixWorld();
   }
   this.camera=this.view;
+  this.mines.update(now,this.view);
   this.loot.update(now,this.view);
   this.environment.update(this.view,now*.001,x,z);
   // Bakış güneşe dönerken yalnızca mercek parlamasını yumuşat.

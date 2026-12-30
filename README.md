@@ -1,6 +1,14 @@
-# Garagoncolas · v0.1.120
+# Garagoncolas · v0.1.121
 
 ## Değişiklik günlüğü
+
+### v0.1.121
+
+- Canavarların ekipman düşürme ihtimali %25 olarak kaldı. Düşen ekipmanların %55’i Sıradan, %30’u Seçkin, %13’ü Nadir ve %2’si Kadim. Destansı ve Efsanevi henüz düşmüyor.
+- Yeni parçaların temel eşya gücü Sıradan için 2, Seçkin için 5, Nadir için 7–9 ve Kadim için 15–21 oldu. Önceden edinilen parçalar korundu.
+- G ile ganimeti açıp tekrar G ile tümünü alabilirsin. Tek bir eşya almak için satırına tıkla. Pencere kısayolları düğmelerde gösteriliyor.
+- Esc açık pencereyi kapatır. Menü değiştirirken ayarların yeniden açılmasını önlemek için kamera kilidinin bırakıldığı an ile Esc işlemi ayrıldı.
+- Nadirlik dağılımı ve güç sıralaması için testler eklendi. Envanter ve kayıt testleri hesap tabanlı girişe uyarlandı.
 
 ### v0.1.120
 

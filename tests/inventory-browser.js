@@ -55,7 +55,7 @@ function renderGlows(){
 }
 async function run(){
  renderGlows();
- const joined=await socket.timeout(4000).emitWithAck('select_class',{mode:'login',name:'Deneme',password:'test123'});
+ const joined=await socket.timeout(4000).emitWithAck('select_class',{username:'tester',characterId:'test',password:'test123'});
  check(!joined.error,joined.error);
  await until(()=>me);
  const initial=JSON.stringify([me.bag,me.gear,me.kit,me.equipment]);
@@ -129,7 +129,8 @@ async function run(){
  helm.click();
  await until(()=>me.gear.some(g=>g.id==='drop')&&!panel.textContent.includes('Kadim Kask'));
  check(!me.bag.green_wood&&me.gold===gold+720,'Seçimli alma');
- document.getElementById('lootAll').click();
+ check(document.getElementById('lootAll').textContent.includes('[G]'),'G kısayolu');
+ loot.takeAll();
  await until(()=>panel.hidden&&me.gold===gold+728&&!me.bag.green_wood);
  check(!released&&!loot.open,'Ganimet kapanışı');
  results.push('Ganimet seçimi ve tümünü alma');

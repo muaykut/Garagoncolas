@@ -30,7 +30,7 @@ import {townUI,interact} from './town-ui.js';
 let character=null,block=false,crouch=false;
 const locked=()=>document.pointerLockElement===$('game');
 // Native Escape may release the pointer before keydown, or consume the key.
-let aiming=false,unlockTimer,requesting=false;
+let aiming=false,unlockTimer,requesting=false,ignoreUnlockUntil=0;
 function aimState(on){
  aiming=on;
  $('reticle').hidden=!on;
@@ -341,6 +341,8 @@ function openPanel(tab){
  stopInput();if(data)update();if(data&&tab==='atlas'){atlasMarkers.center.set(data.me.x,data.me.y);drawMap()}
 }
 function closePanel(resume=true){
+ clearTimeout(unlockTimer);
+ if(activeTab)ignoreUnlockUntil=performance.now()+300;
  $('saleDialog').close();
  hideCard();
  const restore=restorePanelLock;
@@ -501,7 +503,15 @@ function typing(target){
  return target?.isContentEditable||target?.matches?.('textarea,select,input:not([type=checkbox]):not([type=range])');
 }
 window.addEventListener('keydown',e=>{
- if(e.target===$('bagOrder')&&e.key==='Escape'){$('bagOrder').blur();return}
+ if(e.key==='Escape'&&active&&!editor.waiting&&!discardDialog.open&&!$('saleDialog').open&&(loot.open||activeTab)){
+  e.preventDefault();e.stopPropagation();
+  clearTimeout(unlockTimer);
+  if(!e.repeat){
+   ignoreUnlockUntil=performance.now()+300;
+   if(loot.open)loot.close();else closePanel();
+  }
+  return;
+ }
  if(!active||discardDialog.open||$('saleDialog').open||editor.waiting||typing(e.target)||e.isComposing)return;
  const key=physical(e);
  const k=actionFor(key,data?.me.life,!activeTab&&bound('j',key)&&!!data?.me.life&&readyToCast(data.me));
@@ -509,7 +519,7 @@ window.addEventListener('keydown',e=>{
  if(e.repeat){if(k)e.preventDefault();return}
  if(loot.open&&!movementKeys.has(k)){
   e.preventDefault();
-  if(key==='escape'||k==='g')loot.close();
+  if(k==='g')loot.takeAll();
   return;
  }
  if(key==='escape'){
@@ -673,9 +683,10 @@ document.addEventListener('pointerlockchange',()=>{
  }
  stopInput();
  if(!aiming){mouse=null;return}
+ if(loot.open||activeTab||performance.now()<ignoreUnlockUntil)return;
  // Wait for a possible Escape keydown before handling a native unlock.
  unlockTimer=setTimeout(()=>{
-  if(!aiming||locked()||!active||activeTab||!document.hasFocus())return;
+  if(!aiming||locked()||!active||activeTab||loot.open||!document.hasFocus())return;
   const life=data?.me.life;
   if(life?.cast)action('cancel',{id:life.cast.id});
   else if(life?.job)action('cancelGather');

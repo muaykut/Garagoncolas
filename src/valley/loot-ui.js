@@ -20,7 +20,11 @@ export function lootUI(socket,release,resume){
   if(restore)resume();
  }
  $('lootClose').onclick=()=>close();
- $('lootAll').onclick=()=>{if(current)socket.emit('loot_take_all',{dropId:current})};
+ function takeAll(){
+  if(!current||panel.hidden||$('lootAll').disabled)return;
+  socket.emit('loot_take_all',{dropId:current});
+ }
+ $('lootAll').onclick=takeAll;
  socket.on('loot_opened',({dropId})=>{
   if(dropId!==pending)return;
   pending=null;current=dropId;hint.hidden=true;release();
@@ -70,6 +74,7 @@ export function lootUI(socket,release,resume){
   const distant=lootDistance(p,d)>lootConfig.lootInteractRange;
   $('lootRange').hidden=!distant;
   $('lootAll').disabled=distant;
+  $('lootAll').textContent='Tümünü Al ['+keyLabel('g')+']';
   const key=JSON.stringify([d.dropId,d.items,d.gold,p.equipped,p.equipment,p.kit,distant]);
   if(signature===key)return;
   signature=key;hideCard();list.replaceChildren();
@@ -88,7 +93,7 @@ export function lootUI(socket,release,resume){
   effects.sync(drops);
   update({me:data.me,drops,serverNow:now},null,blocked);
  }
- return {update,close,expire,get open(){return !!current},
+ return {update,close,takeAll,expire,get open(){return !!current},
   interact(){
    if(!target||hint.hidden)return false;
    pending=target.dropId;socket.emit('loot_open',{dropId:pending});return true;

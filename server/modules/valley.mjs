@@ -1,4 +1,4 @@
-import {monsterSlots,rollMonsterRarity} from '../../shared/loot.js';
+import {monsterSlots,rollMonsterRarity,gearStats} from '../../shared/loot.js';
 import {createLoot} from './loot.mjs';
 import {validSort,bagLayout,bagFilters} from '../../shared/inventory.js';
 import {createCollision} from '../../shared/collision.js';
@@ -311,9 +311,8 @@ function act(p,a,contact=null){
    const drops=[];
    const rarity=rollMonsterRarity();
    if(rarity){
-    const scale=rarity==='Kadim'?3:1;
     const slot=monsterSlots[Math.floor(Math.random()*monsterSlots.length)];
-    const g={id:randomUUID(),slot,rarity,name:rarity+' '+slotNames[slot],power:scale*(1+Math.floor(Math.random()*3)),vitality:scale*5,up:0};
+    const g={id:randomUUID(),slot,rarity,name:rarity+' '+slotNames[slot],...gearStats(rarity),up:0};
     drops.push({itemId:g.id,gear:g,quantity:1});
    }
    while(p.xp>=xpNeeded(p.level)){p.xp-=xpNeeded(p.level);p.level++;p.hp=maxhp(p)}

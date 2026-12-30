@@ -33,6 +33,9 @@ export async function checkPointer(){
    else await key(close);
    check(panels.classList.contains('hidden')&&current===canvas,open+' failed to restore shoulder lock');
   }
+  await key('Escape');await key('i');await key('Escape');
+  await new Promise(resolve=>setTimeout(resolve,150));
+  check(panels.classList.contains('hidden')&&current===canvas,'Esc reopened settings');
   await key('i');await key('m');await key('Escape');
   check(current===canvas,'tab change lost lock');
   await key('Enter');await key('Escape');

@@ -2,7 +2,13 @@ import {ranks} from './prices.js';
 
 export const monsterSlots=['armor','helmet','boots','necklace','earrings'];
 export const lootConfig={
- equipmentChance:.25,kadimChance:0.1,
+ equipmentChance:.25,
+ tiers:{
+  'Sıradan':{weight:55,min:1,max:1,vitality:1},
+  'Seçkin':{weight:30,min:2,max:2,vitality:3},
+  'Nadir':{weight:13,min:3,max:4,vitality:5},
+  'Kadim':{weight:2,min:6,max:9,vitality:15}
+ },
  lootInteractRange:3,lootCloseRange:4.5,tolerance:.2,ownerLockSec:30,
  lootLifetimeSec:45,maxActiveDrops:128,
  bagSlots:180,viewRange:65,
@@ -18,7 +24,17 @@ export const lootConfig={
 // The second draw is conditional on a successful equipment roll.
 export function rollMonsterRarity(random=Math.random){
  if(random()>=lootConfig.equipmentChance)return null;
- return random()<lootConfig.kadimChance?'Kadim':'Nadir';
+ const roll=random()*100;
+ let cumulative=0;
+ for(const [name,tier] of Object.entries(lootConfig.tiers)){
+  cumulative+=tier.weight;
+  if(roll<cumulative)return name;
+ }
+ throw Error('Nadirlik ağırlıkları toplamı 100 olmalı');
+}
+export function gearStats(rarity,random=Math.random){
+ const {min,max,vitality}=lootConfig.tiers[rarity];
+ return {power:min+Math.floor(random()*(max-min+1)),vitality};
 }
 export const lootRank=items=>items.reduce((rank,e)=>Math.max(rank,ranks.indexOf(e.rarity)),0);
 export const lootDistance=(p,d)=>Math.hypot(p.x-d.position.x,p.y-d.position.y)/20;

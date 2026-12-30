@@ -1,0 +1,16 @@
+.hud #sovereign{
+ position:absolute;top:max(45px,calc(72 * var(--u)));left:50%;transform:translateX(-50%);
+ width:min(39vw,510px);padding:6px 25px 10px;text-align:center;pointer-events:none;
+ background:linear-gradient(90deg,transparent,#081015d9 17% 83%,transparent);
+ color:#f7e3bf;text-shadow:0 2px 4px #000;
+}
+.hud #sovereign strong{font:600 clamp(15px,1.25vw,22px) Hisar,serif;letter-spacing:.16em}
+.hud #sovereign b{font:normal 11px Vadi,sans-serif;position:absolute;right:12%;top:11px;color:#e2d0ae}
+.hud #sovereign div{position:relative;margin:4px auto;width:87%;height:8px;background:#261418;border:1px solid #c29d60;box-shadow:0 1px 4px #000}
+.hud #sovereign div:before,.hud #sovereign div:after{content:'';width:8px;height:8px;position:absolute;background:#efcd89;transform:rotate(45deg);top:-1px;z-index:1}
+.hud #sovereign div:before{left:-5px}.hud #sovereign div:after{right:-5px}
+.hud #sovereign i{display:block;height:100%;transform-origin:left;background:linear-gradient(#e28d5f,#a62e1d 45%,#661815)}
+.hud #sovereign small{font:500 clamp(10px,.93vw,14px) Vadi,sans-serif;color:#ffe2a0;white-space:pre-wrap}
+@media(max-width:900px){.hud #sovereign b{display:none}.hud #sovereign{width:46vw;padding-inline:5px}}
+
+body.throne-intro #reticle{visibility:hidden}

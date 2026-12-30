@@ -1,0 +1,28 @@
+{
+  "name": "garagoncolas-boss-island-demo",
+  "version": "0.1.120",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "node launch.mjs",
+    "start": "node launch.mjs",
+    "test": "node --test tests/*.mjs",
+    "build": "tsc --noEmit && vite build"
+  },
+  "dependencies": {
+    "concurrently": "^9.1.2",
+    "express": "^4.21.2",
+    "mongodb": "^8.0.0",
+    "socket.io": "^4.8.1",
+    "socket.io-client": "^4.8.1",
+    "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.170.0",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.5"
+  }
+}

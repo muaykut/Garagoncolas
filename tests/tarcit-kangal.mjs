@@ -1,0 +1,71 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createHunter} from '../server/tarcit-ai.mjs';
+import {createEncounter} from '../server/tarcit.mjs';
+import {TarcitKangalMiniboss} from '../src/boss/TarcitKangalMiniboss.js';
+import {TarcitKangalSkill} from '../src/boss/TarcitKangalSkill.js';
+import {selectedTarget} from '../src/valley/controls.js';
+import {Scene,Group,AdditiveBlending} from 'three';
+const player=(z,x=0)=>({x:600+20*x,y:360+20*z,hp:140});
+test('Kangal: one summon at half health, after standing repulse, permanent aura and doubled damage',()=>{
+ const s={hp:601,max:1200},ai=createHunter(s,{x:600,y:360}),p=player(12);
+ ai.update(0,[p]);ai.update(450,[p]);const attack=s.fight.attack;
+ assert.equal(s.fight.kangal,undefined);assert.equal(attack.type,'charge');
+ s.hp=600;ai.update(500,[p]);
+ assert.equal(s.fight.attack,null);assert.equal(s.fight.kangal,undefined);
+ ai.update(2699,[p]);assert.equal(s.damageMultiplier,undefined);assert.equal(p.hp,140);
+ ai.update(2700,[p]);
+ const k=s.fight.kangal;assert.equal(k.max,300);assert.equal(k.hp,300);
+ assert.notEqual(s.fight.attack,attack);assert.equal(s.damageMultiplier,2);assert.ok(s.holyAuraActive);
+ assert.equal(ai.spirit.applyDamageToKangal(500,2710),300);
+ assert.equal(k.phase,'dead');assert.equal(ai.spirit.applyDamageToKangal(10),0);
+ ai.update(2750,[p]);assert.equal(s.fight.attack.type,'cleave');
+ ai.update(4750,[p]);assert.equal(p.hp,140-2*24);assert.equal(s.fight.kangal,k);
+ assert.equal(k.hp,0);assert.ok(s.holyAuraActive);assert.equal(s.damageMultiplier,2);
+ ai.cancel();assert.equal(s.damageMultiplier,undefined);assert.equal(s.holyAuraActive,undefined);
+});
+test('Kangal: independent arrow target, no immunity, no respawn until reset',()=>{
+ const boss=createEncounter(),p=player(12);
+ const shot=(t,d)=>boss.strike(t,{x:0,y:36.62,z:4},{x:0,y:36.62,z:-1},d);
+ boss.update(0,[p]);boss.update(8100,[p]);assert.ok(shot(8100,600));
+ boss.update(10300,[p]);
+ const k=boss.state.fight.kangal,aim=boss.aim(10300,'kangal');
+ assert.ok(aim);assert.equal(selectedTarget({me:p,mobs:[{...aim,id:'kangal',hp:k.hp}]},null,true),'kangal');
+ const dogShot=(amount)=>boss.strike(10350,{x:k.x,y:36.15,z:k.z+3},{x:k.x,y:36.15,z:k.z-1},amount);
+ assert.ok(dogShot(70));assert.equal(k.hp,230);assert.equal(boss.state.hp,600);
+ assert.ok(shot(10400,45));assert.equal(boss.state.hp,555);
+ assert.ok(dogShot(230));assert.equal(boss.aim(10450,'kangal'),null);
+ boss.update(11200,[p]);assert.equal(k.hp,0);assert.equal(boss.state.damageMultiplier,2);
+ assert.ok(shot(11200,555));assert.equal(boss.state.hp,0);
+ assert.equal(boss.state.fight,undefined);assert.equal(boss.state.damageMultiplier,undefined);
+ boss.update(11300,[]);assert.deepEqual(boss.state,{start:null,hp:1200,max:1200});
+});
+test('Kangal: flank, leap, roar, dodge, collision and owner death',()=>{
+ const state={hp:500,max:1200},f={x:0,z:0,angle:0},dog=new TarcitKangalMiniboss();
+ const p=player(9),phases=new Set();
+ dog.spawn({state,f,now:0});
+ assert.equal(dog.spawn({state,f,now:1}),false);
+ p.effect={kind:'dodge',until:11200};
+ for(let now=50;now<=8000;now+=50){
+  dog.update(.05,{now,players:[p],f});phases.add(f.kangal.phase);
+  assert.ok(Math.hypot((p.x-600)/20-f.kangal.x,(p.y-360)/20-f.kangal.z)>=1.049);
+ }
+ assert.equal(p.hp,140);
+ for(const phase of ['flank','bite','pounce','roar'])assert.ok(phases.has(phase),phase);
+ for(let now=9050;now<13000;now+=50)dog.update(.05,{now,players:[p],f});
+ assert.ok(p.hp<140);const hp=p.hp;dog.onTarcitDeath();
+ dog.update(2,{now:16000,players:[p],f});assert.equal(p.hp,hp);
+ assert.equal(f.kangal,undefined);dog.dispose();
+});
+test('Kangal: independent dissolve leaves the owner aura until cleanup',()=>{
+ const scene=new Scene(),root=new Group(),v=new TarcitKangalSkill(scene,{root});
+ const f={kangal:{x:0,z:1,angle:0,start:100,hp:300,phase:'flank'}};
+ v.sync(f,1200,{});v.update(.016);assert.ok(v.spirit.root.visible);
+ Object.assign(f.kangal,{phase:'dead',hp:0,deadAt:1300,duration:.8});
+ root.position.set(2,35,5);v.sync(f,2200,{});v.update(.016);
+ assert.equal(v.spirit.root.visible,false);assert.ok(v.mantle.material.uniforms.power.value>0);
+ assert.ok(v.halo.position.equals(root.position));
+ v.group.traverse(m=>{if(m.material){assert.equal(m.material.depthWrite,false);assert.equal(m.material.blending,AdditiveBlending)}});
+ v.sync(null,2300,{});assert.equal(v.group.visible,false);
+ v.dispose();assert.equal(scene.children.length,0);
+});

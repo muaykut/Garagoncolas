@@ -24,7 +24,7 @@ import {fishingHUD,reel} from './fishing.js';
 import {fishing as F} from '../../shared/fishing.js';
 import {bladeTarget,limitPitch} from './aiming.js';
 import {updateAbilities} from './abilities.js';
-import {modes,nearestIsoEnemy,selectedTarget,movementFilter} from './controls.js';
+import {sprintTap,modes,nearestIsoEnemy,selectedTarget,movementFilter} from './controls.js';
 import {config as C,bounds,trader,trees} from './life-config.js';
 import {GameInterface} from './ui-interface.js';
 const $=id=>document.getElementById(id);
@@ -528,8 +528,9 @@ $('support').onclick=support;
 $('ultimate').onclick=()=>hit(true,'r');
 $('hit').onclick=()=>hit(false);$('skill').onclick=()=>hit(true);
 const editor=setupBindings(()=>refreshKeys());
-const held=new Map();
+const held=new Map(),sprint=sprintTap();
 function stopInput(){
+ sprint.reset();
  keys.clear();held.clear();dest=pendingService=orbit=null;pendingRoute=[];block=false;
  sendMovement();
 }
@@ -617,7 +618,14 @@ window.addEventListener('keydown',e=>{
  if(k==='c'){crouch=!crouch;sendMovement();return}
  if(k==='x'){if(aiming)release();else lock();return}
  if(k==='v'){setMode(scene.tactical?'shoulder':'iso');if(!scene.tactical)lock();return}
- if(movementKeys.has(k)){held.set(key,k);keys.add(k);sendMovement();return}
+ if(movementKeys.has(k)){
+  held.set(key,k);keys.add(k);sendMovement();
+  if(k==='shift'){
+   if(loot.open||life?.job||cast||!bound('control',key))sprint.reset();
+   else if(sprint.press(performance.now()))dodge();
+  }
+  return;
+ }
  if(k==='jump'&&!scene.tactical){crouch=false;action('jump');return}
  if(k==='attack')hit(false);
  if(k==='knife')knife();
@@ -634,6 +642,7 @@ $('dodge').onclick=dodge;
 window.addEventListener('keyup',e=>{
  const key=physical(e),k=held.get(key);
  if(!k)return;
+ if(k==='shift')sprint.release(performance.now());
  held.delete(key);keys.delete(k);
  if(movementKeys.has(k))sendMovement();
 });
@@ -687,6 +696,7 @@ function refreshKeys(){
   el.title=el.title.split(' · ')[0]+' · '+keyLabel(id);
   const tag=el.querySelector('small');if(tag)tag.textContent=keyLabel(id);
  }
+ $('dodge').title='Kaçınma · '+keyLabel('control')+(keyLabel('control')===keyLabel('shift')?' tuşuna yön seçerek iki kez bas':'');
  $('openMap').title='Dünya haritası · '+keyLabel('m');
  $('kitchen').textContent='Mutfağa geç · '+keyLabel('f');
  $('shoulderHint').textContent=keyLabel('g')+' · Etkileşim　'+keyLabel('v')+' · Kamera　Esc · Ayarlar';

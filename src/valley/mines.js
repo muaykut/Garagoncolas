@@ -16,7 +16,9 @@ function prototype(v){
  const height=[.58,.81,1.05,0,0,1.24][rank];
  const body=cluster(rank===1?new T.DodecahedronGeometry():new T.IcosahedronGeometry(1,rank?0:1),[
  [0,.17,0,.8,height,.73,.16],[-.51,.12,.14,.52,height*.75,.56,.47],
- [.45,.11,-.2,.58,height*.7,.6,-.34],[.35,.04,.51,.45,.33,.37,.4]]);
+ [.45,.11,-.2,.58,height*.7,.6,-.34],[.35,.04,.51,.45,.33,.37,.4],
+ [-.92,.09,-.22,.29,.21,.23,-.22],[.7,.09,.64,.23,.18,.28,.38],
+ [.84,.1,.29,.22,.25,.28,-.51],[-.45,.09,-.7,.28,.22,.25,.23]]);
  const stone=new T.Mesh(body,new T.MeshStandardMaterial({color:rank===0?0x786459:rank===1?0x494e54:0x353346,flatShading:true,roughness:.94}));
  const pieces=[];
  for(let i=0;i<13;i++){
@@ -25,7 +27,7 @@ function prototype(v){
   pieces.push([x,.15+height*(.86-.68*r),z,rank===1?.063:.13,rank===0?.17:rank===1?.41:.32+height*(i%3)*.15,rank===1?.08:.15,-x*.96]);
  }
  const gem=cluster(rank===0?new T.DodecahedronGeometry():new T.OctahedronGeometry(),pieces);
- const metal=new T.Mesh(gem,new T.MeshStandardMaterial({color:rank?tint:0xd1814c,emissive:rank?tint:0x9a4920,emissiveIntensity:rank<2?.22:.63,metalness:.44,roughness:.33,flatShading:true}));
+ const metal=new T.Mesh(gem,new T.MeshStandardMaterial({color:rank?tint:0xd1814c,emissive:rank?tint:0x9a4920,emissiveIntensity:rank<2?.11:.31,metalness:.44,roughness:.33,flatShading:true}));
  const geo=new T.BufferGeometry(),xyz=[];
  for(let i=0;i<(rank>=2?14:5);i++)xyz.push(.68*Math.sin(i*8),i*.065,.68*Math.cos(i*8));
  geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
@@ -60,8 +62,10 @@ export class Mines{
   if(local?.mining)jobs.set(local.mining,local);
   for(const n of this.nodes){
    const {obj,site}=n,spent=empty.has(site.id);
-   n.job=jobs.get(site.id);n.at=performance.now();
-   for(let i=1;i<obj.children.length;i++)obj.children[i].visible=!spent;
+   if(n.spent!==spent)n.next=0;
+   n.spent=spent;n.job=jobs.get(site.id);n.at=performance.now();
+   obj.children[1].visible=!spent;
+   if(spent)for(let i=2;i<obj.children.length;i++)obj.children[i].visible=false;
    const progress=n.job?.progress||0;
    obj.scale.set(spent?.74:1,spent?.23:1-Math.floor(progress*5)*.07,spent?.74:1);
    if(!n.job)obj.rotation.z=0;
@@ -76,6 +80,8 @@ export class Mines{
    obj.visible=dist<54;
    if(!obj.visible)continue;
    const dust=obj.children[2],phase=t*.001+site.a;
+   dust.visible=!n.spent&&dist<14;
+   if(obj.children[3])obj.children[3].visible=!n.spent&&dist<11;
    dust.rotation.y=phase*.5;dust.position.y=.3+.37*(phase-Math.floor(phase));
    if(job){
     const dt=(job.progress*job.duration+performance.now()-n.at-442)%600;

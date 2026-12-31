@@ -4,6 +4,11 @@
 
 ### v0.1.121
 
+- Canavarlardan ve başarılı kasaplık, odunculuk, madencilik, balıkçılık veya üretim işlemlerinden %2 olasılıkla 1 Mana Parçası çıkar. Canavar ganimetini G ile topla. Meslek bonusu çantada yer varsa doğrudan eklenir.
+- Canavarlar ayrı zamanlarda bekler ve doğuş noktaları çevresinde farklı yön, hız ve mesafelerde dolaşır.
+- Yön seçip Shift’e çift basınca karakter kaçınır. Shift basılıyken koşar. Çevik Atılma E tuşundadır.
+
+- 1–4. seviye normal canavarlar yalnızca hasar verene karşılık verir. 5. seviyeden itibaren normal canavarlar ve her seviyedeki Elitler görüşte saldırır. İsimlikler tehlikeyi renk ve simgeyle gösterir. Hedef köye girince veya takip sınırını aşınca canavar doğduğu yere döner.
 - Canavarların ekipman düşürme ihtimali %25 olarak kaldı. Düşen ekipmanların %55’i Sıradan, %30’u Seçkin, %13’ü Nadir ve %2’si Kadim. Destansı ve Efsanevi henüz düşmüyor.
 - Yeni parçaların temel eşya gücü Sıradan için 2, Seçkin için 5, Nadir için 7–9 ve Kadim için 15–21 oldu. Önceden edinilen parçalar korundu.
 - G ile ganimeti açıp tekrar G ile tümünü alabilirsin. Tek bir eşya almak için satırına tıkla. Pencere kısayolları düğmelerde gösteriliyor.
@@ -12,7 +17,7 @@
 
 #### Madencilik
 
-- Fındıklı haritasında 10 Bakır, 7 Demir, 2 Gökdemir ve 1 Kadim olmak üzere 20 damar bulunur. Şehir dışında yer alan damarlar arasında en az 14 metre vardır. M ile haritayı açıp renkli elmasları takip edebilirsin.
+- Fındıklı haritasında 4 Bakır, 3 Demir, 1 Gökdemir ve 1 Kadim olmak üzere 9 damar bulunur. Damarlar şehir dışında doğal kayaların yakınında, birbirinden en az 24 metre uzakta yer alır. Parıltılar yaklaştığında görünür. M ile haritayı açıp renkli elmasları takip edebilirsin.
 - Her karakter 100 dayanıklılığa sahip Temel Kazma ile başlar. Bakır için Acemi 1, Demir için Acemi 3, Gökdemir için Acemi 6, Kadim için Acemi 10 gerekir. L ile madencilik seviyeni ve ustalığını görebilirsin.
 - Damara 2,5 metre yaklaş ve E ile kazmaya başla. Hareket etmek, zıplamak, hasar almak veya Esc tuşuna basmak kazımı iptal eder. İptal edilen kazım enerji veya dayanıklılık tüketmez.
 - Her damar yalnızca kendi cevherini ve Ham Taş verir. Ustalık arttıkça verim, çift ürün şansı ve enerji tasarrufu artar. Cevherleri Erzakçı Selim’e satabilir ve kazmanı orada onarabilirsin.

@@ -1,6 +1,6 @@
 import {miningConfig as M,ores} from '../../shared/miningConfig.js';
 import {mineSites} from '../../shared/mine-sites.js';
-import {lootConfig} from '../../shared/loot.js';
+import {lootConfig,rollManaShard} from '../../shared/loot.js';
 import {bagLayout} from '../../shared/inventory.js';
 import {describe} from '../../shared/inventory.js';
 import {calculateSellPrice} from '../../shared/prices.js';
@@ -50,6 +50,12 @@ function fits(p,drops){
  }
  return bagLayout({...p,gear:p.gear||[],bag},(q,g)=>q.equipped===g.id||q.equipment?.[g.slot]===g.id).length<=lootConfig.bagSlots;
 }
+// Reserve slots for the primary reward before rolling the bonus.
+export function awardManaShard(p){
+ if(!rollManaShard()||!fits(p,{shard:1}))return false;
+ p.bag.shard=(p.bag.shard||0)+1;
+ return true;
+}
 function butcher(p,stats){
  const t=Math.min(1,stats.mastery/C.masteryCap),drops={};
  for(const [key,row] of Object.entries(profile)){
@@ -73,6 +79,7 @@ function chop(p,stats){
 }
 function reward(p,stats,drops,xp){
  for(const [key,n] of Object.entries(drops))p.bag[key]=(p.bag[key]||0)+n;
+ if(awardManaShard(p))drops.shard=1;
  if(C.requireEnergy&&Math.random()>=stats.saveChance)p.currentEnergy-=C.energyCost;
  let i=index(p),old=i;
  p.gatheringXP+=xp;
@@ -240,6 +247,7 @@ export class LifeSkillSystem{
   if(item!=='nothing'){
    p.bag[item]=(p.bag[item]||0)+1;
    p.catchesById[item]=(p.catchesById[item]||0)+1;
+   if(q!=='miss'&&awardManaShard(p))s.result.shard=1;
   }
   if(F.requireRod)p.rodDurability--;
   p.fishingXP+=xp;
@@ -289,6 +297,7 @@ export class LifeSkillSystem{
     this.cancel(p,now);
     m.until=this.cooldowns[m.id]=now+v.respawn*1000;
     for(const [key,n] of Object.entries(drops))p.bag[key]=(p.bag[key]||0)+n;
+    if(awardManaShard(p))drops.shard=1;
     if(M.requireEnergy&&Math.random()>=saveChance)p.currentEnergy--;
     if(p.pickaxeDurability>0)p.pickaxeDurability--;
     p.minedCountByRarity[v.rarity]=(p.minedCountByRarity[v.rarity]||0)+1;

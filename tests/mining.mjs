@@ -2,12 +2,12 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {Scene,PerspectiveCamera} from 'three';
 import {miningConfig as M,ores,quotas} from '../shared/miningConfig.js';
-import {mineSites,validSite} from '../shared/mine-sites.js';
+import {mineSites,validSite,generateMineSites} from '../shared/mine-sites.js';
 import {LifeSkillSystem,initLife} from '../server/modules/life-system.js';
 import {compareStats,describe,bagLayout} from '../shared/inventory.js';
 import {calculateSellPrice} from '../shared/prices.js';
 import {rollMonsterRarity} from '../shared/loot.js';
-import {terrainHeight,trailZ,townCollision} from '../src/valley/world-geometry.js';
+import {forestSites,terrainHeight,trailZ,townCollision} from '../src/valley/world-geometry.js';
 import {Mines} from '../src/valley/mines.js';
 import {cardHTML} from '../src/valley/item-card.js';
 import {actionFor} from '../src/valley/keybinds.js';
@@ -21,16 +21,24 @@ function setup(){
  return {life,m,p,saved};
 }
 test('Fındıklı yerleşimi ve altı damar tanımı',()=>{
- assert.equal(mineSites.length,20);
- assert.deepEqual(M.veins.map(v=>v.spawnWeight),[50,35,10,5,0,0]);
- assert.deepEqual(M.veins.map(v=>mineSites.filter(m=>m.vein===v).length),[10,7,2,1,0,0]);
+ assert.equal(mineSites.length,9);
+ assert.deepEqual(M.veins.map(v=>v.spawnWeight),[45,33,11,11,0,0]);
+ assert.deepEqual(M.veins.map(v=>mineSites.filter(m=>m.vein===v).length),[4,3,1,1,0,0]);
  assert.ok(M.veins.slice(-2).every(v=>!v.enabled));
  assert.throws(()=>quotas({...M,veins:M.veins.slice(1)}));
+ assert.deepEqual(generateMineSites(),mineSites);
+ const rocks=[];
+ for(let i=0;i<6;i++)for(let j=0;j<4;j++)for(const t of forestSites(i,j))if(t.kind<.18)rocks.push(t);
  for(const m of mineSites){
+  assert.ok(rocks.some(r=>Math.hypot(r.x-m.a,r.z-m.b)<=4));
+  assert.ok([0,Math.PI/2,Math.PI,Math.PI*1.5].some(angle=>{
+   const x=m.a+2*Math.cos(angle),z=m.b+2*Math.sin(angle);
+   return !townCollision.hit((x+30)*20,(z+18)*20,0,0)&&terrainHeight(x,z)>-.42&&Math.abs(terrainHeight(x,z)-terrainHeight(m.a,m.b))<1;
+  }));
   assert.ok(validSite(m.a,m.b)&&!townCollision.hit(m.x,m.y,0,0));
   assert.ok(Math.hypot(m.a+12,m.b)>=30&&Math.abs(m.b-trailZ(m.a))>=4);
   assert.ok(terrainHeight(m.a,m.b)>-.58);
-  for(const t of mineSites)if(m!==t)assert.ok(Math.hypot(m.a-t.a,m.b-t.b)>=14);
+  for(const t of mineSites)if(m!==t)assert.ok(Math.hypot(m.a-t.a,m.b-t.b)>=24);
  }
 });
 test('Canavar tablosu %25 ve dört aktif seviye',()=>{
@@ -92,11 +100,18 @@ test('Malzeme fiyatları, sıralama, açıklamalar ve yalnızca yay parçaları'
 test('Üç boyutlu damarlar ve tükenme',()=>{
  const scene=new Scene(),fx=new Mines(scene),id=mineSites[0].id;
  fx.sync({me:{life:{depleted:[id]}}});fx.update(500,new PerspectiveCamera());
- assert.equal(scene.children.length,20);assert.equal(scene.children[0].children[1].visible,false);
- fx.sync(null);assert.ok(scene.children[0].children[1].visible);fx.dispose();assert.equal(scene.children.length,0);
+ assert.equal(scene.children.length,9);assert.equal(scene.children[0].children[1].visible,false);
+ fx.sync(null);assert.ok(scene.children[0].children[1].visible);const camera=new PerspectiveCamera(),root=scene.children[0];
+ camera.position.copy(root.position);camera.position.z+=25;fx.update(1200,camera);
+ assert.ok(root.visible&&!root.children[2].visible&&!root.children[3].visible);
+ fx.sync({me:{life:{depleted:[]}}});fx.update(1250,camera);
+ assert.ok(!root.children[2].visible&&!root.children[3].visible);
+ camera.position.copy(root.position);fx.update(1500,camera);
+ assert.ok(root.children[2].visible&&root.children[3].visible);
+ fx.dispose();assert.equal(scene.children.length,0);
 });
 
-test('En yüksek ustalıkta bile yalnız damarın cevheri ve ham taş çıkar',t=>{
+test('Damarın cevheri ve ham taşa bağımsız Mana Parçası eklenebilir',t=>{
  const {life,p}=setup();
  p.miningRank='Guru';p.miningLevel=50;
  t.mock.method(Math,'random',()=>0);
@@ -105,7 +120,8 @@ test('En yüksek ustalıkta bile yalnız damarın cevheri ve ham taş çıkar',t
   Object.assign(p,{x:m.x,y:m.y,bag:{}});
   assert.equal(life.startMine(p,m.id,now),undefined);
   life.step([p],now+vein.seconds*1000,0);
-  assert.deepEqual(Object.keys(p.bag).sort(),[vein.id,'rough_stone'].sort());
+  assert.deepEqual(Object.keys(p.bag).sort(),[vein.id,'rough_stone','shard'].sort());
   assert.ok(p.bag[vein.id]>0&&p.bag.rough_stone>0);
+  assert.equal(p.bag.shard,1);
  }
 });

@@ -3,6 +3,7 @@ import {ranks} from './prices.js';
 export const monsterSlots=['armor','helmet','boots','necklace','earrings'];
 export const lootConfig={
  equipmentChance:.25,
+ manaShardChance:.02,
  tiers:{
   'Sıradan':{weight:55,min:1,max:1,vitality:1},
   'Seçkin':{weight:30,min:2,max:2,vitality:3},
@@ -21,6 +22,8 @@ export const lootConfig={
   {color:'#ffda42',beam:true,height:7,width:.55,rings:2,particles:52,pulse:4,sound:'bell'}
  ].map((profile,i)=>({...profile,name:ranks[i]}))
 };
+export const rollManaShard=(random=Math.random)=>random()<lootConfig.manaShardChance;
+
 // The second draw is conditional on a successful equipment roll.
 export function rollMonsterRarity(random=Math.random){
  if(random()>=lootConfig.equipmentChance)return null;

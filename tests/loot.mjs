@@ -33,7 +33,7 @@ test('Boş ganimet, kuzu, arazi, süre ve düşük nadirlik öncelikli temizlik'
  const {a,spawn,loot,drops}=setup({maxActiveDrops:2});
  const now=Date.now();
  assert.equal(spawn([]),undefined);
- const forbidden=[wood,...['healthPotion','manaPotion','shard','ore','essence','relic','meat','rawhide','stone'].map(itemId=>({itemId,quantity:1})),{...boots,gear:{...boots.gear,slot:'tool'}}];
+ const forbidden=[wood,{itemId:'shard',quantity:2},...['healthPotion','manaPotion','ore','essence','relic','meat','rawhide','stone'].map(itemId=>({itemId,quantity:1})),{...boots,gear:{...boots.gear,slot:'tool'}}];
  assert.equal(spawn(forbidden),undefined);
  const oldSave={groundLoot:[{items:forbidden,gold:0},{items:[...forbidden,helmet],gold:9}]};
  createLoot(oldSave);
@@ -127,4 +127,17 @@ test('Eski kayıttaki ganimet süresi ilk düşme anından başlar',()=>{
  createLoot(world);
  assert.equal(world.groundLoot.length,1);
  assert.equal(world.groundLoot[0].expiresAt,now+35000);
+});
+
+test('Mana Parçası kayıt, dolu çanta, yığın ve çift toplama',async()=>{
+ const {a,spawn,drops}=setup({bagSlots:1});
+ const d=spawn([{itemId:'shard',quantity:1}],12);
+ const restored=JSON.parse(JSON.stringify({groundLoot:drops}));
+ createLoot(restored);
+ assert.equal(restored.groundLoot[0].items[0].itemId,'shard');
+ a.p.bag={ore:1};await a.open(d);await a.all(d);
+ assert.equal(a.p.gold,12);assert.equal(d.items.length,1);
+ a.p.bag={shard:3};const id=d.items[0].entryId;
+ await Promise.all([a.take(d,id),a.take(d,id)]);
+ assert.equal(a.p.bag.shard,4);assert.equal(drops.length,0);
 });

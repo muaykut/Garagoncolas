@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {defaults,restore,actionFor,conflict,physical} from '../src/valley/keybinds.js';
+import {migrateBindings,keyLabel,defaults,restore,actionFor,conflict,physical} from '../src/valley/keybinds.js';
 for(const [id,key] of Object.entries(defaults))assert.equal(conflict(defaults,id,key),'');
 for(const key of ['tab','b','escape','enter']){
  assert.equal(actionFor(key),undefined);
@@ -11,7 +11,7 @@ assert.equal(physical({code:'Digit1',key:'!'}),'1');
 assert.ok(conflict(defaults,'i','w'));
 assert.ok(conflict(defaults,'attack','mouse2'));
 assert.equal(conflict(defaults,'butcher','u'),'');
-const unique=values=>assert.equal(new Set(Object.values(values)).size,Object.keys(defaults).length-3);
+const unique=values=>assert.equal(new Set(Object.values(values)).size,Object.keys(defaults).length-4);
 unique(defaults);
 assert.equal(actionFor('m'),'m');
 assert.equal(actionFor('e',{}),'e');
@@ -38,6 +38,12 @@ assert.deepEqual(restore(migrated),migrated);
 assert.deepEqual(restore({...defaults,w:'s',s:'w'}),{...defaults,w:'s',s:'w'});
 assert.deepEqual(restore(null),defaults);
 
-assert.equal(actionFor('z'),'control');
-assert.equal(restore({...defaults,control:'control'}).control,'z');
+assert.equal(actionFor('z'),undefined);
+assert.equal(actionFor('shift'),'shift');
+assert.equal(keyLabel('control'),'Shift');
+assert.equal(keyLabel('e'),'E');
+assert.deepEqual(migrateBindings({...defaults,control:'z'}),defaults);
+assert.equal(migrateBindings({...defaults,control:'u'}).control,'u');
+assert.equal(restore({...defaults,control:'z'}).control,'z');
+assert.equal(restore({...defaults,control:'control'}).control,'shift');
 assert.ok(conflict(defaults,'control','control'));

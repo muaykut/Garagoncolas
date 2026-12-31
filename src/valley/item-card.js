@@ -7,7 +7,7 @@ const escape=text=>String(text).replaceAll('&','&amp;').replaceAll('<','&lt;').r
 const effects={
  healthPotion:'65 can yeniler.',health_potion:'65 can yeniler.',manaPotion:'45 mana yeniler.',
  travel_ration:'65 can yeniler.',grilledChop:'10 dakika boyunca hasarı %15 artırır.',
- shard:'Ruh mührünü geliştirmekte kullanılır.',lambMeat:'Kızarmış pirzola hazırlamak için kullanılır.',
+ shard:'Ruh Mührü geliştirmesinde kullanılır. Canavarlardan ve başarılı yaşam becerisi işlemlerinden nadiren çıkar.',lambMeat:'Kızarmış pirzola hazırlamak için kullanılır.',
  rawhide:'Kuzu kesiminden elde edilen ham post.',green_wood:'Ağaç keserek elde edilen odun.',
  seaweed:'Balık tutarken oltaya takılan yosun.',clam:'Kıyıda avlanan kabuklu deniz canlısı.',
  sudak_fish:'Olta ile yakalanan bir balık.',lifeEssence:'Kasaplık ve odunculuk sırasında bulunabilen değerli bir öz.'

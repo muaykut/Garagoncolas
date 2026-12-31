@@ -1,3 +1,4 @@
+import {rankColors} from '../../shared/aggressionConfig.js';
 import {Mines} from './mines.js';
 import {isInsect} from './ballistics.js';
 import {parpaliScale} from './ballistics.js';
@@ -503,8 +504,9 @@ export class RealmScene{
     const x=Math.round(mark[0]),y=Math.round(mark[1]);
     if(x<0||x>this.canvas.width||y<0||y>this.canvas.height)continue;
     c.save();c.font='600 13px Vadi, sans-serif';c.textAlign='center';c.lineWidth=3;c.strokeStyle='#23150f';
-    const name=(q.elite?'◆ ':'')+(q.name||'Parpali')+' · Sv. '+q.level;
-    c.strokeText(name,x,y-6);c.fillStyle=selected?'#ffebae':'#eabb73';c.fillText(name,x,y-6);
+    const accent=rankColors[q.resolvedRank];
+    const name=(accent?'◆ ':q.isAggressive?'⚔ ':'')+(q.name||'Parpali')+' · Sv. '+q.level;
+    c.strokeText(name,x,y-6);c.fillStyle=accent||(q.isAggressive?'#ff9062':selected?'#ffebae':'#efe6d2');c.fillText(name,x,y-6);
     c.fillStyle='#302018';c.fillRect(x-39,y-1,78,6);
     c.fillStyle=selected?'#ef805b':'#cf5941';c.fillRect(x-38,y,76*clamp(q.hp/q.max,0,1),4);
     c.restore();

@@ -155,6 +155,8 @@ export class TarcitDeathSequence {
  update(dt){
   if(!this.isDead||!this.group||!Number.isFinite(dt))return;
   const previous=this.time,t=this.time=Math.min(endTime,previous+Math.max(0,dt));
+  const lids=this.king.root.userData.tarcitLids;
+  if(lids)lids.value=smooth(t,.12,.45);
   if(previous<4){
    this.mixer.update(t-previous);
    this.pose.sample(this.proxy.position.x);
@@ -198,6 +200,8 @@ export class TarcitDeathSequence {
  reset(){
   this.release();
   if(this.weapon)this.weapon.emissiveIntensity=this.baseGlow;
+  const lids=this.king?.root.userData.tarcitLids;
+  if(lids)lids.value=0;
   this.pose?.restore();
   this.pose=this.king=this.weapon=null;
   this.isDead=false;this.time=0;this.event=null;

@@ -283,7 +283,7 @@ export function createTarcit(scene) {
     const pull=seated||rise?0:draw?ease(t,.08,.92):1;
     const land=leap?ease(t,.67,1):hit?1-ease(t,.22,1):0;
     const flight=leap?sin(t*PI):0;
-    const lift=draw?ease(t,.41,1):leap?1-ease(t,.66,.99):0;
+    let lift=0;
     const crouch=draw?ease(t,.69,1):leap?1-ease(t,0,.18):0;
     const breath=.009*sin(time*2.19);
     const lean=rise?.48*sin(PI*t):0;
@@ -295,19 +295,29 @@ export function createTarcit(scene) {
     cape.rotation.x=.092+.32*open+.015*sin(time*2.92)+.9*flight+.49*land-.075*sit+m.cloak;
     cape.rotation.z=.021*sin(time*2.7)-.038*m.shift;
     cape.rotation.y=-.075*m.step-.1*m.yaw;
-    if(seated||rise||draw){
-      const open=draw?ease(t,.02,.88):0;
-      sword.position.set(-.045-.09*open,height+.32+.105*sit+.81*open,seatZ+.63+.16*sit-.33*open);
-      sword.rotation.set(-2.34-1.18*open,.98*(1-open),0,'YXZ');
-    }else if(leap){
-      const strike=ease(t,.35,.96);
-      sword.rotation.set(-3.52*(1-strike),0,0,'YXZ');
-      sword.position.set(-.135*(1-strike),2.01+.81*(1-strike)-.185*crouch-.045*land,.30+.65*strike);
+    if(seated||rise){
+      sword.position.set(-.045,height+.32+.105*sit,seatZ+.63+.16*sit);
+      sword.rotation.set(-2.34,.98,0,'YXZ');
+    }else if(draw||leap){
+      // Keep both grips in front of the face as the torso pitches forward.
+      // Draw and flight share the same high guard at takeoff.
+      const raise=draw?ease(t,.02,.88):1;
+      const strike=leap?ease(t,.35,.96):0;
+      lift=raise*(1-strike);
+      const reach=.63+.045*raise+.96*sin(chest.rotation.x)*raise;
+      sword.position.set(-.045*(1-strike),mix(height+.32+.72*raise,2.01-.045*land,strike),
+        mix(reach,.95,strike));
+      sword.rotation.set((-2.34-.62*raise)*(1-strike),.98*(1-raise),0,'YXZ');
     }else{
       sword.position.set(0,2.01-.045*land,.95);
       sword.rotation.set(0,0,0,'YXZ');
     }
     weaponPose(m,sword);
+    // Local -Y runs through both grips. Roll X (cutting edge) into the YZ swing plane.
+    if(draw||leap||hit){
+      const roll=draw?ease(t,.02,.88):hit?1-m.guard:1;
+      sword.rotateY(PI*.5*roll);
+    }
     const intensity=1.4*(m.lift+m.arm)+.36+.94*pull+1.8*land+.1*sin(time*5);
     if(rune)rune.emissiveIntensity=intensity;
     for(const limb of limbs){
@@ -337,7 +347,7 @@ export function createTarcit(scene) {
       }
       hand.position.copy(end);
       hand.quaternion.copy(sword.quaternion);
-      chain(upper,arm,.52,s*.67,-1+.89*lift,-.52);
+      chain(upper,arm,.52,s*(.67+.34*lift),-1+.66*lift,-.52+.77*lift);
     }
     knight.pose(intensity);
   }

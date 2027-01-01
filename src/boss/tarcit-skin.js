@@ -1,3 +1,4 @@
+import {attachEyelids} from './TarcitEyelids.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {DRACOLoader} from 'three/addons/loaders/DRACOLoader.js';
 import {Vector3,Sphere} from 'three';
@@ -36,6 +37,7 @@ export function fit(body,controls){
 }
 
 export function mountKnight({root,chest,head,cape,sword,limbs,fallback}){
+ const lids=root.userData.tarcitLids={value:0};
  let disposed=false,asset=null,legacy=null;
  const decoder=new DRACOLoader().setDecoderPath('/assets/models/tarcit/draco/').setWorkerLimit(1);
  const loader=new GLTFLoader().setDRACOLoader(decoder);
@@ -56,6 +58,7 @@ export function mountKnight({root,chest,head,cape,sword,limbs,fallback}){
   const body=scene.getObjectByName('Tarcit'),weapon=scene.getObjectByName('Greatsword');
   if(!body?.isSkinnedMesh||!weapon?.isMesh){free(scene);throw Error('Missing Tarcit mesh')}
   fit(body,[chest,head,cape,...limbs.flatMap(l=>[l.upper,l.arm,l.hand,l.thigh,l.calf,l.foot])]);
+  attachEyelids(body.material,lids);
   root.add(body);sword.add(weapon);
   weapon.position.set(0,0,0);weapon.quaternion.identity();weapon.scale.setScalar(2.35);
   for(const m of [body,weapon]){

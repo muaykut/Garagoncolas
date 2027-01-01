@@ -8,6 +8,18 @@ const max=1200;
 const duration=(wave.limit+wave.half)/wave.speed;
 const inside=p=>Math.hypot(p.x-center.x,p.y-center.y)<=wave.limit*20;
 
+// Network players expose maxHp. The server keeps baseMax and worn bonuses.
+function entryMaxHp(p){
+ if(p.maxHp!=null)return p.maxHp;
+ if(p.baseMax==null)return 0;
+ let hp=p.baseMax+((p.level??1)-1)*8+(p.up??0)*5+(p.talents??0)*3;
+ for(let i=0;i<(p.gear?.length??0);i++){
+  const g=p.gear[i];
+  if(((g.slot||'seal')==='seal'?p.equipped:p.equipment?.[g.slot])===g.id)hp+=g.vitality||0;
+ }
+ return hp;
+}
+
 export function createEncounter(){
  const state={start:null,hp:max,max};
  const dog={kind:'kangal'},dogHit={},bossHit={};
@@ -15,14 +27,24 @@ export function createEncounter(){
  let previousAge=0,contacts=new WeakSet(),distances=new WeakMap();
  function reset(players=[]){
   if(state.start===null)return;
-  hunter.cancel();state.start=null;state.hp=max;delete state.damageEvent;delete state.death;delete state.isDead;
+  hunter.cancel();state.start=null;state.hp=state.max=max;delete state.damageEvent;delete state.death;delete state.isDead;
   for(const p of players)delete p.damageEvent;
   previousAge=0;contacts=new WeakSet();distances=new WeakMap();
  }
  function update(now,players){
-  if(!players.some(state.start===null?onMosaic:inside))return reset(players);
+  if(state.start===null){
+   let playerCount=0,maxHpInArena=0;
+   for(let i=0;i<players.length;i++){
+    const p=players[i];
+    if(p.hp<=0||p.active===false||p.isDead||!onMosaic(p))continue;
+    playerCount++;
+    maxHpInArena=Math.max(maxHpInArena,entryMaxHp(p));
+   }
+   if(!playerCount)return;
+   state.hp=state.max=maxHpInArena>0?maxHpInArena*10*playerCount:max;
+   state.start=now;
+  }else if(!players.some(inside))return reset(players);
   if(state.isDead)return;
-  state.start??=now;
   const age=now-state.start-timing.landing;
   if(state.fight?.repulse){
    previousAge=duration+1;

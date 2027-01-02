@@ -8,3 +8,5 @@ data/*.db
 data/*.sqlite
 data/*.log
 data/world-save.json
+auto-update.bat
+auto-update.log

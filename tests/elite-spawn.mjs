@@ -11,7 +11,7 @@ test('Elite rolls only below 10% and resets to base stats on every respawn',()=>
    rollParpali(m,roll);
    const elite=roll<.1,factor=elite?1.5:1;
    assert.equal(m.elite,elite);
-   assert.equal(m.name,elite?'Elite Parpali':'Parpali');
+   assert.equal(m.name,elite?'Elit Parpali':'Parpali');
    assert.equal(m.hp,stats.max*factor);
    assert.equal(m.max,m.hp);
    assert.equal(m.power,(stats.power??7+stats.level)*factor);

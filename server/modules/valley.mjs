@@ -1,14 +1,15 @@
-import {monsterSlots,rollMonsterRarity} from '../../shared/loot.js';
+import {aggressionConfig as ai,resolveMonsterAggression,rankLabels} from '../../shared/aggressionConfig.js';
+import {monsterSlots,rollMonsterRarity,rollManaShard,gearStats} from '../../shared/loot.js';
 import {createLoot} from './loot.mjs';
 import {validSort,bagLayout,bagFilters} from '../../shared/inventory.js';
 import {createCollision} from '../../shared/collision.js';
 import {trace,point,multiplier,floor,movingStart,parpaliAim} from '../../src/valley/ballistics.js';
 import {settlement} from './settlement.mjs';
-import {LifeSkillSystem,initLife,products} from './life-system.js';
+import {LifeSkillSystem,initLife,products,awardManaShard} from './life-system.js';
 import {config as lifeConfig,bounds} from '../../src/valley/life-config.js';
 import {randomUUID} from 'node:crypto';
 // Keep unmodified spawn stats out of serialized snapshots and reuse them on respawn.
-const parpaliBases=new WeakMap();
+const parpaliBases=new WeakMap(),spawnDefs=new WeakMap();
 export function rollParpali(m,roll=Math.random()){
  let base=parpaliBases.get(m);
  if(!base){
@@ -16,8 +17,12 @@ export function rollParpali(m,roll=Math.random()){
   parpaliBases.set(m,base);
  }
  m.elite=roll<.10;
- const species=m.kind==='halys'?'Halyomorpha halys':'Parpali';
- m.name=m.elite?'Elite '+species:species;
+ const def=spawnDefs.get(m);
+ Object.assign(m,resolveMonsterAggression({...def,id:m.id,kind:m.kind,level:m.level,elite:m.elite||def?.elite===true}));
+ const species=m.kind==='halys'?'Kahverengi Kokarca':'Parpali';
+ const label=rankLabels[m.resolvedRank];
+ m.name=label?label+' '+species:species;
+ m.returnUntil=0;
  const factor=m.elite?1.5:1;
  m.max=m.hp=base.hp*factor;
  m.power=base.power*factor;
@@ -89,7 +94,7 @@ function movePlayer(p,dx,dy){
 function regionLevel(x,y){return Math.min(60,1+Math.floor(Math.max(0,distanceFromCity(x,y)-cityRadius)/550))}
 const items={shard:'Mana Parçası',ore:'Vaditaşı',essence:'Öz Kristali',relic:'Kadim Mühür'};
 const chatLog=[],chatCursors=new Map(),lastChatAt=new Map();let chatSequence=0;
-const life=new LifeSkillSystem(gearBonus,save);
+const life=new LifeSkillSystem(gearBonus,save,world.mineCooldowns??={});
 let nextMob=0;
 function spawn(z,near){
  const id='parpali_'+(++nextMob);let x,y;
@@ -98,7 +103,7 @@ function spawn(z,near){
   y=near?Math.max(20,Math.min(bounds.maxY,near.y+(Math.random()-.5)*300)):30+Math.random()*(bounds.height-60);
  }while(distanceFromCity(x,y)<cityRadius+35);
  const level=regionLevel(x,y),hp=55+level*8;
- return {id,kind:'parpali',name:'Parpali',z,x,y,level,hp,max:hp,angle:0,attack:0,aggro:null,strikeAt:0,swingStart:0,damageEvent:null};
+ return {id,kind:'parpali',name:'Parpali',z,x,y,home:{x,y},level,hp,max:hp,angle:0,attack:0,aggro:null,strikeAt:0,swingStart:0,damageEvent:null};
 }
 for(let i=0;i<60;i++)mobs.push(i<9?spawn('findikli',{x:700+Math.random()*500,y:350+Math.random()*450}):spawn('findikli'));
 // Network offsets from the coastal pasture centre, outside the lamb spawn ring.
@@ -111,14 +116,51 @@ for(const def of enemyDefs){
  const x=740+(def.spawn.x+43)*6,y=400+(def.spawn.z-29)*6;
  const scout={...spawn('findikli'),id:def.id,name:def.name,x,y,home:{x,y},level:def.level,
   hp:def.maxHp,max:def.maxHp,power:def.attack,armor:def.armor,respawnMs:def.respawnMs};
- mobs.push(scout);
+ spawnDefs.set(scout,def);mobs.push(scout);
  const offset=halysHomes.get(def.id);
  if(offset){
   const home={x:coast.x+offset[0],y:coast.y+offset[1]};
-  mobs.push({...scout,...home,home,id:def.id.replace('parpali_','halys_'),kind:'halys'});
+  const insect={...scout,...home,home,id:def.id.replace('parpali_','halys_'),kind:'halys'};
+  spawnDefs.set(insect,def);mobs.push(insect);
  }
 }
+// The 50 ms server loop runs each monster every fourth tick. Keep its
+// schedule private and stable even when another monster dies or respawns.
+const roaming=new WeakMap();
+function rest(w){
+ w.steps=0;
+ w.wait=7+Math.floor(Math.random()*22);
+}
+function spawnMotion(m){
+ const w={phase:Math.floor(Math.random()*4),dx:0,dy:0};
+ rest(w);
+ roaming.set(m,w);
+}
 for(const m of mobs)rollParpali(m);
+for(const m of mobs)spawnMotion(m);
+
+function wander(m,w){
+ if(w.wait>0){w.wait--;return}
+ if(!w.steps){
+  const angle=Math.random()*Math.PI*2,speed=2.4+Math.random()*1.6;
+  w.steps=5+Math.floor(Math.random()*8);
+  w.dx=Math.sin(angle)*speed;w.dy=Math.cos(angle)*speed;
+  // Bias the next walk back toward home at the edge of the patrol area.
+  if(m.home){
+   const x=m.x-m.home.x,y=m.y-m.home.y;
+   if(x*x+y*y>50*50&&x*w.dx+y*w.dy>0){w.dx=-w.dx;w.dy=-w.dy}
+  }
+ }
+ const x=m.x+w.dx,y=m.y+w.dy;
+ if(x<bounds.min||x>bounds.maxX||y<bounds.min||y>bounds.maxY||
+    distanceFromCity(x,y)<=cityRadius+15||
+    (m.home&&Math.hypot(x-m.home.x,y-m.home.y)>80)||
+    collision.hit(m.x,m.y,w.dx,w.dy)){
+  rest(w);return;
+ }
+ face(m,x,y);m.x=x;m.y=y;
+ if(--w.steps===0)rest(w);
+}
 function worn(p,g){return (g.slot||'seal')==='seal'?p.equipped===g.id:p.equipment?.[g.slot]===g.id}
 function gearBonus(p,key){return (p.gear||[]).filter(g=>worn(p,g)).reduce((n,g)=>n+(g[key]||0),0)}
 function used(bag,gear){return Object.values(bag||{}).filter(n=>n>0).length+(gear||[]).reduce((n,g)=>{let [w,h]=sizes[g.slot||'seal']||[1,2];return n+w*h},0)}
@@ -296,7 +338,7 @@ function act(p,a,contact=null){
   const dealt=Math.round(Math.max(1,damage-(m.armor||0))*factor);
   m.hp-=dealt;m.damageEvent={amount:dealt,start:now,zone};
   if(a.impact)p.lastArrow={zone,amount:dealt,at:now};
-  if(m.hp>0){m.aggro=p.id;face(m,p.x,p.y)}
+  if(m.hp>0){onMonsterDamaged(m,p,dealt,now)}
   else{
    m.hp=0;m.aggro=null;m.strikeAt=m.swingStart=m.attack=0;
    m.respawnAt=now+(m.respawnMs||14000);
@@ -311,12 +353,12 @@ function act(p,a,contact=null){
    const drops=[];
    const rarity=rollMonsterRarity();
    if(rarity){
-    const scale=rarity==='Kadim'?3:1;
     const slot=monsterSlots[Math.floor(Math.random()*monsterSlots.length)];
-    const g={id:randomUUID(),slot,rarity,name:rarity+' '+slotNames[slot],power:scale*(1+Math.floor(Math.random()*3)),vitality:scale*5,up:0};
+    const g={id:randomUUID(),slot,rarity,name:rarity+' '+slotNames[slot],...gearStats(rarity),up:0};
     drops.push({itemId:g.id,gear:g,quantity:1});
    }
    while(p.xp>=xpNeeded(p.level)){p.xp-=xpNeeded(p.level);p.level++;p.hp=maxhp(p)}
+   if(rollManaShard())drops.push({itemId:'shard',quantity:1});
    loot.spawn(m,p,drops,gold,now);save();
 
   }return;
@@ -341,7 +383,56 @@ function face(m,x,y){
  const dx=x-m.x,dy=y-m.y;
  if(dx||dy)m.angle=Math.atan2(dx,dy);
 }
-function disengage(m){m.aggro=null;m.strikeAt=m.swingStart=0}
+function disengage(m,now){
+ rest(roaming.get(m));
+ m.aggro=null;m.strikeAt=m.swingStart=0;
+ m.returnUntil=now+ai.resetTimeout;
+}
+function eligible(m,p){
+ if(p.hp<=0||p.zone!==m.z||distanceFromCity(p.x,p.y)<=cityRadius)return false;
+ const home=m.home||m;
+ return Math.hypot(p.x-home.x,p.y-home.y)<ai.leashDistance&&
+  Math.hypot(p.x-m.x,p.y-m.y)<ai.leashDistance;
+}
+function onMonsterDamaged(m,p,amount,now){
+ if(amount<=0||!m.canRetaliate||m.returnUntil||!eligible(m,p))return;
+ if(m.aggro!==p.id)m.strikeAt=m.swingStart=0;
+ m.aggro=p.id;face(m,p.x,p.y);
+ if(ai.socialAggroForPassive&&!m.isAggressive){
+  for(const other of mobs){
+   if(other.aggro||other.returnUntil||other.isAggressive||!other.canRetaliate)continue;
+   if(Math.hypot(other.x-m.x,other.y-m.y)<other.aggroRadius&&eligible(other,p))other.aggro=p.id;
+  }
+ }
+}
+function returnHome(m,now){
+ const home=m.home||m,dx=home.x-m.x,dy=home.y-m.y,d=Math.hypot(dx,dy);
+ if(d<=7||now>=m.returnUntil){
+  m.x=home.x;m.y=home.y;m.returnUntil=0;return;
+ }
+ face(m,home.x,home.y);
+ const x=m.x+dx*7/d,y=m.y+dy*7/d;
+ // Never walk a return chord through the protected village.
+ if(distanceFromCity(x,y)<=cityRadius+1){
+  m.x=home.x;m.y=home.y;m.returnUntil=0;return;
+ }
+ m.x=x;m.y=y;
+}
+function selectTarget(m,online,now){
+ if(m.aggro){
+  for(const p of online)if(p.id===m.aggro&&eligible(m,p))return p;
+  disengage(m,now);
+  return null;
+ }
+ if(!m.isAggressive)return null;
+ let best=null,limit=m.aggroRadius*m.aggroRadius;
+ for(const p of online){
+  const dx=p.x-m.x,dy=p.y-m.y,d=dx*dx+dy*dy;
+  if(d<limit&&eligible(m,p)){best=p;limit=d}
+ }
+ if(best)m.aggro=best.id;
+ return best;
+}
 const shots=[];
 function discardShot(i){
  if(i<shots.length-1)shots.copyWithin(i,i+1);
@@ -480,38 +571,34 @@ setInterval(()=>{
   while(p.xp>=xpNeeded(p.level)){p.xp-=xpNeeded(p.level);p.level++;p.hp=maxhp(p)}
   if(tick%20===0){p.mana=Math.min(p.maxMana,p.mana+4+(p.focus||0));if(tick%100===0)p.hp=Math.min(maxhp(p),p.hp+1);p.stamina=Math.min(100,(p.stamina??100)+18)}
  }
- if(tick%4===0)for(const m of mobs){
-  if(m.hp<=0)continue;
-  if(m.home&&!m.aggro)m.aggro=online.find(q=>q.zone===m.z&&distanceFromCity(q.x,q.y)>cityRadius&&Math.hypot(q.x-m.x,q.y-m.y)<130)?.id;
-  if(!m.aggro&&tick%40===0){
-   let x=Math.max(20,Math.min(bounds.maxX,m.x+(Math.random()-.5)*12)),y=Math.max(20,Math.min(bounds.maxY,m.y+(Math.random()-.5)*12));
-   if(distanceFromCity(x,y)>cityRadius+15){face(m,x,y);m.x=x;m.y=y}
-  }
-  const p=online.find(p=>p.id===m.aggro&&p.zone===m.z);
-  if(!p&&m.aggro)disengage(m);
+ for(const m of mobs){
+  const w=roaming.get(m);
+  if(w.phase!==tick%4||m.hp<=0)continue;
+  if(m.returnUntil){returnHome(m,now);continue}
+  const p=selectTarget(m,online,now);
+  if(!p&&!m.returnUntil)wander(m,w);
   if(p){let d=Math.hypot(p.x-m.x,p.y-m.y);
    face(m,p.x,p.y);
-   if(distanceFromCity(p.x,p.y)<cityRadius){disengage(m);continue}
    if(m.strikeAt&&now>=m.strikeAt){
     if(d<=65){
      let amount=Math.max(1,Math.round((m.power||7+m.level)*100/(100+p.armor)*(p.block||now<(p.guardUntil||0)?0.35:1)));
      life.cancel(p,now);p.hp=Math.max(0,p.hp-amount);p.damageEvent={id:randomUUID(),amount,start:now};
     }
     m.strikeAt=0;
-    if(p.hp<=0){leaps.delete(p);p.zone='findikli';p.x=city.x;p.y=city.y;p.hp=maxhp(p);p.mana=100;disengage(m)}
+    if(p.hp<=0){leaps.delete(p);p.zone='findikli';p.x=city.x;p.y=city.y;p.hp=maxhp(p);p.mana=100;disengage(m,now)}
    }else if(m.strikeAt){continue}
-   else if(d>55&&d<480){let x=m.x+(p.x-m.x)/d*5,y=m.y+(p.y-m.y)/d*5;
-    if(distanceFromCity(x,y)>=cityRadius+5){m.x=x;m.y=y}else disengage(m)}
+   else if(d>55){let x=m.x+(p.x-m.x)/d*5,y=m.y+(p.y-m.y)/d*5;
+    if(distanceFromCity(x,y)>=cityRadius+5){m.x=x;m.y=y}else disengage(m,now)}
    else if(d<=55&&now>m.attack&&!m.strikeAt){
     m.swingStart=now;m.strikeAt=now+350;m.attack=now+1800;
-   }else if(d>=480)disengage(m);
+   }
   }
  }
  if(tick%4===0)for(const m of respawning){
   if(now<m.respawnAt)continue;
   respawning.delete(m);
   Object.assign(m,m.home||{},{respawnAt:0,angle:0,aggro:null,attack:0,strikeAt:0,swingStart:0,damageEvent:null});
-  rollParpali(m);
+  rollParpali(m);spawnMotion(m);
   mobs.push(m);
  }
  advanceShots(now,online);
@@ -540,7 +627,7 @@ return function join(socket,profile){
    ranged:!!profile.equipment.weapon&&classes[profile.classId].range>105,inputSeq:0,input:{x:0,y:0},crouch:false,block:false});
  if(!validSort(p.bagSort))delete p.bagSort;
  starterEquipment(p);p.hp=storedHp;if(wallBlocked(p.x,p.y))Object.assign(p,city);const train=town.bind(socket,profile,p);
- delete p.lootNotice;loot.bind(socket,p);
+ delete p.lootNotice;loot.bind(socket,p);life.bindMines(socket,p);
  clients.set(socket,p);chatCursors.set(socket,Math.max(0,chatSequence-20));
  const dispatch=a=>{
   const result=act(p,a);
@@ -567,7 +654,9 @@ return function join(socket,profile){
     bag[key]-=n;
   }
   for(const [key,n] of Object.entries(recipe.output))bag[key]=(bag[key]||0)+n;
-  p.bag=bag;save();socket.emit('game:toast',recipe.label+' üretildi.');
+  p.bag=bag;
+  const bonus=awardManaShard(p);
+  save();socket.emit('game:toast',recipe.label+' üretildi.'+(bonus?' · Mana Parçası ×1':''));
  });
  socket.on('move',a=>dispatch({type:'input',walk:a?.walk===true,x:a?.x,y:a?.y,seq:a?.seq,crouch:a?.crouch,block:a?.block}));
  socket.on('attack_enemy',a=>{

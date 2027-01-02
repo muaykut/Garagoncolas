@@ -1,3 +1,7 @@
+import {miningConfig as M,ores} from '../../shared/miningConfig.js';
+import {mineSites} from '../../shared/mine-sites.js';
+import {lootConfig,rollManaShard} from '../../shared/loot.js';
+import {bagLayout} from '../../shared/inventory.js';
 import {describe} from '../../shared/inventory.js';
 import {calculateSellPrice} from '../../shared/prices.js';
 import {config as C,trees,logging,trader} from '../../src/valley/life-config.js';
@@ -6,11 +10,14 @@ import {randomUUID} from 'node:crypto';
 const dist=(p,q)=>Math.hypot(p.x-q.x,p.y-q.y)/20;
 const profile=C.loot.ButcherKnife;
 import {fishing as F,catches,phase,needle} from '../../shared/fishing.js';
-export const products={rawhide:'Ham Post',...Object.fromEntries(catches.filter(([,v])=>v.sellPrice).map(([k,v])=>[k,v.name])),...Object.fromEntries(Object.entries(profile).map(([k,v])=>[k,v.name])),green_wood:'Yeşil Odun',grilledChop:'Kızarmış Pirzola'};
-export const registry={Gathering:{Butchering:butcher,Lumbering:chop}};
+export const products={...Object.fromEntries(ores.map(o=>[o.id,o.name])),rawhide:'Ham Post',...Object.fromEntries(catches.filter(([,v])=>v.sellPrice).map(([k,v])=>[k,v.name])),...Object.fromEntries(Object.entries(profile).map(([k,v])=>[k,v.name])),green_wood:'Yeşil Odun',grilledChop:'Kızarmış Pirzola'};
+export const registry={Gathering:{Butchering:butcher,Lumbering:chop,Mining:mine}};
 const levels=C.ranks.flatMap(([rank,n])=>Array.from({length:n},(_,i)=>({rank,level:i+1})));
 function index(p){return Math.max(0,levels.findIndex(l=>l.rank===p.gatheringRank&&l.level===p.gatheringLevel))}
 export function initLife(p){
+ p.miningXP??=0;p.miningLevel??=1;p.miningRank??=levels[0].rank;p.minedCountByRarity??={};
+ if(!Object.hasOwn(p,'pickaxe'))p.pickaxe='basic_pickaxe';
+ p.pickaxeDurability??=M.tools.basic_pickaxe.durability;
  p.fishingXP??=0;p.fishingRank??=levels[0].rank;p.fishingLevel??=1;p.totalCasts??=0;p.catchesById??={};p.baitId??=F.baitId;
  // Migrate the former free item into a permanent life tool, once per character.
  p.rodDurability??=C.toolMaxDurability;
@@ -20,6 +27,34 @@ export function initLife(p){
  p.axeDurability??=C.toolMaxDurability;p.choppedCount??=0;
  p.currentEnergy??=C.maxEnergy;
  if(!Object.hasOwn(p,'lifeTool')){p.lifeTool='ButcherKnife';p.toolDurability??=C.toolMaxDurability}
+}
+function miningStats(p){
+ const i=Math.max(0,levels.findIndex(l=>l.rank===p.miningRank&&l.level===p.miningLevel));
+ const tool=M.tools[p.pickaxe];
+ const mastery=i*C.masteryPerLevel+(tool?.masteryBonus||0);
+ const t=Math.min(1,mastery/C.masteryCap);
+ return {i,mastery,t,saveChance:C.saveChance*t,next:i<levels.length-1?C.xpNeeded(i):0};
+}
+function mine(p,m){
+ const {i,t,saveChance}=miningStats(p),v=m.vein;
+ let n=v.min+Math.floor(Math.random()*(1+v.max-v.min))+Math.floor(t*3);
+ if(Math.random()<.22*t)n*=2;
+ const drops={[v.id]:n,rough_stone:1+Math.floor(Math.random()*2)};
+ return {drops,saveChance,i};
+}
+function fits(p,drops){
+ const bag={...p.bag};
+ for(const [id,n] of Object.entries(drops)){
+  bag[id]=(bag[id]||0)+n;
+  if(!Number.isSafeInteger(bag[id]))return false;
+ }
+ return bagLayout({...p,gear:p.gear||[],bag},(q,g)=>q.equipped===g.id||q.equipment?.[g.slot]===g.id).length<=lootConfig.bagSlots;
+}
+// Reserve slots for the primary reward before rolling the bonus.
+export function awardManaShard(p){
+ if(!rollManaShard()||!fits(p,{shard:1}))return false;
+ p.bag.shard=(p.bag.shard||0)+1;
+ return true;
 }
 function butcher(p,stats){
  const t=Math.min(1,stats.mastery/C.masteryCap),drops={};
@@ -44,6 +79,7 @@ function chop(p,stats){
 }
 function reward(p,stats,drops,xp){
  for(const [key,n] of Object.entries(drops))p.bag[key]=(p.bag[key]||0)+n;
+ if(awardManaShard(p))drops.shard=1;
  if(C.requireEnergy&&Math.random()>=stats.saveChance)p.currentEnergy-=C.energyCost;
  let i=index(p),old=i;
  p.gatheringXP+=xp;
@@ -60,7 +96,9 @@ export function walkable(p,home){
  return h>-.18&&[[1,0],[-1,0],[0,1],[0,-1]].every(([a,b])=>Math.abs(terrainHeight(x+a,z+b)-h)<.34);
 }
 export class LifeSkillSystem{
- constructor(bonus,save){
+ constructor(bonus,save,cooldowns={}){
+  this.cooldowns=cooldowns;
+  this.mines=mineSites.map(s=>({...s,get nodeState(){return this.until?'Depleted':this.owner?'Mining':'Available'},until:cooldowns[s.id]||0,z:'findikli'}));
   this.bonus=bonus;this.save=save;
   this.fishing=new Map();this.jobs=new Map();this.notices=new Map();this.lambs=[];
   this.trees=trees.map(t=>({...t,tree:true,z:'findikli',until:0}));
@@ -94,9 +132,9 @@ export class LifeSkillSystem{
   }
   if(!this.nearTrader(p))return {error:'Erzakçı Selim’e yaklaş.'};
   if(a.type==='repairTools'){
-   if(p.gold<10||p.axeDurability>=C.toolMaxDurability&&p.toolDurability>=C.toolMaxDurability&&p.rodDurability>=C.toolMaxDurability)return {error:'Onarım yapılamıyor.'};
-   p.gold-=10;p.rodDurability=p.axeDurability=p.toolDurability=C.toolMaxDurability;
-   return {message:'Olta, balta ve bıçak onarıldı.'};
+   if(p.gold<10||p.axeDurability>=C.toolMaxDurability&&p.toolDurability>=C.toolMaxDurability&&p.rodDurability>=C.toolMaxDurability&&p.pickaxeDurability>=M.tools.basic_pickaxe.durability)return {error:'Onarım yapılamıyor.'};
+   p.gold-=10;p.pickaxeDurability=M.tools.basic_pickaxe.durability;p.rodDurability=p.axeDurability=p.toolDurability=C.toolMaxDurability;
+   return {message:'Kazma, olta, balta ve bıçak onarıldı.'};
   }
   const {slotIndex,quantity}=a;
   if(a.type!=='sellLife'||Object.keys(a).some(k=>!['type','slotIndex','quantity'].includes(k))||
@@ -122,7 +160,39 @@ export class LifeSkillSystem{
   p.gold+=total;
   return {message:item.name+' ×'+quantity+' satıldı · +'+total.toLocaleString('tr-TR')+' Altın'};
  }
+ startMine(p,nodeId,now){
+  const m=this.mines.find(q=>q.id===nodeId);
+  if(!m||this.jobs.has(p.id)||this.fishing.has(p.id)||p.hp<=0||now-p.jumpAt<900||p.drawUntil>now)return {error:'Şu anda kazamazsın'};
+  if(now-p.last<1200&&(p.input?.x||p.input?.y))return {error:'Önce dur'};
+  const error=this.check(p,m);
+  if(error)return {error};
+  const reward=registry.Gathering.Mining(p,m);
+  if(!fits(p,reward.drops))return {error:'Envanterde yer yok'};
+  const duration=m.vein.seconds*1000/(1+(M.tools[p.pickaxe]?.gatherSpeedBonus||0));
+  m.owner=p.id;m.miningSessionId=randomUUID();
+  this.jobs.set(p.id,{m,start:now,end:now+duration,x:p.x,y:p.y,hp:p.hp,miningSessionId:m.miningSessionId,reward});
+ }
+ bindMines(socket,p){
+  for(const event of ['mine_start','mine_cancel'])socket.on(event,a=>{
+   if(!a||typeof a.nodeId!=='string'||Object.keys(a).length!==1)return socket.emit('game:error','Geçersiz kazım isteği');
+   if(event==='mine_cancel'){
+    const job=this.jobs.get(p.id);
+    if(job?.m.vein&&job.m.id===a.nodeId)this.cancel(p);
+   }else{
+    const result=this.startMine(p,a.nodeId,Date.now());
+    if(result?.error)socket.emit('game:error',result.error);
+   }
+  });
+ }
  check(p,m){
+  if(m?.vein){
+   if(m.nodeState==='Depleted'||p.zone!==m.z||!(dist(p,m)<=M.range+M.tolerance))return 'Damara yaklaş';
+   if(m.owner&&m.owner!==p.id)return 'Bu damarı başka biri kazıyor';
+   if(M.enforceLevelRequirement&&miningStats(p).i+1<m.vein.level)return 'Bu damar için Madencilik Acemi '+m.vein.level+' gerekli';
+   if(M.requirePickaxe&&(!M.tools[p.pickaxe]||!(p.pickaxeDurability>0)))return 'Kazma gerekli';
+   if(M.requireEnergy&&!(p.currentEnergy>=1))return 'Yetersiz enerji';
+   return;
+  }
   if(m?.tree){
    if(m.until||dist(p,m)>C.interactRange||p.zone!==m.z)return 'Kesilebilir huşa yaklaş';
    if(m.owner&&m.owner!==p.id)return 'Bu ağacı başkası kesiyor';
@@ -137,10 +207,12 @@ export class LifeSkillSystem{
  }
  view(p,now){
   const job=this.jobs.get(p.id);
-  const m=job?.m||[...this.lambs.filter(q=>q.state==='Dead'),...this.trees.filter(t=>!t.until)].filter(q=>dist(p,q)<=C.interactRange).sort((a,b)=>dist(p,a)-dist(p,b))[0];
+  const m=job?.m||[...this.mines.filter(q=>!q.until),...this.lambs.filter(q=>q.state==='Dead'),...this.trees.filter(t=>!t.until)].filter(q=>dist(p,q)<=(q.vein?M.range:C.interactRange)).sort((a,b)=>dist(p,a)-dist(p,b))[0];
   const cast=this.fishing.get(p.id);
-  return {cast:cast&&{...cast,state:phase(cast,now)},...this.stats(p),nearTrader:this.nearTrader(p),cut:this.trees.filter(t=>t.until).map(t=>t.id),gatherDistance:m?dist(p,m):undefined,tree:m?.tree?m.id:null,notice:this.notices.get(p.id),corpse:m?.token,reason:m&&this.check(p,m),
-   job:job&&{chopping:!!m.tree,x:m.x,y:m.y,progress:Math.min(1,(now-job.start)/(job.end-job.start))}};
+  const near=m?.vein?m:this.mines.find(t=>!t.until&&dist(p,t)<=M.labelRange);
+  return {mining:miningStats(p),mine:m?.vein?m.id:null,nearMine:near?.id,
+   depleted:this.mines.filter(t=>t.until&&dist(p,t)<65).map(t=>t.id),cast:cast&&{...cast,state:phase(cast,now)},...this.stats(p),nearTrader:this.nearTrader(p),cut:this.trees.filter(t=>t.until).map(t=>t.id),gatherDistance:m?dist(p,m):undefined,tree:m?.tree?m.id:null,notice:this.notices.get(p.id),corpse:m?.token,reason:m&&this.check(p,m),
+   job:job&&{mining:m.vein?m.id:null,duration:job.end-job.start,chopping:!!(m.tree||m.vein),x:m.x,y:m.y,progress:Math.min(1,(now-job.start)/(job.end-job.start))}};
  }
  start(p,token,now,loggingJob=false){
   if(this.fishing.has(p.id)||this.jobs.has(p.id))return;
@@ -175,6 +247,7 @@ export class LifeSkillSystem{
   if(item!=='nothing'){
    p.bag[item]=(p.bag[item]||0)+1;
    p.catchesById[item]=(p.catchesById[item]||0)+1;
+   if(q!=='miss'&&awardManaShard(p))s.result.shard=1;
   }
   if(F.requireRod)p.rodDurability--;
   p.fishingXP+=xp;
@@ -186,7 +259,7 @@ export class LifeSkillSystem{
  cancel(p,now=Date.now()){
   this.fishing.delete(p.id);
   const job=this.jobs.get(p.id);if(!job)return;
-  if(!job.m.tree)job.m.until+=now-job.start;job.m.owner=null;this.jobs.delete(p.id);
+  if(job.m.vein)job.m.miningSessionId=null;else if(!job.m.tree)job.m.until+=now-job.start;job.m.owner=null;this.jobs.delete(p.id);
  }
  remove(m,now){
   m.state='Fade';m.until=now+450;m.respawn=now+C.respawnTime*1000;
@@ -202,6 +275,7 @@ export class LifeSkillSystem{
   }
  }
  step(online,now,dt){
+  for(const t of this.mines)if(t.until&&now>=t.until){t.until=0;delete this.cooldowns[t.id]}
   for(const t of this.trees)if(t.until&&now>=t.until)t.until=0;
   for(const p of online){
    const s=this.fishing.get(p.id);
@@ -215,6 +289,26 @@ export class LifeSkillSystem{
    const m=job.m;
    if(p.x!==job.x||p.y!==job.y||p.hp<job.hp||this.check(p,m)||m.owner!==p.id){this.cancel(p,now);continue}
    if(now<job.end)continue;
+   if(m.vein){
+    const {drops,saveChance}=job.reward,v=m.vein;
+    if(job.miningSessionId!==m.miningSessionId||!fits(p,drops)){
+     this.cancel(p,now);this.notices.set(p.id,{id:randomUUID(),at:now,error:'Envanterde yer yok'});continue;
+    }
+    this.cancel(p,now);
+    m.until=this.cooldowns[m.id]=now+v.respawn*1000;
+    for(const [key,n] of Object.entries(drops))p.bag[key]=(p.bag[key]||0)+n;
+    if(awardManaShard(p))drops.shard=1;
+    if(M.requireEnergy&&Math.random()>=saveChance)p.currentEnergy--;
+    if(p.pickaxeDurability>0)p.pickaxeDurability--;
+    p.minedCountByRarity[v.rarity]=(p.minedCountByRarity[v.rarity]||0)+1;
+    let i=job.reward.i;
+    p.miningXP+=v.xp;
+    while(i<levels.length-1&&p.miningXP>=C.xpNeeded(i))p.miningXP-=C.xpNeeded(i++);
+    if(i===levels.length-1)p.miningXP=0;
+    p.miningRank=levels[i].rank;p.miningLevel=levels[i].level;
+    this.notices.set(p.id,{id:randomUUID(),at:now,drops,xp:v.xp,mining:true,levelUp:i!==job.reward.i});
+    this.save();continue;
+   }
    this.jobs.delete(p.id);m.owner=null;
    if(m.tree){
     m.until=now+logging.respawn;

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {movementFilter,selectedTarget} from '../src/valley/controls.js';
+import {sprintTap,movementFilter,selectedTarget} from '../src/valley/controls.js';
 const world={me:{x:0,y:0},mobs:[{id:'a',x:5,y:0,hp:1},{id:'b',x:200,y:0,hp:1},{id:'l',kind:'lamb',x:1,y:0,hp:1}]};
 assert.equal(selectedTarget(world,'b',true),'b');
 assert.equal(selectedTarget(world,null,true),'a');
@@ -17,3 +17,18 @@ assert.equal(idle,1);assert.equal(walk,14);
 assert.ok(send({x:0,y:0},12000));
 assert.ok(send({x:0,y:0,block:true},12001));
 console.log('Targeting OK. Six seconds: idle',idle,'walking',walk,'previously 80 each.');
+
+const sprint=sprintTap();
+assert.equal(sprint.press(0),false);
+assert.equal(sprint.press(100),false);
+sprint.release(105);
+assert.equal(sprint.press(240),true);
+sprint.release(250);
+assert.equal(sprint.press(260),false);
+sprint.release(500);
+assert.equal(sprint.press(510),false);
+sprint.release(520);
+assert.equal(sprint.press(850),false);
+sprint.release(900);
+sprint.reset();
+assert.equal(sprint.press(950),false);

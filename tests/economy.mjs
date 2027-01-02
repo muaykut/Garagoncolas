@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import {rollMonsterRarity} from '../shared/loot.js';
+import {gearStats,rollMonsterRarity} from '../shared/loot.js';
 import {economy,calculateSellPrice as sell,calculateBuyPrice as buy,ranks,confirmSale} from '../shared/prices.js';
-import {bagLayout,describe,slots} from '../shared/inventory.js';
+import {calculateItemPower,bagLayout,describe,slots} from '../shared/inventory.js';
 import {LifeSkillSystem} from '../server/modules/life-system.js';
 import {trader} from '../src/valley/life-config.js';
 const expected={
@@ -15,7 +15,7 @@ for(const [slot,row] of Object.entries(expected)){
  for(const [i,rarity] of ranks.entries())for(const up of [1,3,5,9]){
   assert.equal(sell({slot,rarity,up}),Math.round(row[i]*(1+.15*up)));
  }
- assert.equal(Math.round((90*row[2]+10*row[5])),row[2]*150);
+ assert.ok(row[0]<row[1]&&row[1]<row[2]&&row[2]<row[5]);
 }
 // Exhaustively sample the two independent percentile draws, without flaky statistics.
 const outcomes={};
@@ -24,7 +24,13 @@ for(let i=0;i<100;i++)for(let j=0;j<100;j++){
  const rarity=rollMonsterRarity(()=>draws.shift())??'gold';
  outcomes[rarity]=(outcomes[rarity]||0)+1;
 }
-assert.deepEqual(outcomes,{gold:7500,Nadir:2250,Kadim:250});
+assert.deepEqual(outcomes,{gold:7500,Sıradan:1375,Seçkin:750,Nadir:325,Kadim:50});
+let previous=0;
+for(const rarity of ['Sıradan','Seçkin','Nadir','Kadim']){
+ const score=r=>calculateItemPower({slot:'armor',...gearStats(rarity,()=>r)});
+ assert.ok(score(0)>previous);
+ previous=score(.999999);
+}
 assert.equal(sell({slot:'armor',rarity:'Kadim',sellPrice:13}),13);
 assert.equal(sell({slot:'armor',rarity:'Kadim',sellPrice:0}),0);
 assert.equal(buy({slot:'armor',rarity:'Nadir'}),100);

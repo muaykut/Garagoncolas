@@ -18,12 +18,12 @@ test('Halys rerolls Elite stats from base values',()=>{
   rollParpali(m,roll);
   const elite=roll<.1;
   assert.equal(m.elite,elite);
-  assert.equal(m.name,elite?'Elite Halyomorpha halys':'Halyomorpha halys');
+  assert.equal(m.name,elite?'Elit Kahverengi Kokarca':'Kahverengi Kokarca');
   assert.deepEqual([m.max,m.hp,m.power],elite?[150,150,12]:[100,100,8]);
  }
 });
 
-test('Four coastal Halys scouts share chase, death, loot and home respawn rules',t=>{
+test('Four coastal Halys scouts share chase, death, loot and home respawn rules',async t=>{
  const world={},handlers={};
  let state,step,now=Date.now();
  t.mock.method(Date,'now',()=>now);
@@ -52,6 +52,7 @@ test('Four coastal Halys scouts share chase, death, loot and home respawn rules'
   assert.ok(Math.hypot(m.home.x-coast.x,m.home.y-coast.y)>config.herdRadius*.6*20);
  }
  const m=scouts[0],initialX=m.x;
+ rollParpali(m,.05); // Exercise sight acquisition with a guaranteed level 3 elite.
  Object.assign(p,{x:m.x+75,y:m.y});
  function advance(ms){now+=ms;for(let i=0;i<4;i++)step()}
  advance(200);
@@ -59,7 +60,10 @@ test('Four coastal Halys scouts share chase, death, loot and home respawn rules'
  assert.ok(m.x>initialX);
  Object.assign(p,{x:m.x+30,y:m.y});
  m.hp=1;
+ p.bag.shard=0;p.gold=100;
+ const forced=t.mock.method(Math,'random',()=>0);
  handlers.attack_enemy({skillSlot:'knife',target:m.id});
+ forced.mock.restore();
  assert.equal(m.hp,0);
  assert.equal(m.aggro,null);
  assert.equal(m.respawnAt-now,m.respawnMs);
@@ -67,6 +71,15 @@ test('Four coastal Halys scouts share chase, death, loot and home respawn rules'
  assert.equal(world.groundLoot[0].expiresAt-world.groundLoot[0].createdAt,45000);
  assert.equal(world.groundLoot[0].monsterType,m.name);
  assert.ok(world.groundLoot[0].gold>0);
+ const drop=world.groundLoot[0],shard=drop.items.find(e=>e.itemId==='shard');
+ assert.ok(shard&&drop.items.some(e=>e.gear));
+ assert.equal(p.bag.shard,0);
+ await handlers.loot_open({dropId:drop.dropId});
+ await handlers.loot_take_item({dropId:drop.dropId,entryId:shard.entryId});
+ assert.equal(p.bag.shard,1);
+ handlers.valley_action({type:'upgrade'});
+ assert.equal(p.bag.shard,0);assert.equal(p.up,1);assert.equal(p.gold,50);
+ assert.equal(p.gear.find(g=>g.id===p.equipped).up,1);
  Object.assign(p,{x:coast.x,y:coast.y});
  advance(200);
  assert.ok(state.fallenIds.includes(m.id));
@@ -81,4 +94,9 @@ test('Four coastal Halys scouts share chase, death, loot and home respawn rules'
  assert.equal(m.kind,'halys');
  assert.equal(m.damageEvent,null);
  assert.equal(state.mobs.filter(q=>q.kind==='halys').length,4);
+ Object.assign(p,{x:360,y:360});
+ Object.assign(p.bag,{green_wood:1,lambMeat:1});
+ t.mock.method(Math,'random',()=>0);
+ handlers['craft:make']('grilledChop');
+ assert.equal(p.bag.shard,1);assert.equal(p.bag.grilledChop,1);
 });

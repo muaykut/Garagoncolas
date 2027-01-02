@@ -39,7 +39,7 @@ export function relayGuest(peer,api){
   const {mode,name,classId,password}=choice||{};
   upstream.emit('select_class',{mode,name,classId,password},reply);
  });
- for(const event of ['loot_open','loot_take_item','loot_take_all','move','attack_enemy','valley_action','craft:make','equip_item','interact_npc']){
+ for(const event of ['mine_start','mine_cancel','loot_open','loot_take_item','loot_take_all','move','attack_enemy','valley_action','craft:make','equip_item','interact_npc']){
   peer.on(event,payload=>{if(upstream.connected)upstream.emit(event,payload)});
  }
 }

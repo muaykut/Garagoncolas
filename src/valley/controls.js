@@ -37,3 +37,22 @@ export function nearestIsoEnemy({me,mobs}){
  }
  return nearest;
 }
+// Only a short press followed by a separate press counts as a dash.
+export function sprintTap(){
+ let down=null,first=null;
+ return {
+  press(now){
+   if(down!==null)return false;
+   down=now;
+   const dash=first!==null && now-first<=300;
+   first=null;
+   if(dash)down=-Infinity;
+   return dash;
+  },
+  release(now){
+   first=down!==null&&now-down<=180?down:null;
+   down=null;
+  },
+  reset(){down=first=null}
+ };
+}

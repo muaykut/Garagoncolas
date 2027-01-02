@@ -432,6 +432,16 @@ function castle(m,x,z){
  hall(m,x-6,z-5);
 }
 export const woodlandAttempts=19;
+// Share the exact seeded forest positions with resource placement.
+export function* forestSites(cx,cz,r=random(411+cx*1931+cz*731)){
+ const x0=-30+cx*24,z0=-18+cz*24;
+ for(let i=0;i<woodlandAttempts;i++){
+  let x=x0+r()*24,z=z0+r()*24;
+  if(trees.some(t=>Math.hypot(x+30-t.x/20,z+18-t.y/20)<2.8)||inPasture(x,z)||landHeight(x,z)<-.42||Math.hypot(x+12,z)<19||x>0&&Math.abs(z-trailZ(x))<3)continue;
+  let scale=.65+r()*.85,kind=r(),treeSeed=Math.floor(r()*100000);
+  yield {x,z,scale,kind,treeSeed};
+ }
+}
 function terrain(px,py,detail=true,models=null,pines=null,includeFloor=true,instances=null){
  let m=new Mesh(),cx=Math.floor(px/480),cz=Math.floor(py/480);
  m.instances=instances;
@@ -474,10 +484,7 @@ function terrain(px,py,detail=true,models=null,pines=null,includeFloor=true,inst
    }
   }
  }
- for(let i=0;i<woodlandAttempts;i++){
-  let x=x0+r()*24,z=z0+r()*24;
-  if(trees.some(t=>Math.hypot(x+30-t.x/20,z+18-t.y/20)<2.8)||inPasture(x,z)||landHeight(x,z)<-.42||Math.hypot(x+12,z)<19||x>0&&Math.abs(z-trailZ(x))<3)continue;
-  let scale=.65+r()*.85,kind=r(),treeSeed=Math.floor(r()*100000);
+ for(const {x,z,scale,kind,treeSeed} of forestSites(cx,cz,r)){
   if(pines && kind>=.18){
    // Aynı tohum dizisini ve iki ağaç türünün boy oranlarını koru.
    const height=(kind<.58?6.5:4.7)*scale*1.27;

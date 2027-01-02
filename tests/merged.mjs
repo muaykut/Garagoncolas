@@ -108,7 +108,7 @@ setTimeout(async()=>{
  assert.equal(target.respawnAt-target.damageEvent.start,target.respawnMs);
  assert.equal(target.kind,'parpali');
  assert.equal(typeof target.elite,'boolean');
- assert.equal(target.name,target.elite?'Elite Parpali':'Parpali');
+ assert.equal(target.name,target.elite?'Elit Parpali':'Parpali');
  assert.ok(a.socket.snapshot.fallenIds?.includes(target.id));
  assert.ok(!a.socket.snapshot.mobs.some(m=>m.id===target.id));
  await wait(1100);
@@ -116,7 +116,9 @@ setTimeout(async()=>{
  assert.equal(JSON.stringify([a.v.gold,a.v.gear,a.v.bag]),before);
  assert.equal(world.groundLoot.length,1);
  const [drop]=world.groundLoot;
- assert.ok(drop.items.length<=1&&drop.items.every(e=>e.gear?.slot&&e.gear.id===e.itemId)&&drop.gold>0&&drop.ownerId===a.v.id);
+ const equipmentDrops=drop.items.filter(e=>e.itemId!=='shard');
+ assert.ok(equipmentDrops.length<=1&&equipmentDrops.every(e=>e.gear?.slot&&e.gear.id===e.itemId)&&drop.gold>0&&drop.ownerId===a.v.id);
+ assert.ok(drop.items.length-equipmentDrops.length<=1);
  assert.equal(other.hp,other.max);
  console.log('OK · attributes, delayed projectile collision, off-axis target untouched');
  console.log('OK · NPC, no harvest nodes, inventory, forge, equipment, jump, dodge, aim, Parpali, snapshots');

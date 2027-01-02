@@ -1,12 +1,12 @@
 const groups=[
  ['Hareket',[
  ['w','İleri','w'],['s','Geri','s'],['a','Sol','a'],['d','Sağ','d'],
- ['shift','Koş','shift'],['control','Kaçın','z'],['jump','Zıpla · Omuz',' '],['c','Çömel','c']]],
+ ['shift','Koş (basılı tut)','shift'],['control','Kaçınma','shift'],['jump','Zıpla · Omuz',' '],['c','Çömel','c']]],
  ['Savaş',[
  ['attack','Saldır','mouse0'],['knife','Bıçak','mouse2'],
- ['q','Güçlü atış','q'],['e','Atılma','e'],['r','Hançer','r']]],
+ ['q','Güçlü atış','q'],['e','Çevik Atılma','e'],['r','Hançer','r']]],
  ['Etkileşim',[
- ['g','Etkileşim / Ganimet','g'],['butcher','Kasaplık','e'],['chop','Ağaç kes','e'],['j','Olta at / çek',' '],
+ ['g','Etkileşim / Ganimet','g'],['butcher','Kasaplık','e'],['chop','Ağaç kes / Kaz','e'],['j','Olta at / çek',' '],
  ['t','Depo','t'],['1','Can iksiri','1'],['2','Mana iksiri','2'],['3','Pirzola','3']]],
  ['Kamera ve menüler',[
  ['x','İmleç','x'],['v','Kamera modu','v'],['i','Ekipman ve envanter','i'],
@@ -15,7 +15,7 @@ const groups=[
 const rows=groups.flatMap(([,items])=>items);
 export const defaults=Object.fromEntries(rows.map(([id,,key])=>[id,key]));
 const labels=Object.fromEntries(rows.map(([id,label])=>[id,label]));
-const storage='garagoncolas.keybinds.v2';
+const storage='garagoncolas.keybinds.v3';
 const names={' ':'Boşluk',control:'Ctrl',shift:'Shift',mouse0:'Sol tık',mouse2:'Sağ tık'};
 const reserved=new Set(['tab','b','escape','enter','arrowup','arrowdown','arrowleft','arrowright','meta','capslock','altgraph']);
 export function physical(event){
@@ -58,13 +58,22 @@ export function restore(saved){
  }
  return result;
 }
+export function migrateBindings(saved){
+ if(saved?.control==='z' && (saved.shift??'shift')==='shift')return restore({...saved,control:'shift'});
+ return restore(saved);
+}
 let bindings={...defaults};
 if(typeof window!=='undefined'){
  try{
   const raw=localStorage.getItem(storage);
-  const previous=raw?null:localStorage.getItem('garagoncolas.keybinds.v1');
+  const v2=raw?null:localStorage.getItem('garagoncolas.keybinds.v2');
+  const previous=raw||v2?null:localStorage.getItem('garagoncolas.keybinds.v1');
+  if(v2){
+   bindings=migrateBindings(JSON.parse(v2));
+   localStorage.setItem(storage,JSON.stringify(bindings));
+  }
   if(previous){
-   bindings=restore({...JSON.parse(previous),butcher:'e',chop:'e',j:' '});
+   bindings=migrateBindings({...JSON.parse(previous),butcher:'e',chop:'e',j:' '});
    localStorage.setItem(storage,JSON.stringify(bindings));
   }
   if(raw){
@@ -76,6 +85,7 @@ if(typeof window!=='undefined'){
 export const keyLabel=id=>names[bindings[id]]||bindings[id]?.toUpperCase()||id;
 export const bound=(id,key)=>bindings[id]===key;
 export function actionFor(key,life,canFish=false){
+ if(bound('chop',key)&&life?.mine)return 'mine';
  if(bound('chop',key)&&life?.tree)return 'chop';
  if(bound('butcher',key)&&life?.corpse)return 'butcher';
  if(bound('j',key)&&(life?.cast||canFish))return 'j';
@@ -87,7 +97,7 @@ export function setupBindings(changed){
  let pending=null;
  function refresh(){
   for(const [id,button] of buttons){
-   button.textContent=pending===id?'Yeni tuşa bas...':keyLabel(id);
+   button.textContent=pending===id?'Yeni tuşa bas...':keyLabel(id)+(id==='control'&&bindings.control===bindings.shift?' ×2':'');
    button.setAttribute('aria-pressed',String(pending===id));
   }
  }

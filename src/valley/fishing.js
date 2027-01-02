@@ -96,6 +96,6 @@ export function fishingHUD(s,t,audio,toast,scene){
  step===-1?'Olta atılıyor…':step===0?'Bekleniyor…  ·  Esc ile bırak':step<3?step+'/3  ·  Bekle':s.mode==='bobber_only'?'!  Şimdi çek':'3/3  ·  Altın bölgede çek   ['+keyLabel('j')+']';
  if(r){
   const v=F.catches[r.item];
-  toast(r.q==='miss'?'Balık oltadan kaçtı':(r.item==='nothing'?'Olta boş çekildi!':v.icon+' '+v.name+' ×1 ('+v.sellPrice+' altın)')+' · +'+r.xp+' Balıkçılık deneyimi');
+  toast(r.q==='miss'?'Balık oltadan kaçtı':(r.item==='nothing'?'Olta boş çekildi!':v.icon+' '+v.name+' ×1 ('+v.sellPrice+' altın)')+' · +'+r.xp+' Balıkçılık deneyimi'+(r.shard?' · Mana Parçası ×1':''));
  }
 }

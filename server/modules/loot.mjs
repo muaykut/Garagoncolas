@@ -3,7 +3,8 @@ import {monsterSlots,lootConfig,lootDistance,lootRank} from '../../shared/loot.j
 import {describe} from '../../shared/inventory.js';
 import {pos} from '../../src/valley/world-geometry.js';
 
-function wearable({gear,itemId,quantity}){
+function permittedDrop({gear,itemId,quantity}){
+ if(itemId==='shard')return gear==null&&quantity===1;
  return quantity===1&&typeof itemId==='string'&&gear?.id===itemId&&monsterSlots.includes(gear.slot);
 }
 
@@ -15,7 +16,7 @@ export function createLoot(world,layout,save,config=lootConfig){
  for(const d of [...drops]){
   if(!Number.isFinite(d.createdAt))d.createdAt=loadedAt;
   d.expiresAt=Math.min(Number.isFinite(d.expiresAt)?d.expiresAt:Infinity,d.createdAt+lifetime);
-  d.items=d.items.filter(wearable);
+  d.items=d.items.filter(permittedDrop);
   d.rank=lootRank(d.items);
   if(!d.gold&&!d.items.length)drops.splice(drops.indexOf(d),1);
  }
@@ -37,7 +38,7 @@ export function createLoot(world,layout,save,config=lootConfig){
  prune(loadedAt);
  function spawn(m,p,entries,gold,now){
   if(m.kind==='lamb'||(!entries.length&&!gold))return;
-  const items=entries.filter(wearable).map(({itemId,gear,quantity})=>({
+  const items=entries.filter(permittedDrop).map(({itemId,gear,quantity})=>({
    entryId:randomUUID(),itemId,gear,quantity,rarity:describe(itemId,gear).rarity
   }));
   if(!items.length&&!gold)return;
@@ -91,9 +92,15 @@ export function createLoot(world,layout,save,config=lootConfig){
    }
    for(const entry of [...d.items]){
     if(!matches(entry.entryId))continue;
-    if(layout(p).length>=config.bagSlots){full=true;continue}
-    if(p.gear.some(g=>g.id===entry.gear.id))continue;
-    p.gear.push(entry.gear);
+    if(entry.itemId==='shard'){
+     const count=p.bag.shard??0;
+     if(!Number.isSafeInteger(count+1)||count<0||(!count&&layout(p).length>=config.bagSlots)){full=true;continue}
+     p.bag.shard=count+1;
+    }else{
+     if(layout(p).length>=config.bagSlots){full=true;continue}
+     if(p.gear.some(g=>g.id===entry.gear.id))continue;
+     p.gear.push(entry.gear);
+    }
     d.items.splice(d.items.indexOf(entry),1);
     changed=true;
    }

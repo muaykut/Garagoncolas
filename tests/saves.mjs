@@ -1,4 +1,4 @@
-import {randomBytes} from 'node:crypto';
+import {scryptSync} from 'node:crypto';
 import {createLoot} from '../server/modules/loot.mjs';
 import {createCharacter} from '../server/modules/equipment.mjs';
 import {io} from 'socket.io-client';
@@ -37,6 +37,7 @@ try{
   {id:'keep',slot:'boots',name:'Nadir Ayakkabı',up:0,power:1,vitality:5}
  ],equipment:{},storage:{gear:[],bag:{}}};
  const world={};
+ world.accounts={tester:{username:'tester',characterIds:['sale'],passwordHash:'fixture:'+scryptSync('test123','fixture',64).toString('hex')}};
  createLoot(world).spawn({x:490,y:385,z:'findikli',name:'Parpali'},trader,[{itemId:'new',gear:{id:'new',name:'Nadir Kolye',slot:'necklace',power:2,vitality:5,up:0},quantity:1}],16,Date.now());
  writeFileSync(path,JSON.stringify({...world,characters:{seller,sale:trader},orders:[
   {seller:'seller',item:'iron_ore',qty:3},
@@ -48,8 +49,10 @@ try{
   const [line]=await once(proc.stdout,'data',{signal:AbortSignal.timeout(10000)});
   const url=String(line).match(/http:\/\/127\.0\.0\.1:\d+/)[0];
   client=io(url,{reconnection:false});
-  const password=randomBytes(16).toString('hex');
-  const result=await client.timeout(5000).emitWithAck('select_class',{mode:'create',password,name:'Test',classId:'ranger'});
+  const password='test123',username='tester';
+  const created=await fetch(url+'/api/auth/characters/create',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,password,name:'Test'})});
+  assert.equal((await created.json()).createdId,'char-test');
+  const result=await client.timeout(5000).emitWithAck('select_class',{username,password,characterId:'char-test'});
   assert.ok(!result.error);
   client.emit('valley_action',{type:'sortBag',sortBy:'price',sortDirection:'desc',bag:{rawhide:500},gear:[]});
   client.emit('valley_action',{type:'sortBag',sortBy:'invalid',sortDirection:'asc'});
@@ -74,7 +77,7 @@ try{
   const loginSale=async url=>{
    client=io(url,{reconnection:false});
    const state=once(client,'state_snapshot',{signal:AbortSignal.timeout(5000)});
-   const login=await client.timeout(4000).emitWithAck('select_class',{mode:'login',name:'Deniz',password:'test123'});
+   const login=await client.timeout(4000).emitWithAck('select_class',{username,password,characterId:'sale'});
    assert.ok(!login.error);
    return (await state)[0].me;
   };
@@ -104,7 +107,7 @@ try{
    const [line]=await once(restart.stdout,'data',{signal:AbortSignal.timeout(10000)});
    client=io(String(line).match(/http:\/\/127\.0\.0\.1:\d+/)[0],{reconnection:false});
    const snapshot=once(client,'state_snapshot',{signal:AbortSignal.timeout(5000)});
-   const login=await client.timeout(4000).emitWithAck('select_class',{mode:'login',name:'Test',password});
+   const login=await client.timeout(4000).emitWithAck('select_class',{username,password,characterId:'char-test'});
    assert.ok(!login.error);
    const [{me}]=await snapshot;
    assert.deepEqual(me.bagSort,{by:'price',dir:'desc'});

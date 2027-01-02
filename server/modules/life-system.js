@@ -10,11 +10,27 @@ import {randomUUID} from 'node:crypto';
 const dist=(p,q)=>Math.hypot(p.x-q.x,p.y-q.y)/20;
 const profile=C.loot.ButcherKnife;
 import {fishing as F,catches,phase,needle} from '../../shared/fishing.js';
-export const products={...Object.fromEntries(ores.map(o=>[o.id,o.name])),rawhide:'Ham Post',...Object.fromEntries(catches.filter(([,v])=>v.sellPrice).map(([k,v])=>[k,v.name])),...Object.fromEntries(Object.entries(profile).map(([k,v])=>[k,v.name])),green_wood:'Yeşil Odun',grilledChop:'Kızarmış Pirzola'};
+import {forgeNames,speed} from '../../shared/kadim-forge.js';
+export const products={...forgeNames,...Object.fromEntries(ores.map(o=>[o.id,o.name])),rawhide:'Ham Post',...Object.fromEntries(catches.filter(([,v])=>v.sellPrice).map(([k,v])=>[k,v.name])),...Object.fromEntries(Object.entries(profile).map(([k,v])=>[k,v.name])),green_wood:'Yeşil Odun',grilledChop:'Kızarmış Pirzola'};
 export const registry={Gathering:{Butchering:butcher,Lumbering:chop,Mining:mine}};
 const levels=C.ranks.flatMap(([rank,n])=>Array.from({length:n},(_,i)=>({rank,level:i+1})));
 function index(p){return Math.max(0,levels.findIndex(l=>l.rank===p.gatheringRank&&l.level===p.gatheringLevel))}
+export function trainTrade(p,skill,xp){
+ if(skill==='mining'){
+  let i=miningStats(p).i;
+  p.miningXP+=xp;
+  while(i<levels.length-1&&p.miningXP>=C.xpNeeded(i))p.miningXP-=C.xpNeeded(i++);
+  if(i===levels.length-1)p.miningXP=0;
+  p.miningRank=levels[i].rank;p.miningLevel=levels[i].level;
+  return i;
+ }
+ const total=(p[skill+'XP']||0)+xp;
+ p[skill+'Level']=(p[skill+'Level']||1)+Math.floor(total/300);
+ p[skill+'XP']=total%300;
+}
 export function initLife(p){
+ p.smithLevel??=1;p.smithXP??=0;p.loggingLevel??=1;p.loggingXP??=0;
+ p.tempering??={};p.luck??={5:3,10:2,15:1};
  p.miningXP??=0;p.miningLevel??=1;p.miningRank??=levels[0].rank;p.minedCountByRarity??={};
  if(!Object.hasOwn(p,'pickaxe'))p.pickaxe='basic_pickaxe';
  p.pickaxeDurability??=M.tools.basic_pickaxe.durability;
@@ -75,7 +91,8 @@ function chop(p,stats){
  const drops={green_wood:2+Math.floor(Math.random()*3+t*3)};
  if(Math.random()<.02+t*.03)drops.lifeEssence=1;
  p.choppedCount++;p.axeDurability--;
- return reward(p,stats,drops,logging.xp);
+ trainTrade(p,"logging",logging.xp*2);
+ return {...reward(p,stats,drops,logging.xp),loggingXP:logging.xp*2};
 }
 function reward(p,stats,drops,xp){
  for(const [key,n] of Object.entries(drops))p.bag[key]=(p.bag[key]||0)+n;
@@ -168,7 +185,7 @@ export class LifeSkillSystem{
   if(error)return {error};
   const reward=registry.Gathering.Mining(p,m);
   if(!fits(p,reward.drops))return {error:'Envanterde yer yok'};
-  const duration=m.vein.seconds*1000/(1+(M.tools[p.pickaxe]?.gatherSpeedBonus||0));
+  const duration=Math.max(600,m.vein.seconds*1000/speed(miningStats(p).i+1)/(1+(M.tools[p.pickaxe]?.gatherSpeedBonus||0)));
   m.owner=p.id;m.miningSessionId=randomUUID();
   this.jobs.set(p.id,{m,start:now,end:now+duration,x:p.x,y:p.y,hp:p.hp,miningSessionId:m.miningSessionId,reward});
  }
@@ -221,7 +238,7 @@ export class LifeSkillSystem{
   if(error)return {error};
   if((!m.tree&&now>=m.until)||p.hp<=0)return {error:'İşlem yapılamıyor'};
   if(now-p.last<1200&&(p.input?.x||p.input?.y))return {error:'Önce dur'};
-  m.owner=p.id;this.jobs.set(p.id,{m,start:now,end:now+(m.tree?logging.duration:1000*C.gatherDuration),x:p.x,y:p.y,hp:p.hp});
+  m.owner=p.id;this.jobs.set(p.id,{m,start:now,end:now+(m.tree?Math.max(Math.min(logging.duration,760),logging.duration/speed(p.loggingLevel)):1000*C.gatherDuration),x:p.x,y:p.y,hp:p.hp});
  }
  cast(p,yaw,now){
   if(this.jobs.has(p.id)||this.fishing.has(p.id)||p.hp<=0||p.drawUntil>now||now-p.jumpAt<900)return;
@@ -301,11 +318,7 @@ export class LifeSkillSystem{
     if(M.requireEnergy&&Math.random()>=saveChance)p.currentEnergy--;
     if(p.pickaxeDurability>0)p.pickaxeDurability--;
     p.minedCountByRarity[v.rarity]=(p.minedCountByRarity[v.rarity]||0)+1;
-    let i=job.reward.i;
-    p.miningXP+=v.xp;
-    while(i<levels.length-1&&p.miningXP>=C.xpNeeded(i))p.miningXP-=C.xpNeeded(i++);
-    if(i===levels.length-1)p.miningXP=0;
-    p.miningRank=levels[i].rank;p.miningLevel=levels[i].level;
+    const i=trainTrade(p,'mining',v.xp);
     this.notices.set(p.id,{id:randomUUID(),at:now,drops,xp:v.xp,mining:true,levelUp:i!==job.reward.i});
     this.save();continue;
    }

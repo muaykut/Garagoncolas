@@ -2,10 +2,10 @@ import {lootConfig as mineralColors} from '../../shared/loot.js';
 import {mineSites} from '../../shared/mine-sites.js';
 import {miningConfig as mining} from '../../shared/miningConfig.js';
 let lastPick='';
-function strikeSound(ctx){
+function strikeSound(ctx,wood=false){
  if(!ctx||ctx.state!=='running')return;
  const t=ctx.currentTime;
- for(const hz of [180,1140,2610]){
+ for(const hz of wood?[96,182,323]:[180,1140,2610]){
   const o=ctx.createOscillator(),g=ctx.createGain();
   o.type='triangle';o.frequency.value=hz;g.gain.setValueAtTime(.085,t);
   g.gain.exponentialRampToValueAtTime(.0001,t+.22);
@@ -234,10 +234,7 @@ function updateLife(p){
   const job=life.job;
   setText('gatherLabel',job?vein.name+' kazılıyor · Esc ile iptal':!life.mine?info:life.reason?info+' · '+life.reason:'['+keyLabel('chop')+'] Kaz · '+info);
   $('gatherBar').hidden=!job;$('gatherBar').value=job?.progress||0;
-  if(job){
-   const i=Math.floor((job.progress*job.duration-442)/600);
-   if(i>=0&&lastPick!==life.mine+i){lastPick=life.mine+i;strikeSound(audio)}
-  }else lastPick='';
+
  }else if(life.tree){
   setText('gatherLabel',life.job?'Huş kesiliyor · Esc ile iptal':life.reason||keyLabel('chop')+'  Kesilebilir huş · 1 enerji');
   $('gatherBar').hidden=!life.job;$('gatherBar').value=life.job?.progress||0;
@@ -245,10 +242,16 @@ function updateLife(p){
   setText('gatherLabel',life.job?'Kasaplık yapılıyor · Esc ile iptal':life.reason||keyLabel('butcher')+'  Kasaplık Yap — Kuzu Cesedi'+(C.requireEnergy?' ('+C.energyCost+' Enerji)':''));
   $('gatherBar').hidden=!life.job;$('gatherBar').value=life.job?.progress||0;
  }
+ if(life.job?.chopping){
+  const wood=!life.job.mining;
+  const i=Math.floor((life.job.progress*life.job.duration-(wood?525.2:442))/(wood?760:600));
+  const hit=(life.tree||life.mine)+':'+i;
+  if(i>=0&&lastPick!==hit){lastPick=hit;strikeSound(audio,wood)}
+ }else lastPick='';
  const n=life.notice;
  if(n&&lastGather!==n.id){
   lastGather=n.id;
-  if(Date.now()-n.at<5000)toast(n.error||Object.entries(n.drops).map(([k,v])=>(k==='lambMeat'?'🍖 ':'◆ ')+meta.items[k]+' ×'+v).join(' · ')+'   +'+n.xp+(n.mining?' Madencilik deneyimi':' Toplama deneyimi')+(n.levelUp?'  ↑ '+(n.mining?p.miningRank+' '+p.miningLevel:rank):''));
+  if(Date.now()-n.at<5000)toast(n.error||Object.entries(n.drops).map(([k,v])=>(k==='lambMeat'?'🍖 ':'◆ ')+meta.items[k]+' ×'+v).join(' · ')+'   +'+n.xp+(n.mining?' Madencilik deneyimi': ' Toplama deneyimi')+(n.loggingXP?' · +'+n.loggingXP+' Odunculuk XP':'')+(n.levelUp?'  ↑ '+(n.mining?p.miningRank+' '+p.miningLevel:rank):''));
  }
  for(const m of data.mobs)if(m.kind==='lamb'&&audio&&m.damageEvent&&Date.now()-m.damageEvent.start<400&&sounds.get(m.id)!==m.damageEvent.start){
   sounds.set(m.id,m.damageEvent.start);
@@ -318,7 +321,7 @@ function update(){
  if(bag!==lastBag){
   lastBag=bag;renderBag(p);
  }
- if(!$('panels').classList.contains('hidden')&&!$('workbench').classList.contains('hidden'))drawWorkshop(p,meta,socket);
+ if(!$('panels').classList.contains('hidden')&&!$('workbench').classList.contains('hidden'))drawWorkshop(p,meta,socket,data.serverNow);
  if(!$('storageWindow').classList.contains('hidden')){
   let sig=JSON.stringify([p.bag,p.gear,p.equipped,p.equipment,p.kit,p.storage,p.storageLayout,p.inventoryLayout]);
   if(sig!==lastStorage){lastStorage=sig;renderStorage(p)}
@@ -772,7 +775,7 @@ canvas.addEventListener('pointerdown',e=>{if(loot.open||!active||activeTab||edit
 canvas.addEventListener('pointermove',e=>{if(orbit){if(Math.hypot(e.clientX-orbit.startX,e.clientY-orbit.startY)>5)orbit.drag=true;if(!orbit.drag)return;const speed=Number($('sensitivity').value)/4;scene.yaw-=(e.clientX-orbit.x)*.008*speed;scene.pitch=Math.max(.18,Math.min(1.12,scene.pitch+(e.clientY-orbit.y)*.005*speed*($('reverseY').checked?-1:1)));orbit.x=e.clientX;orbit.y=e.clientY}});
 canvas.addEventListener('pointerup',e=>{if(e.button===2&&orbit&&!orbit.drag&&scene.tactical&&bound('knife','mouse2'))knife(false,e);orbit=null;block=false;sendMovement()});
 canvas.addEventListener('pointercancel',()=>orbit=null);
-canvas.addEventListener('wheel',e=>{if(!scene?.ready)return;e.preventDefault();scene.distance=Math.max(.6,Math.min(2.1,scene.distance+e.deltaY*.001))},{passive:false});
+canvas.addEventListener('wheel',e=>{if(!scene?.ready)return;e.preventDefault();scene.distance=Math.max(.6,Math.min(scene.tactical?2.1:25/5.55,scene.distance+e.deltaY*.001))},{passive:false});
 canvas.onclick=e=>{
  if(loot.open||activeTab||editor.waiting||!data||!scene.ready)return;canvas.focus();
  if(data.me.life?.cast)return;
@@ -838,7 +841,7 @@ function frame(t){
  if(!draw)return;
  const {ms,delta}=pacer;
  interfaceUI?.compass(scene.yaw);
- const predicted=!data?null:data.me.effect?.kind==='dash'&&data.me.effect.until>Date.now()?data.me:predict(data.me,motion,snapshotAt,t,delta);
+ const predicted=!data?null:data.me.effect?.kind==='dash'&&data.me.effect.until>Date.now()?data.me:predict(data.me,motion,snapshotAt,t,delta,data.players);
  scene.sprinting=keys.has('shift');
  if(data)loot.expire(data,data.serverNow+performance.now()-snapshotAt,scene.loot,!!activeTab||!active);
  scene.render(data,target,delta,ms,predicted,motion);

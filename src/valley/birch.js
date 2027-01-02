@@ -81,7 +81,7 @@ function groveBatches(scene,base,trunk,materials){
     roots.setMatrixAt(roots.count++,r.world);
     if(r.state===1)continue;
     if(r.state===3){
-     const since=(p.life.job.progress*3200-525.2)/760;
+     const since=(p.life.job.progress*(p.life.job.duration??3200)-525.2)/760;
      const t=since-Math.floor(since);
      const recoil=since<0?0:.024*Math.sin(t*22)*Math.exp(-t*9);
      matrix.multiplyMatrices(r.world,bend.makeRotationZ(recoil));

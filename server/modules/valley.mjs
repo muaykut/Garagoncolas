@@ -2,9 +2,12 @@ import {aggressionConfig as ai,resolveMonsterAggression,rankLabels} from '../../
 import {monsterSlots,rollMonsterRarity,rollManaShard,gearStats} from '../../shared/loot.js';
 import {createLoot} from './loot.mjs';
 import {validSort,bagLayout,bagFilters} from '../../shared/inventory.js';
+import {entryPoint,travel} from '../../shared/travel.js';
 import {createCollision} from '../../shared/collision.js';
 import {trace,point,multiplier,floor,movingStart,parpaliAim} from '../../src/valley/ballistics.js';
 import {settlement} from './settlement.mjs';
+import {forgeSystem} from './kadim-forge.mjs';
+import {weaponLevel} from '../../shared/kadim-forge.js';
 import {LifeSkillSystem,initLife,products,awardManaShard} from './life-system.js';
 import {config as lifeConfig,bounds} from '../../src/valley/life-config.js';
 import {randomUUID} from 'node:crypto';
@@ -28,6 +31,7 @@ export function rollParpali(m,roll=Math.random()){
  m.power=base.power*factor;
 }
 export function createValley(world,save,definitions,statsFor,materials,recipes,equipmentItems=[],map={nodes:[],npcs:[]},enemyDefs=[]){
+const forge=forgeSystem(p=>distanceFromCity(p.x,p.y)<cityRadius,save,worn);
 const clients=new Map(), mobs=[],respawning=new Set();
 
 const classes=Object.fromEntries(Object.entries(definitions).map(([key,c])=>[key,{
@@ -89,7 +93,7 @@ function distanceFromCity(x,y){return Math.hypot(x-city.x,y-city.y)}
 const collision=createCollision(map.obstacles,bounds);
 const wallBlocked=collision.blocked;
 function movePlayer(p,dx,dy){
- collision.move(p.x,p.y,dx,dy,p);
+ travel(p.x,p.y,dx,dy,p,Array.from(clients.values()),p.id,collision.move);
 }
 function regionLevel(x,y){return Math.min(60,1+Math.floor(Math.max(0,distanceFromCity(x,y)-cityRadius)/550))}
 const items={shard:'Mana Parçası',ore:'Vaditaşı',essence:'Öz Kristali',relic:'Kadim Mühür'};
@@ -166,8 +170,8 @@ function gearBonus(p,key){return (p.gear||[]).filter(g=>worn(p,g)).reduce((n,g)=
 function used(bag,gear){return Object.values(bag||{}).filter(n=>n>0).length+(gear||[]).reduce((n,g)=>{let [w,h]=sizes[g.slot||'seal']||[1,2];return n+w*h},0)}
 function maxhp(p){return p.baseMax+(p.level-1)*8+p.up*5+p.talents*3+gearBonus(p,'vitality')}
 function xpNeeded(level){return Math.round(100*Math.pow(1.19,level-1))}
-function state(p,includeStorage=false){return {...p,life:life.view(p,Date.now()),token:undefined,input:undefined,last:undefined,storage:includeStorage?p.storage:undefined,maxHp:maxhp(p),xpNext:xpNeeded(p.level),storageCapacity,storageUsed:includeStorage?used(p.storage?.bag,p.storage?.gear):undefined,inventoryLayout:inventoryLayout(p),storageLayout:includeStorage?layout(p.storage?.bag,p.storage?.gear,18)||[]:undefined}}
-function publicState(p){return {weapon:p.weapon,offhand:p.offhand,jumpAt:p.jumpAt,crouch:p.crouch,block:p.block,cast:life.fishing.get(p.id),work:life.view(p,Date.now()).job,id:p.id,name:p.name,cls:p.cls,x:p.x,y:p.y,level:p.level,hp:p.hp,maxHp:maxhp(p),effect:p.effect,damageEvent:p.damageEvent}}
+function state(p,includeStorage=false){return {...p,forge:forge.view(p),weaponPlus:weaponLevel(p),life:life.view(p,Date.now()),token:undefined,input:undefined,last:undefined,storage:includeStorage?p.storage:undefined,maxHp:maxhp(p),xpNext:xpNeeded(p.level),storageCapacity,storageUsed:includeStorage?used(p.storage?.bag,p.storage?.gear):undefined,inventoryLayout:inventoryLayout(p),storageLayout:includeStorage?layout(p.storage?.bag,p.storage?.gear,18)||[]:undefined}}
+function publicState(p){return {weaponPlus:weaponLevel(p),sprinting:!!p.input&&!p.input.walk,weapon:p.weapon,offhand:p.offhand,jumpAt:p.jumpAt,crouch:p.crouch,block:p.block,cast:life.fishing.get(p.id),work:life.view(p,Date.now()).job,id:p.id,name:p.name,cls:p.cls,x:p.x,y:p.y,level:p.level,hp:p.hp,maxHp:maxhp(p),effect:p.effect,damageEvent:p.damageEvent}}
 const leaps=new Map();
 function act(p,a,contact=null){
  if(a.type==='input'&&(!Number.isFinite(a.x)||!Number.isFinite(a.y)))return;
@@ -357,7 +361,8 @@ function act(p,a,contact=null){
     const g={id:randomUUID(),slot,rarity,name:rarity+' '+slotNames[slot],...gearStats(rarity),up:0};
     drops.push({itemId:g.id,gear:g,quantity:1});
    }
-   while(p.xp>=xpNeeded(p.level)){p.xp-=xpNeeded(p.level);p.level++;p.hp=maxhp(p)}
+   forge.tick(p,now);
+  while(p.xp>=xpNeeded(p.level)){p.xp-=xpNeeded(p.level);p.level++;p.hp=maxhp(p)}
    if(rollManaShard())drops.push({itemId:'shard',quantity:1});
    loot.spawn(m,p,drops,gold,now);save();
 
@@ -568,6 +573,7 @@ setInterval(()=>{
    p.x=leap.fromX+(leap.x-leap.fromX)*f;p.y=leap.fromY+(leap.y-leap.fromY)*f;
    if(t>=1)leaps.delete(p);
   }else movePlayer(p,v.x/mag*speed,v.y/mag*speed);
+  forge.tick(p,now);
   while(p.xp>=xpNeeded(p.level)){p.xp-=xpNeeded(p.level);p.level++;p.hp=maxhp(p)}
   if(tick%20===0){p.mana=Math.min(p.maxMana,p.mana+4+(p.focus||0));if(tick%100===0)p.hp=Math.min(maxhp(p),p.hp+1);p.stamina=Math.min(100,(p.stamina??100)+18)}
  }
@@ -628,6 +634,7 @@ return function join(socket,profile){
  if(!validSort(p.bagSort))delete p.bagSort;
  starterEquipment(p);p.hp=storedHp;if(wallBlocked(p.x,p.y))Object.assign(p,city);const train=town.bind(socket,profile,p);
  delete p.lootNotice;loot.bind(socket,p);life.bindMines(socket,p);
+ entryPoint(p,[...clients.values()],wallBlocked,bounds);
  clients.set(socket,p);chatCursors.set(socket,Math.max(0,chatSequence-20));
  const dispatch=a=>{
   const result=act(p,a);
@@ -645,7 +652,9 @@ return function join(socket,profile){
   if(a.type!=='input')save();
  };
 
+ forge.bind(socket,p);
  socket.on('craft:make',id=>{
+  if(forge.view(p))return socket.emit('game:error','Önce üretimi tamamla.');
   const recipe=recipes.find(r=>r.id===id);
   if(!recipe||distanceFromCity(p.x,p.y)>=cityRadius)return socket.emit('game:error','Üretim için kaleye dön.');
   const bag={...p.bag};
@@ -685,7 +694,7 @@ return function join(socket,profile){
   dispatch(a);
  });
  socket.on('disconnect',()=>{
-  leaps.delete(p);clients.delete(socket);chatCursors.delete(socket);
+  forge.cancel(p);leaps.delete(p);clients.delete(socket);chatCursors.delete(socket);
   for(let i=shots.length-1;i>=0;i--)if(shots[i].p===p)discardShot(i);
   life.cancel(p);p.input={x:0,y:0};p.crouch=p.block=false;
   save();

@@ -96,11 +96,12 @@ console.log('Wolfmark movement and grip checks passed');
 
 q.walk=false;q.travel=0;q.x=360;q.y=360;q.a=-12;q.b=0;
 me.cast=me.effect=null;
-for(const chopping of [true,false]){
+for(const mode of ['wood','mine','skin']){
+ const chopping=mode!=='skin',mining=mode==='mine';
  let min=Infinity,max=-Infinity,low=Infinity,high=-Infinity,bursts=0,visible=false;
  const duration=chopping?3200:2000;
  for(let i=0;i<duration*.06;i++){
-  me.work={chopping,x:360,y:chopping?384:377,progress:i/(duration*.06)};
+  me.work={chopping,mining,duration,x:360,y:chopping?384:377,progress:i/(duration*.06)};
   frame(i*1000/60);
   const fx=scene.children.find(o=>o.isPoints);
   if(fx?.visible&&!visible)bursts++;
@@ -113,8 +114,9 @@ for(const chopping of [true,false]){
   else assert.ok(obj.getObjectByName('Hips').position.y<.55);
  }
  console.log({chopping,min,max,low,high,bursts});
- assert.equal(bursts,chopping?4:3);
- if(chopping){assert.ok(max-min>.85);assert.ok(high-low<.09)}
+ assert.equal(bursts,mining?5:chopping?4:3);
+ if(mining)assert.ok(high-low>.6);
+ else if(chopping){assert.ok(max-min>.85);assert.ok(high-low>.25&&high-low<.7)}
  else assert.ok(max-min>.04&&max-min<.35);
  me.work=null;
  for(let i=0;i<26;i++)frame(duration+i*17);

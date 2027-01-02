@@ -112,8 +112,20 @@
  </div>
  <div id="workbench" class="tab hidden guild">
   <section class="kit-card"><div class="eyebrow">FINDIKLI ATÖLYESİ</div><h2>Üretim tarifleri</h2><div id="plans"></div></section>
-  <section class="kit-card crest"><div class="eyebrow" id="station"></div><h2 id="productName"></h2><div id="productArt"></div><p id="productCount"></p><button id="make">Üret</button><p id="supply"></p></section>
-  <section class="kit-card"><div class="eyebrow">ENVANTER</div><h2>Gerekli malzemeler</h2><div id="ingredients"></div><p id="recipeStatus"></p></section>
+  <section class="kit-card crest"><div class="eyebrow" id="station"></div><h2 id="productName"></h2><div id="productArt"></div><p id="productCount"></p><div id="forgeBatch" hidden>
+ <label>Adet <input id="forgeQty" type="number" min="1" value="1" style="width:6em"></label>
+ <button id="forgeAll">Hepsi</button>
+ </div>
+ <button id="make">Üret</button>
+ <div id="forgeBusy" hidden><p id="forgeStatus"></p><progress id="forgeProgress"></progress><button id="forgeCancel">İptal</button></div>
+ <p id="forgeSkills"></p><p id="supply"></p></section>
+  <section class="kit-card"><div class="eyebrow">ENVANTER</div><h2>Gerekli malzemeler</h2><div id="ingredients"></div><p id="recipeStatus"></p>
+ <h2>Silah geliştirme</h2>
+ <strong id="forgeWeapon"></strong>
+ <p id="forgeCost"></p>
+ <label>Şans Taşı <select id="forgeBonus" style="color:#fff;background:#30251e"></select></label>
+ <p id="forgeOdds"></p>
+ <button id="forgeUpgrade">Geliştir</button></section>
  </div>
  <div class="tab hidden" id="kit">
  <aside class="kit-card"><h2>Özellikler</h2><dl id="kitStats"></dl><button id="kitSwitch">Vadi ekipmanı</button></aside>

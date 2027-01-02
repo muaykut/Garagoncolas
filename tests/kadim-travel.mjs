@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {entryPoint,travel,playback,separation} from '../shared/travel.js';
+import {turnController} from '../src/valley/kadim-motion.js';
+const peer={x:20,y:0,id:2};
+const go=(x,dx,dy)=>travel(x,0,dx,dy,{},[peer],1,(x,y,a,b,o)=>{o.x=x+a;o.y=y+b});
+assert.ok(Math.abs(go(0,15,0).x-20+separation)<1e-6);
+assert.equal(go(20-separation,1,1).y,1);
+assert.equal(peer.x,20);
+const newcomer={x:20,y:0};
+entryPoint(newcomer,[peer],()=>false,{min:0,maxX:100,maxY:100});
+assert.ok(newcomer.x-peer.x>=separation);
+assert.equal(playback({frames:[{x:0,y:0,at:0},{x:10,y:0,at:50}]},90).x,5);
+const turn=turnController();
+let a=3;
+for(let i=0;i<20;i++)a+=turn(a,-3,1/60,false);
+assert.ok(Math.abs(a+3-2*Math.PI)<1e-5);

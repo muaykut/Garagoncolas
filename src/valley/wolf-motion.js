@@ -1,17 +1,17 @@
+import {sample,turnController} from './kadim-motion.js';
 import * as T from 'three';
 import {animateHero} from './rig.js';
 import {terrainHeight} from './world-geometry.js';
 import {articulate,solveChain} from './grip.js';
 
 const V=T.Vector3,Q=T.Quaternion;
-const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const smooth=T.MathUtils.smoothstep;
 const mix=T.MathUtils.lerp;
 
 // The mixer owns the base pose. IK, weight transfer and aiming are applied once,
 // in that order, and never fed back into the next mixer sample.
 export function wolfMotion(root,bones){
- const hands=articulate(root);
+ const hands=articulate(root),rotate=turnController();
  const mixer=new T.AnimationMixer(root);
  const actions=Object.fromEntries(root.animations.map(c=>[c.name,mixer.clipAction(c)]));
  const {idle,walk,run}=actions;
@@ -25,15 +25,20 @@ export function wolfMotion(root,bones){
  const footPoint=new V(),difference=new V(),pole=new V(),footRotation=new Q(),footEuler=new T.Euler();
  const strides=[walk,run],sides=['L','R'];
 
- function plant(leg,amount,running,deltaYaw){
+ function plant(leg,amount,running,deltaYaw,reach){
   const {thigh,shin,foot,side}=leg;
   const a=Math.atan2(.026,.415)-thigh.rotation.x;
   const b=-Math.atan2(.084,.395)-thigh.rotation.x-shin.rotation.x;
-  const forward=Math.hypot(.415,.026)*Math.sin(a)+Math.hypot(.395,.084)*Math.sin(b);
+  let forward=Math.hypot(.415,.026)*Math.sin(a)+Math.hypot(.395,.084)*Math.sin(b);
   const down=Math.hypot(.415,.026)*Math.cos(a)+Math.hypot(.395,.084)*Math.cos(b);
   const yaw=root.rotation.y;
   const cycle=(phase+(side<0?.5:0))%1,stance=mix(.51,.29,running);
   const support=cycle<stance&&amount>.8;
+  // Carry Mixamo swing timing through the flight phase, keeping planted feet anchored.
+  if(cycle>stance){
+   const flight=(cycle-stance)/(1-stance);
+   forward=mix(forward,reach,.35*amount*Math.sin(Math.PI*flight)**2);
+  }
   const lift=Math.max(0,baseHip.y-down-.11);
   const pitch=thigh.rotation.x+shin.rotation.x+foot.rotation.x;
   const target=root.localToWorld(footPoint.set(side*mix(.17,.101,amount),0,forward));
@@ -59,8 +64,7 @@ export function wolfMotion(root,bones){
   const moving=speed>(current===idle?.24:.105)&&!pose.work&&!pose.gathering&&!pose.fishing&&!pose.dodge;
   const direction=moving&&!pose.directed?(q.travelAngle??q.angle):q.angle;
   if(facing===null)facing=moving?direction:initialYaw;
-  const error=moving||pose.directed?wrap(direction-facing):0;
-  const change=error*(1-Math.exp(-dt*(pose.directed?27:19)));
+  const change=rotate(facing,moving||pose.directed?direction:null,dt,pose.directed);
   facing+=change;
   turn=mix(turn,T.MathUtils.clamp(change/dt,-4,4),1-Math.exp(-dt*10));
   root.rotation.set(0,facing,0);
@@ -90,10 +94,13 @@ export function wolfMotion(root,bones){
   const amount=Math.min(1,weight(walk)+weight(run)),running=weight(run);
   pose.phase=phase*Math.PI*2;pose.weight=amount;
   const swing=Math.cos(pose.phase)*amount,shift=Math.sin(pose.phase)*amount;
+  const rest=sample('Breathing Idle',now/9917),pace=sample('Standard Walk',phase),dash=sample('Sprint',phase);
+  const curve=i=>mix(rest[i],mix(pace[i],dash[i],running),amount);
   hip.position.x+=.022*shift;
+  rig.Spine.rotation.x+=curve(1)*.25;
   hip.rotation.set(0,-.065*swing,.033*shift);
   rig.Spine.rotation.y=.106*swing;
-  rig.Chest.rotation.y=.065*swing;
+  rig.Chest.rotation.y=.065*swing+.28*curve(0);
   rig.Chest.rotation.z=-.029*shift-.017*turn;
   rig.Neck.rotation.y=-.059*swing+.04*turn;
   rig.Head.rotation.y=-.044*swing+.049*turn;
@@ -101,8 +108,11 @@ export function wolfMotion(root,bones){
    const sign=side==='L'?1:-1;
    const arm=rig[side+'_UpperArm'],elbow=rig[side+'_Forearm'];
    arm.rotation.x=mix(arm.rotation.x,.065+sign*swing*(.365+.228*running),amount);
+   const idx=sign===1?2:5;
+   arm.rotation.x=mix(arm.rotation.x,curve(idx),.45);
    arm.rotation.z=-sign*(.104+.053*running);
    elbow.rotation.x=mix(elbow.rotation.x,-.29-.65*running+.115*sign*swing,amount);
+   elbow.rotation.x=mix(elbow.rotation.x,curve(idx+1),.45);
   }
   if(pose.attack||pose.work||pose.react||pose.block||pose.blade||pose.dodge||pose.jump||pose.crouch){
    animateHero(bones,pose,now);
@@ -110,7 +120,7 @@ export function wolfMotion(root,bones){
     if(/Thigh|Shin|Foot/.test(b.name)&&!pose.jump&&!pose.dodge)b.quaternion.copy(cache[i]);
    });
   }
-  if(!pose.jump&&!pose.dodge)for(const leg of legs)plant(leg,amount,running,change);
+  if(!pose.jump&&!pose.dodge)for(const leg of legs)plant(leg,amount,running,change,curve(leg.side>0?4:7)*.01);
   else for(const leg of legs)leg.anchor=null;
  }
  return {step,hands,get state(){return current.getClip().name},dispose(){mixer.stopAllAction();mixer.uncacheRoot(root)}};

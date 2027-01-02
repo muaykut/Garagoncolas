@@ -9,7 +9,8 @@ const goods=new Map([...materials,...ores].map(i=>[i.id,i]));
 const types=['Silah','Zırh / Ekipman','Aksesuar','Alet','Tüketilebilir','Balık / Yiyecek','Malzeme','Görev / Diğer'];
 const labels={attack:'Hasar',armor:'Savunma',maxHp:'Can',maxMana:'Mana',crit:'Kritik şansı',power:'Güç',vitality:'Can'};
 export const slots={head:'Miğfer',helmet:'Miğfer',armor:'Zırh',chest:'Göğüslük',shoulders:'Omuzluk',necklace:'Kolye',weapon:'Ana silah',pants:'Pantolon',boots:'Ayakkabı',ring1:'Yüzük I',ring2:'Yüzük II',offhand:'Yan silah',earrings:'Küpe',seal:'Ruh mührü'};
-const names={healthPotion:'Can İksiri',manaPotion:'Mana İksiri',shard:'Mana Parçası',ore:'Vaditaşı',essence:'Öz Kristali',relic:'Kadim Mühür',lambMeat:'Kuzu Eti',lifeEssence:'Saf Yaşam Özü',grilledChop:'Kızarmış Pirzola',...Object.fromEntries(catches.map(([id,v])=>[id,v.name]))};
+import {forgeNames} from './kadim-forge.js';
+const names={...forgeNames,healthPotion:'Can İksiri',manaPotion:'Mana İksiri',shard:'Mana Parçası',ore:'Vaditaşı',essence:'Öz Kristali',relic:'Kadim Mühür',lambMeat:'Kuzu Eti',lifeEssence:'Saf Yaşam Özü',grilledChop:'Kızarmış Pirzola',...Object.fromEntries(catches.map(([id,v])=>[id,v.name]))};
 function category(id,slot,kind){
  if(['weapon','offhand'].includes(slot)||kind==='weapon')return 0;
  if(['ring1','ring2','necklace','earrings','seal'].includes(slot))return 2;

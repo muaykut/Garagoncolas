@@ -3,8 +3,8 @@ import {longbow} from './archery.js';
 import * as T from 'three';
 
 // Mount equipment at the animated grip. The reference staff has its own skin.
-export function wear(root,weapon,offhand){
- const key=[weapon,offhand].join(':');
+export function wear(root,weapon,offhand,level=0){
+ const key=[weapon,offhand,level].join(':');
  if(root.userData.loadout===key)return;
  root.userData.loadout=key;
  const staff=['occultist_lifestaff','arcanist_firestaff'].includes(weapon);
@@ -44,5 +44,8 @@ export function wear(root,weapon,offhand){
    box(.205,.027,.046,gold,.099);
    add(new T.ConeGeometry(.058,size,4),steel,.11+size/2);
   }
+  if(side>0&&level)g.traverse(o=>{
+   if(o.material?.emissive){o.material.emissive.setHex(0x26efdc);o.material.emissiveIntensity=level*.095}
+  });
  }
 }

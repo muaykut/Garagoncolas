@@ -36,6 +36,7 @@ function burst(scene){
  };
 }
 
+import {workCurve} from './kadim-motion.js';
 export function workMotion(model,scene){
  const root=model.obj,rig=Object.fromEntries(model.bones.map(b=>[b.name,b]));
  const fx=burst(scene),offset=new V(),goal=new V(),rotation=new Q(),elbow=new V(),angle=new T.Euler();
@@ -69,10 +70,12 @@ export function workMotion(model,scene){
   root.position.y+=terrainHeight(root.position.x,root.position.z)-base;
   const cycles=Math.max(0,elapsed-(chop?130:300))/(job?.mining?600:chop?760:520);
   const phase=cycles%1;
+  const [yawCurve,lean]=chop?workCurve(job?.mining,cycles):[0,0];
+  const diagonal=Math.floor(cycles)%2?-1:1;
   const strike=Math.floor(cycles-(chop?.52:.54));
   const swing=ramp(phase,.24,.52)+.18*ramp(phase,.56,.69)-1.18*ramp(phase,.69,1);
   const breath=Math.sin(elapsed*.0042);
-  const twist=chop?-.52+.78*swing:-.09+.105*Math.sin(phase*6.283);
+  const twist=chop?.45*yawCurve+.55*(-.52+.78*swing):-.09+.105*Math.sin(phase*6.283);
   const hip=rig.Hips;
   hip.position.y-=w*(chop?.049+.028*swing:.492-.006*breath);
   hip.position.x+=w*(chop?-.07+.105*swing:.04);
@@ -80,7 +83,7 @@ export function workMotion(model,scene){
   rig.Spine.rotation.x+=w*(chop?.07:.43+.016*breath);
   rig.Spine.rotation.y+=w*.38*twist;
   rig.Chest.rotation.y+=w*.4*twist;
-  rig.Chest.rotation.x+=w*(chop?.035*swing:.24+.032*Math.sin(phase*6.283));
+  rig.Chest.rotation.x+=w*(chop?.035*swing+.19*lean:.24+.032*Math.sin(phase*6.283));
   rig.Neck.rotation.y-=w*.54*twist;
   rig.Head.rotation.x+=w*(chop?.21:.16);
   for(const side of ['L','R']){
@@ -97,9 +100,14 @@ export function workMotion(model,scene){
    const yaw=-1.33+1.01*swing+.14*ramp(phase,.56,.68)*(1-ramp(phase,.69,1));
    rotation.setFromAxisAngle(vertical,yaw).multiply(horizontal);
    goal.set(lerp(-.12,-.297+.297*swing,w),lerp(.97,1.12-.038*swing,w),.314+.101*swing);
+   if(!job?.mining){
+    const lift=diagonal*.22*(1-swing);
+    rotation.premultiply(new Q().setFromAxisAngle(new V(1,0,0),-lift));
+    goal.y+=lift*.32;
+   }
    if(job?.mining){
     rotation.setFromAxisAngle(new V(1,0,0),.24+1.6*swing);
-    goal.set(-.17,1.42-.54*swing,.23+.31*swing);
+    goal.set(-.04,1.46-.45*swing,.16+.24*swing);
    }
    gripAt(root,'R',goal,rotation,elbow.set(-1,-.52,-.46),job?1:w);
    goal.set(0,-.206,0);root.worldToLocal(model.axe.localToWorld(goal));

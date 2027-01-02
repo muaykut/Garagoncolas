@@ -1,4 +1,6 @@
-import recipes from '../../shared/recipes.json';
+import {formulas,capacity,duration,quote,weaponLevel,forgeNames} from '../../shared/kadim-forge.js';
+import original from '../../shared/recipes.json';
+const recipes=[...formulas,...original];
 const $=id=>document.getElementById(id);
 const stations={smelter:'Dökümhane',woodshop:'Marangoz',tannery:'Tabakhane',loom:'Dokuma tezgâhı',stonecutting:'Taş kesimi',forge:'Demirhane',outfitting:'Zırh ustası',workshop:'Atölye',arcana:'Simya',kitchen:'Mutfak',camp:'Kampçılık'};
 const art={
@@ -25,7 +27,7 @@ const art={
  herb:['#729d60','M10 56 39 21 M25 38Q8 36 9 12Q31 19 25 38 M31 30Q28 5 56 6Q52 29 31 30 M20 46Q42 26 56 38Q44 55 20 46'],
  iron_ore:['#9b8774','M5 39 10 23 29 9 50 16 60 38 44 54 19 52Z M10 23 27 30 50 16 M27 30 19 52 M27 30 44 54 47 34 60 38']
 };
-const aliases={silver_ingot:'iron_ingot',green_wood:'timber',rawhide:'coarse_leather',hemp_fiber:'linen',stone:'stone_block',silver_ore:'iron_ore'};
+const aliases={cleanIron:'iron_ingot',charcoal:'timber',upgradeStone:'relic',silver_ingot:'iron_ingot',green_wood:'timber',rawhide:'coarse_leather',hemp_fiber:'linen',stone:'stone_block',silver_ore:'iron_ore'};
 const symbols={iron_sword:'sword',iron_armor:'armor',cut_gem:'crystal',raw_gem:'crystal',health_potion:'potion'};
 export function craftIcon(id){
  const symbol=symbols[id];
@@ -35,10 +37,39 @@ export function craftIcon(id){
  const fill=id.startsWith('silver')?'#dce6ef':drawing[0];
  return '<svg class="itemicon" viewBox="0 0 64 64"><path d="'+drawing[1]+'" fill="'+fill+'" stroke="#eddaac" stroke-width="1.6" stroke-linejoin="round"/></svg>';
 }
-let current=recipes[0],signature='';
-export function drawWorkshop(p,meta,socket){
- const key=JSON.stringify([current.id,p.safe,p.bag]);
+let current=original[0],signature='';
+export function drawWorkshop(p,meta,socket,now=Date.now()){
+ const busy=p.forge,batch=formulas.includes(current),input=$('forgeQty'),select=$('forgeBonus');
+ const refresh=()=>{signature='';drawWorkshop(p,meta,socket,now)};
+ $('forgeBusy').hidden=!busy;
+ if(busy){
+  $('forgeProgress').max=busy.ms;
+  $('forgeProgress').value=busy.ms-Math.max(0,busy.end-now);
+  $('forgeStatus').textContent=forgeNames[busy.id]+' × '+busy.count+' · '+Math.max(0,(busy.end-now)/1000).toFixed(1)+' sn';
+ }
+ const key=JSON.stringify([current.id,p.safe,p.bag,p.gold,p.weapon,p.tempering,p.luck,busy,p.smithXP,p.smithLevel,p.miningRank,p.miningXP,p.loggingXP,p.loggingLevel,p.miningLevel]);
  if(key===signature)return;
+ $('forgeCancel').onclick=()=>socket.emit('kadim:cancel');
+ $('forgeSkills').textContent='Madencilik '+p.miningRank+' '+p.miningLevel+' · '+p.miningXP+' XP / Odunculuk '+p.loggingLevel+' · '+p.loggingXP+'/300 XP / Demircilik '+p.smithLevel+' · '+p.smithXP+'/300 XP';
+ const prev=Number(select.value)||0,level=weaponLevel(p);
+ select.replaceChildren(new Option('Yok','0'));
+ if(level>=5&&level<8)for(const n of [5,10,15]){
+  if(p.luck?.[n])select.add(new Option('+'+n+' puan × '+p.luck[n],String(n),false,n===prev));
+ }
+ select.onchange=refresh;
+ const bonus=Number(select.value),cost=quote(p,bonus);
+ $('forgeWeapon').textContent=p.weapon?(meta.items[p.weapon]||p.weapon)+' +'+level+(cost?' → +'+(level+1):' · Maksimum'):'Silah kuşan';
+ $('forgeCost').textContent=cost?(meta.items[cost.input]||forgeNames[cost.input]||cost.input)+' '+(p.bag[cost.input]||0)+' / '+cost.count+' · Altın '+p.gold+' / '+cost.gold:'';
+ $('forgeOdds').textContent=cost?'Başarı %'+cost.chance+' · Kondisyon '+cost.condition+'/100 · Başarısızlıkta −5, seviye korunur.':'';
+ const repair=cost?.condition===0;
+ $('forgeUpgrade').textContent=repair?'Tamir et':'Geliştir';
+ $('forgeUpgrade').disabled=!!busy||!p.safe||(!repair&&!cost?.ready);
+ $('forgeUpgrade').onclick=()=>socket.emit('kadim:upgrade',{weapon:p.weapon,level,condition:cost.condition,bonus,repair});
+ $('forgeBatch').hidden=!batch;
+ input.max=capacity(p,current);
+ input.oninput=refresh;
+ $('forgeAll').onclick=()=>{input.value=Math.max(1,capacity(p,current));refresh()};
+ const quantity=batch?Number(input.value):1;
  signature=key;
  const plans=$('plans');
  if(!plans.children.length)for(const recipe of recipes){
@@ -49,17 +80,18 @@ export function drawWorkshop(p,meta,socket){
  }
  for(let i=0;i<recipes.length;i++){
   const recipe=recipes[i],b=plans.children[i];
-  b.onclick=()=>{current=recipe;drawWorkshop(p,meta,socket)};
+  b.onclick=()=>{current=recipe;input.value=1;drawWorkshop(p,meta,socket,now)};
   b.classList.toggle('ready',Object.entries(recipe.inputs).every(([k,n])=>p.bag[k]>=n));
   b.setAttribute('aria-pressed',String(current===recipe));
  }
  $('station').textContent=stations[current.station].toLocaleUpperCase('tr');
  $('productName').textContent=current.label;
  $('productArt').innerHTML=craftIcon(current.id);
- $('productCount').textContent='Üretim × '+current.output[current.id]+'   ·   Çantada '+(p.bag[current.id]||0);
+ $('productCount').textContent='Üretim × '+current.output[current.id]*quantity+'   ·   Çantada '+(p.bag[current.id]||0);
  const ingredients=$('ingredients');ingredients.replaceChildren();
  let missing=0;
- for(const [id,need] of Object.entries(current.inputs)){
+ for(const [id,each] of Object.entries(current.inputs)){
+  const need=each*quantity;
   const have=p.bag[id]||0,row=document.createElement('div');
   if(have<need)missing++;
   row.className=have>=need?'enough':'short';
@@ -71,6 +103,7 @@ export function drawWorkshop(p,meta,socket){
  }
  $('recipeStatus').textContent=missing?'Eksik malzeme türü · '+missing:'✓ Malzemeler hazır';
  $('supply').textContent=p.safe?(current.id==='grilledChop'?'3 ile ye · 10 dakika +%15 hasar':'Fındıklı Kalesi'):'Üretim için kaleye dön.';
- $('make').disabled=!p.safe||!!missing;
- $('make').onclick=()=>socket.emit('craft:make',current.id);
+ $('make').textContent=batch?'Üret · '+(duration(p,current)/1000).toFixed(1)+' sn':'Üret';
+ $('make').disabled=!!busy||!p.safe||!!missing||!Number.isSafeInteger(quantity)||quantity<1;
+ $('make').onclick=()=>batch?socket.emit('kadim:start',{id:current.id,count:quantity}):socket.emit('craft:make',current.id);
 }

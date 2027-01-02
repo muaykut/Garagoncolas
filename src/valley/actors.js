@@ -2,6 +2,27 @@ import {miningHead} from './woodaxe.js';
 import {createHalysPool} from './halys.js';
 import {isInsect} from './ballistics.js';
 import {ParpaliPool} from './parpali.js';
+import {clone as cloneRig} from 'three/addons/utils/SkeletonUtils.js';
+import {wolfMotion} from './wolf-motion.js';
+import {wolfLevels} from './wolf-levels.js';
+function remoteAvatar(template,scene){
+ const obj=cloneRig(template),bones=[];
+ obj.traverse(o=>{if(o.isBone)bones.push(o)});
+ scene.add(obj);
+ return {obj,bones,locomotion:wolfMotion(obj,bones),updateLOD:wolfLevels(obj),offset:[0,0,0]};
+}
+function releaseAvatar(q){
+ if(!q.remote)return;
+ q.remote.locomotion.dispose();
+ q.remote.obj.removeFromParent();
+ // Shared avatar meshes belong to the template. Only release per-avatar equipment.
+ for(const part of [q.knife,q.bow,q.remote.axe])part?.traverse(o=>{
+  if(o.isMesh){o.geometry.dispose();o.material.dispose()}
+ });
+ const rigs=new Set();
+ q.remote.obj.traverse(o=>{if(o.isSkinnedMesh)rigs.add(o.skeleton)});
+ for(const rig of rigs)rig.dispose();
+}
 import {workMotion} from './work-motion.js';
 import {bladePose,shaftPose} from './aim-pose.js';
 import {FishingRig} from './fishing.js';
@@ -118,7 +139,7 @@ export class Actors{
     q.pool.release(q.insect,dead);
     this.removedInsect=true;
    }
-   else{q.tools?.dispose();q.rig?.dispose();this.scene.remove(q.mesh)}this.records.delete(key);
+   else{releaseAvatar(q);q.tools?.dispose();q.rig?.dispose();this.scene.remove(q.mesh)}this.records.delete(key);
   }
  }
  add(src,player,local,colors,models){
@@ -145,10 +166,19 @@ export class Actors{
    const opponent=src.aggro==null?null:this.records.get('p'+src.aggro);
    q.opponent=opponent?.version===this.version&&opponent.src.id===src.aggro?opponent:null;
   }
-  q.model=player&&(local?models.get('hero:local'):models.get('hero:'+src.cls)||models.get('hero'));
+  const template=models.get('hero:local')?.template;
+  if(player&&!local){
+   if(template&&!q.remote)q.remote=remoteAvatar(template,this.scene);
+   q.frames??=[];
+   if(Math.hypot(src.x-q.x,src.y-q.y)>65)q.frames.length=0;
+   q.frames.push({x:src.x,y:src.y,at:performance.now()});
+   if(q.frames.length>8)q.frames.shift();
+  }
+  q.model=player&&(local?models.get('hero:local'):q.remote||models.get('hero:'+src.cls)||models.get('hero'));
   if(q.model){
-   if(q.weapon!==src.weapon||q.offhand!==src.offhand||q.equipped!==q.model){
-    wear(q.model.obj,src.weapon,src.offhand);
+   if(q.weapon!==src.weapon||q.offhand!==src.offhand||q.equipped!==q.model||q.plus!==src.weaponPlus){
+    q.plus=src.weaponPlus;
+    wear(q.model.obj,src.weapon,src.offhand,q.plus);
     q.bow=q.model.obj.getObjectByName('L_Hand')?.getObjectByName('grip');
     q.knife=q.model.obj.getObjectByName('R_Hand')?.getObjectByName('grip');
     q.weapon=src.weapon;q.offhand=src.offhand;q.equipped=q.model;
@@ -274,11 +304,11 @@ export class Actors{
   if(work)q.angle=Math.atan2(work.x-q.x,work.y-q.y);
   if(m){
    const pose=this.pose,jump=clamp((clock-(s.jumpAt||0))/760,0,1);
-   if(s.cls==='ranger'){
+   if(s.cls==='ranger'||m.locomotion){
     if(work?.chopping&&!m.axe)m.axe=axe(m.obj.getObjectByName('R_Hand'));
     if(m.axe){m.axe.visible=!!work?.chopping;miningHead(m.axe,!!work?.mining)}
     if(q.bow)q.bow.visible=!blade&&!work&&!cast;
-    if(q.knife)q.knife.visible=!!blade&&!work&&!cast;
+    if(q.knife)q.knife.visible=(s.cls!=='ranger'||!!blade)&&!work&&!cast;
    }
    pose.blade=!!blade;pose.heavy=blade&&e.skill;
    pose.gathering=!!work;pose.walk=q.walk&&!evade&&!hit&&!react&&!work;
@@ -301,7 +331,7 @@ export class Actors{
    pose.fishing=!!cast;
    pose.swing=cast?Math.max(0,1-(view.snapshot.serverNow+performance.now()-view.receivedAt-cast.castTime)/450):0;
    pose.directed=!!(hit||shot||evade||cast||work||blade);
-   if(m.locomotion)m.locomotion.step(q,pose,dt,now,view.sprinting,view.yaw+Math.PI);
+   if(m.locomotion)m.locomotion.step(q,pose,dt,now,q.local?view.sprinting:s.sprinting,q.local?view.yaw+Math.PI:q.angle);
    else animateHero(m.bones,pose,now);
    if(m.locomotion?.hands){
     m.locomotion.hands.L((cast||q.bow?.visible||work?.chopping) ? .96 : .06);
@@ -328,7 +358,7 @@ export class Actors{
   if(!e?.projectile)view.effects.draw(e,clock);
  }
  dispose(){
-  for(const q of this.records.values()){q.tools?.dispose();q.rig?.dispose()}
+  for(const q of this.records.values()){releaseAvatar(q);q.tools?.dispose();q.rig?.dispose()}
   this.grove?.dispose();
   if(this.guard){this.scene.remove(this.guard);this.guard.userData.release()}
   if(this.smith){this.scene.remove(this.smith);this.smith.userData.release()}

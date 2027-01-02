@@ -1,4 +1,5 @@
 import {rankColors} from '../../shared/aggressionConfig.js';
+import {lens} from './kadim-camera.js';
 import {Mines} from './mines.js';
 import {isInsect} from './ballistics.js';
 import {parpaliScale} from './ballistics.js';
@@ -11,6 +12,8 @@ import {pbrPool} from './pbr-pool.js';
 import {scenery,groundCover,pineVisibility} from './scenery-batches.js';
 import {masonry,projectCity} from './masonry.js';
 import {forest,ground,treeGroups} from './forest.js';
+import {clone as cloneRig} from 'three/addons/utils/SkeletonUtils.js';
+import {playback} from '../../shared/travel.js';
 import {wolfMotion} from './wolf-motion.js';
 import {optics} from './optics.js';
 import {bounds,trader,trees} from './life-config.js';
@@ -90,6 +93,7 @@ export class RealmScene{
   stabilizeCharacter({material:this.surface},this.renderer);
   this.effects=new Effects(this.scene);
   this.mines=new Mines(this.scene);
+  this.lens=lens(this);
   this.loot=new LootEffects(this.scene);
   this.powerShots=new PowerShotLayer();
   this.actors=new Actors(this.scene,this.surface,Math.min(8,this.renderer.capabilities.getMaxAnisotropy()));this.actors.initNPCs(map);
@@ -293,10 +297,11 @@ export class RealmScene{
        if(staff){o.geometry=o.geometry.clone();o.geometry.translate(-.233,0,.012)}
       }
      });
+     const template=slot==='hero:local'?cloneRig(obj):null;
      const updateLOD=slot==='hero:local'?wolfLevels(obj):null;
      const locomotion=slot==='hero:local'?wolfMotion(obj,bones):null;
      obj.scale.setScalar(Number(spec.scale)||1);obj.rotation.y=Number(spec.rotation)||0;
-     this.scene.add(obj);obj.visible=false;this.models.set(slot,{obj,bones,locomotion,updateLOD,offset:spec.offset||[0,0,0]});
+     this.scene.add(obj);obj.visible=false;this.models.set(slot,{template,obj,bones,locomotion,updateLOD,offset:spec.offset||[0,0,0]});
      if(this.snapshot)this.sync(this.snapshot,this.colors);
     }catch(e){console.warn('Model yüklenemedi',slot,e)}
    }));
@@ -398,8 +403,8 @@ export class RealmScene{
   this.resize();this.time+=delta*1000;
   const now=this.time,players=this.actors.players;
   for(let i=0;i<players.length;i++){
-   const q=players[i],src=i===0?predicted:q.src;
-   this.actors.smooth(q,src.x,src.y,alpha,clock,i===0?motion:null);
+   const q=players[i],src=i===0?predicted:playback(q,start);
+   this.actors.smooth(q,src.x,src.y,i===0?alpha:1,clock,i===0?motion:null);
   }
   const p=players[0]||preview,x=p.x/20-30,z=p.y/20-18,ground=landHeight(x,z);
   let s=Math.sin(this.yaw),c=Math.cos(this.yaw),d=this.distance;
@@ -409,6 +414,7 @@ export class RealmScene{
   this.view.position.set(x+s*16*d,ground+21*d*Math.tan(this.pitch),z+c*16*d);
   this.view.lookAt(x-s*5*d,ground,z-c*5*d);this.view.updateMatrixWorld();
   }
+  this.lens(this.view,data&&!this.tactical?x:null,ground,z,delta,data?.me.life?.cut);
   this.camera=this.view;
   this.mines.update(now,this.view);
   this.loot.update(now,this.view);

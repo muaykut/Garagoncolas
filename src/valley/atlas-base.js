@@ -30,7 +30,7 @@ export function atlasBase(){
  c.fillStyle='#d5bd8e';for(const [x,z] of landings)c.fillRect(x-landingSize/2,z-landingSize/2,landingSize,landingSize);
  c.fillStyle='#f4e2b7';c.font='bold 7px Georgia';c.textAlign='center';c.fillText('ARENA',0,-6);
  c.font='6px Segoe UI';c.textAlign='left';
- for(const [t,x,z] of [['Antik Taş İskele',7,139],['Uçurum Merdiveni',7,108],['Giriş Kemeri',7,67],['Sunak Kulesi',6,-48]])c.fillText(t,x,z);
+ for(const [t,x,z] of [['Antik Taş İskele',7,(path[0][1]+path[1][1])/2],['Uçurum Merdiveni',7,landings[0][1]-4],['Giriş Kemeri',7,67],['Sunak Kulesi',6,-48]])c.fillText(t,x,z);
  c.font='bold 8px Georgia';c.fillText('↑  K',-177,-60);
  return sheet;
 }

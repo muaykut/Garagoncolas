@@ -29,22 +29,23 @@ test('İskele, çıkış, kapı, arena ve ters yönde istemci/sunucu uyumu',()=>
  }
 });
 test('Uzun hareket, kenardan kayma ve bariyer',()=>{
+ const pierEnd=(path[0][1]-.5+18)*20;
  const pier=constrain(dockSpawn.x,dockSpawn.y,5000,6000);
- assert.ok(Math.abs(pier.x-dockSpawn.x)<=49&&pier.y<=3270);
+ assert.ok(Math.abs(pier.x-dockSpawn.x)<=49&&pier.y<=pierEnd);
  for(let i=0;i<90;i++){
   const p=constrain(600,360,600+5000*Math.cos(i),360-5000*Math.sin(i));
-  assert.ok(Math.hypot(p.x-600,p.y-360)<=1154||(p.y===3270&&Math.abs(p.x-dockSpawn.x)<=49));
+  assert.ok(Math.hypot(p.x-600,p.y-360)<=1154||(p.y===pierEnd&&Math.abs(p.x-dockSpawn.x)<=49));
  }
  let p={...dockSpawn};
- assert.deepEqual(dockSpawn,{x:600,y:3180});
+ assert.deepEqual(dockSpawn,{x:600,y:2340});
  for(const [x] of path)assert.equal(x,0);
- for(let i=0;i<564;i++){
+ for(let i=0;i<(dockSpawn.y-360)/5;i++){
   const before=p.y;
   p=constrain(p.x,p.y,p.x,p.y-5);
   assert.equal(p.x,600);assert.ok(p.y<before);
  }
  assert.ok(Math.hypot(p.x-600,p.y-360)<.001);
- for(let z=55;z<=141;z+=.25){
+ for(let z=55;z<=dockSpawn.y/20-18;z+=.25){
   const a=constrain(600,(z+18)*20,700,(z+18)*20);
   const b=constrain(600,(z+18)*20,500,(z+18)*20);
   assert.ok(Math.abs(a.x+b.x-1200)<.001);

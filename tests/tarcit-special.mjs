@@ -6,7 +6,9 @@ import {TarcitSpecialAttacks} from '../src/boss/TarcitSpecialAttacks.js';
 import {Group,Scene} from 'three';
 
 function setup(){
- const state={hp:1200},aim={x:600,y:360},hunter=createHunter(state,aim);
+ // Drive specific animation fixtures independently of the live weighted draw.
+ const rolls=[0,0,.55,0,.99,.84];
+ const state={hp:1200},aim={x:600,y:360},hunter=createHunter(state,aim,()=>rolls.shift()??0);
  const p={x:600,y:920,hp:500};
  let now=10000;
  function step(ms=50){hunter.update(now+=ms,[p])}

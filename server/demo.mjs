@@ -6,6 +6,7 @@ import {createCharacter,calculateStats,equipItem} from './modules/equipment.mjs'
 import {TarcitCorpseCollider} from '../src/boss/TarcitCorpseCollider.js';
 import {dockSpawn as spawn} from '../src/valley/path.js';
 import {point,floor} from '../src/valley/ballistics.js';
+import {lockExit} from '../shared/tarcit.js';
 import {createEncounter} from './tarcit.mjs';
 import {randomUUID} from 'node:crypto';
 
@@ -42,7 +43,7 @@ function starterEquipment(p){
  }
 }
 function movePlayer(p,dx,dy){
- if(dx||dy)corpse.resolve(p.x,p.y,p.x+dx,p.y+dy,p);
+ if(dx||dy)lockExit(p.y,corpse.resolve(p.x,p.y,p.x+dx,p.y+dy,p),tarcit.state);
 }
 const items={shard:'Mana Parçası',ore:'Vaditaşı',essence:'Öz Kristali',relic:'Kadim Mühür'};
 const chatLog=[],chatCursors=new Map(),lastChatAt=new Map();let chatSequence=0;
@@ -53,14 +54,14 @@ function xpNeeded(level){return Math.round(100*Math.pow(1.19,level-1))}
 function state(p){
  return {...p,input:undefined,last:undefined,maxHp:maxhp(p),xpNext:xpNeeded(p.level),inventoryLayout:inventoryLayout(p)};
 }
-function publicState(p){return {weapon:p.weapon,offhand:p.offhand,jumpAt:p.jumpAt,crouch:p.crouch,block:p.block,id:p.id,name:p.name,cls:p.cls,x:p.x,y:p.y,level:p.level,hp:p.hp,maxHp:maxhp(p),effect:p.effect}}
+function publicState(p){return {grab:p.grab,weapon:p.weapon,offhand:p.offhand,jumpAt:p.jumpAt,crouch:p.crouch,block:p.block,id:p.id,name:p.name,cls:p.cls,x:p.x,y:p.y,level:p.level,hp:p.hp,maxHp:maxhp(p),effect:p.effect}}
 const leaps=new Map();
 function act(p,a){
  if(a.type==='input'&&(!Number.isFinite(a.x)||!Number.isFinite(a.y)))return;
  if(a.type==='dodge'&&(!Number.isFinite(a.x)||!Number.isFinite(a.y)))return;
  const c=classes[p.cls], now=Date.now();
  if(tarcit.pushing(p)&&(a.type==='dodge'||a.type==='skill'&&a.slot==='e'))return;
- if(now<p.stunnedUntil&&['attack','skill','jump','dodge','cast'].includes(a.type))return;
+ if((p.grab&&a.type!=='dodge'||now<p.stunnedUntil)&&['attack','skill','jump','dodge','cast'].includes(a.type))return;
  if(leaps.has(p)&&['attack','skill','jump','dodge','butcher','chop','cast'].includes(a.type))return;
  const rolling=p.effect?.kind==='dodge'&&now<p.effect.until;
  if(rolling&&(a.type==='attack'||a.type==='skill'))return;
@@ -120,10 +121,10 @@ function act(p,a){
    if(p.mana<10)return {error:'E için 10 mana gerekli.'};
    if(archer){
     const dx=Math.sin(facing),dy=Math.cos(facing);
-    const end={x:p.x,y:p.y};
+    const end={x:p.x,y:p.y},step={};
     for(let i=0;i<24;i++){
      const x=end.x+dx*5,y=end.y+dy*5;
-     const step=corpse.resolve(end.x,end.y,x,y);
+     lockExit(end.y,corpse.resolve(end.x,end.y,x,y,step),tarcit.state);
      if(Math.hypot(step.x-x,step.y-y)>.001)break;
      end.x=x;end.y=y;
     }
@@ -219,6 +220,7 @@ function advanceShots(now,online){
   if(ground||tarcit.strike(now,start,end,entry.damage)||t>=1)discardShot(i);else entry.previous=t;
  }
 }
+const beforePush=[];
 let tick=0;
 function sendSnapshot(socket,p,online){
   const serverNow=Date.now();
@@ -238,7 +240,7 @@ const timer=setInterval(()=>{
   const v=!(now<p.stunnedUntil)&&p.input&&now-p.last<1200?p.input:{x:0,y:0};const mag=Math.hypot(v.x,v.y)||1;
   const speed=p.crouch?2:p.block?3:v.walk?2:5;
   const leap=leaps.get(p);
-  if(tarcit.pushing(p))leaps.delete(p);
+  if(p.grab||tarcit.pushing(p))leaps.delete(p);
   else if(leap){
    const t=Math.min(1,(now-leap.start)/(leap.until-leap.start)),f=1-(1-t)**2;
    movePlayer(p,leap.fromX+(leap.x-leap.fromX)*f-p.x,leap.fromY+(leap.y-leap.fromY)*f-p.y);
@@ -247,10 +249,12 @@ const timer=setInterval(()=>{
   while(p.xp>=xpNeeded(p.level)){p.xp-=xpNeeded(p.level);p.level++;p.hp=maxhp(p)}
   if(tick%20===0){p.mana=Math.min(p.maxMana,p.mana+4+(p.focus||0));if(tick%100===0)p.hp=Math.min(maxhp(p),p.hp+1);p.stamina=Math.min(100,(p.stamina??100)+18)}
  }
+ for(let i=0;i<online.length;i++)beforePush[i]=online[i].y;
  tarcit.update(now,online);
+ for(let i=0;i<online.length;i++)lockExit(beforePush[i],online[i],tarcit.state);
  for(const p of leaps.keys())if(p.effect!==leaps.get(p))leaps.delete(p);
  for(const p of online)if(p.hp<=0){
-  leaps.delete(p);delete p.stunnedUntil;Object.assign(p,spawn);p.hp=maxhp(p);p.input={x:0,y:0};
+  leaps.delete(p);delete p.grab;delete p.stunnedUntil;Object.assign(p,spawn);p.hp=maxhp(p);p.input={x:0,y:0};
  }
  advanceShots(now,online);
  corpse.sync(tarcit.state);
@@ -258,7 +262,7 @@ const timer=setInterval(()=>{
  if(tick%2===0)for(const [socket,p] of clients)sendSnapshot(socket,p,online);
  tick++;
 },50);
-httpServer.once('close',()=>{clearInterval(timer);corpse.dispose()});
+httpServer.once('close',()=>{clearInterval(timer);tarcit.dispose();corpse.dispose()});
 
 io.on('connection',socket=>socket.on('select_class',(_choice,reply)=>{
  if(socket.data.joined){if(typeof reply==='function')reply({error:'Karakter zaten oyunda.'});return}

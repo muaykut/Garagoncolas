@@ -40,9 +40,9 @@ test('Threshold is one-shot, arrows still hurt and death cancels the pending sum
  boss.update(0,[p]);boss.update(8100,[p]);const before=p.y;
  const hit=(t,d)=>boss.strike(t,{x:0,y:36.62,z:4},{x:0,y:36.62,z:-4},d);
  assert.ok(hit(8100,650));const event=boss.state.fight.repulse;
- assert.ok(hit(8200,50));assert.equal(boss.state.hp,500);
+ assert.ok(hit(8200,50));assert.equal(boss.state.hp,1150);
  assert.equal(boss.state.fight.repulse,event);assert.equal(boss.state.damageMultiplier,undefined);
- assert.ok(hit(8300,500));boss.update(11000,[p]);
+ assert.ok(hit(8300,1150));boss.update(11000,[p]);
  assert.equal(boss.state.fight,undefined);assert.equal(boss.state.holyAuraActive,undefined);
  assert.equal(boss.state.damageMultiplier,undefined);assert.equal(p.y,before);
 });

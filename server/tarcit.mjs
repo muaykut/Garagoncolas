@@ -100,5 +100,5 @@ export function createEncounter(){
   state.damageEvent={start:now,amount:damage};
   return true;
  }
- return {state,update,reset,aim,strike,pushing:p=>hunter.repulse.pushing(p)};
+ return {state,update,reset,dispose(){reset();hunter.dispose()},aim,strike,pushing:p=>hunter.repulse.pushing(p)};
 }

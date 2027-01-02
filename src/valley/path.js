@@ -1,10 +1,10 @@
 // x, z and elevation in metres. The client and server use identical walkable strips.
-export const landingSize=6;
-export const landings=[[0,111,8],[0,86,22]];
+export const landingSize=5;
+export const landings=[[0,87.5,21.2],[0,75.5,26.6]];
 const flat=([x,z,y])=>[[x,z+landingSize/2,y],[x,z-landingSize/2,y]];
-export const path=[[0,146,1.5],[0,124,1.5],...flat(landings[0]),...flat(landings[1]),[0,68,32],[0,60,32],[0,54,35],[0,53,35]];
+export const path=[[0,106,17.5],[0,95,17.5],...flat(landings[0]),...flat(landings[1]),[0,66,32],[0,60,32],[0,54,35],[0,53,35]];
 export const stairCenter=()=>path[0][0];
-export const dockSpawn={x:(stairCenter()+30)*20,y:3180};
+export const dockSpawn={x:(stairCenter()+30)*20,y:(path[1][1]+4+18)*20};
 // Shared dimensions of the 48 tangent wall sections and their inner coping.
 export const mosaicRadius=43.5;
 export const gallery={count:48,radius:59,depth:2.32};
@@ -45,9 +45,9 @@ export function constrain(px,py,nx,ny,out={}){
  for(let k=0;k<steps;k++){
   x+=dx;z+=dz;
   // The pier, square landings and gallery entrance share one centreline.
-  if(z>=80&&z<=120){
+  if(z>=path[5][1]&&z<=path[2][1]){
    const margin=landingSize/2-Math.min(Math.abs(z-landings[0][1]),Math.abs(z-landings[1][1]));
-   const width=1.65+Math.max(0,Math.min(.66,margin*.8));
+   const width=1.65+Math.max(0,Math.min(landingSize/2-2.43,margin*.8));
    x=Math.max(-width,Math.min(width,x));
    continue;
   }
@@ -79,7 +79,7 @@ export function constrain(px,py,nx,ny,out={}){
    if(g<=0){X=x;Z=z;break}
    gap=g;X=x-u*g/d;Z=z-v*g/d;
   }
-  x=X;z=Math.min(145.5,Z);
+  x=X;z=Math.min(path[0][1]-.5,Z);
  }
  out.x=(x+30)*20;out.y=(z+18)*20;return out;
 }

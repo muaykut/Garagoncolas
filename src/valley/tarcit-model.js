@@ -1,7 +1,11 @@
+import {GreatSwordRun} from '../boss/GreatSwordRun.js';
+import {TarcitWeaponDraw} from '../boss/TarcitWeaponDraw.js';
+import {TarcitPoseBlend} from '../boss/TarcitPoseBlend.js';
+import {grab as grabTiming,grabHeight} from '../../shared/tarcit-phase2.js';
 import {repulsePhase} from '../../shared/tarcit-repulse.js';
 import {footTarget} from '../boss/tarcit-gait.js';
 import {mountKnight} from '../boss/tarcit-skin.js';
-import {attackPose,weaponPose,gripTarget} from '../boss/tarcit-poses.js';
+import {attackPose,weaponPose} from '../boss/tarcit-poses.js';
 import * as T from 'three';
 
 // The atlas is the unmodified 1344 × 756 character sheet. The coordinates below
@@ -27,6 +31,7 @@ export function createTarcit(scene) {
   const chest=joint(root,'Spine'),head=joint(chest,'Head',0,.96,.015);
   const cape=joint(chest,'Mantle',0,.83,-.225);
   const sword=joint(root,'Runic greatsword');
+  const drawRig=new TarcitWeaponDraw(root,sword,chest);
   const grips=[joint(sword,'hand_grip_R_ik',0,-.141,0),joint(sword,'hand_grip_L_ik',0,.129,0)];
   const limbs=[];
   for(const side of [-1,1]){
@@ -265,33 +270,65 @@ export function createTarcit(scene) {
     b.quaternion.setFromUnitVectors(down,segment.subVectors(end,b.position).normalize());
     a.scale.y=b.scale.y=Math.max(1,d/(2*span));
   }
-  const motion={};
-  function pose(phase,t,time) {
+  const runClip=new GreatSwordRun();
+  const motion={},blend=new TarcitPoseBlend();
+  function pose(phase,t,time,plant=0) {
+    const divine=phase==='divinePrep'||phase==='divineFlight'||phase==='divineImpact';
+    const grab=phase==='grabPrep'||phase==='grabReach'||phase==='grabLift'||phase==='grabSlam'||phase==='grabRecover'||phase==='grabMiss';
     const roar=phase===repulsePhase;
     const open=roar?ease(t,.01,.23)*(1-ease(t,.82,1)):0;
-    const m=attackPose(roar?'ready':phase,t,motion,time);
+    const m=attackPose(roar||divine||grab?'ready':phase,t,motion,time);
+    runClip.update(phase,t,time);
+    m.plant=plant;
+    if(phase==='seated'||roar||divine||grab){
+      if(blend.phase!==null)blend.reset();
+    }else blend.sample(m,phase,time);
+    const raised=phase==='divinePrep'?ease(t):phase==='divineFlight'?1-ease(t,.47,.86):0;
+    const planted=phase==='divineImpact'?1-ease(t,.33,1):0;
+    const overhead=phase==='divineFlight'?1:raised+planted;
+    // Stay low for the first 100 ms of impact. A miss releases directly from the reach.
+    const recovering=phase==='grabRecover';
+    const release=recovering?1-ease(t,.1/grabTiming.recover,1):phase==='grabMiss'?1-ease(t):1;
+    const free=grab?(phase==='grabPrep'?ease(t):release):0;
+    const reach=grab?(phase==='grabPrep'?0:phase==='grabReach'?ease(t):release):0;
+    const held=phase==='grabLift'?grabHeight(t*grabTiming.lift):
+      phase==='grabSlam'?grabHeight(grabTiming.lift+t*grabTiming.slam):0;
+    const slam=phase==='grabSlam'?1-held:recovering?release:0;
+    if(divine){
+      m.yaw*=1-overhead;
+      m.dip+=.19*raised*(phase==='divinePrep'?1:1-ease(t,0,.15));
+    }else if(grab){
+      m.yaw=mix(m.yaw,.1,free)-.66*reach+.09*held-.06*slam;
+      m.dip+=.09*free+.23*reach-.30*held+.51*slam;
+      m.lean+=.11*free+.41*reach-.14*held+.57*slam;
+      m.cloak+=.24*reach+.29*slam;
+    }
     sword.visible=!roar||open<.055;
     if(roar){
       m.dip=m.lean=m.run=m.sway=m.pelvis=m.shift=0;
       m.yaw*=1-open;
     }
-    const seated=phase==='seated',rise=phase==='rise',draw=phase==='draw',leap=phase==='leap',hit=phase==='impact';
+    const ascending=phase==='meteorRise';
+    const seated=phase==='seated',rise=phase==='rise',draw=ascending||phase==='draw',leap=phase==='leap',hit=phase==='impact';
     const sit=seated?1:rise?1-ease(t,.04,.75):0;
     // Seat lip is 0.87 m ahead of the encounter origin. Keep the hips on
     // the cushion, but let the knees and greaves clear its projecting edge.
     const seatZ=seated?.43:rise?.43*(1-ease(t)):0;
     const pull=seated||rise?0:draw?ease(t,.08,.92):1;
-    const land=leap?ease(t,.67,1):hit?1-ease(t,.22,1):0;
-    const flight=leap?sin(t*PI):0;
+    const land=phase==='divineFlight'?ease(t,.78,1):phase==='divineImpact'?1-ease(t,.13,.71):
+      leap?ease(t,.67,1):hit?1-ease(t,.22,1):0;
+    const flight=phase==='divineFlight'?sin(PI*t):ascending?sin(.32*PI*ease(t)):leap?sin(t*PI):0;
     let lift=0;
-    const crouch=draw?ease(t,.69,1):leap?1-ease(t,0,.18):0;
+    const crouch=ascending?0:draw?ease(t,.69,1):leap?1-ease(t,0,.18):0;
     const breath=.009*sin(time*2.19);
     const lean=rise?.48*sin(PI*t):0;
     const height=1.74-.135*sit-.64*land-.235*crouch-.113*lean-m.dip;
     chest.position.set(m.sway,height+breath,seatZ-.115*land);
+    chest.rotation.z=head.rotation.z=0;
     chest.rotation.x=-.074*sit+lean+.45*land+.24*flight+.16*crouch;
     chest.rotation.x+=m.lean;chest.rotation.y=m.yaw;head.rotation.y=-m.yaw*.72;
     head.rotation.x=-.34*open+.112*sit-.51*chest.rotation.x+.21*land+.018*sin(time*1.6);
+    runClip.torso(chest,head);
     cape.rotation.x=.092+.32*open+.015*sin(time*2.92)+.9*flight+.49*land-.075*sit+m.cloak;
     cape.rotation.z=.021*sin(time*2.7)-.038*m.shift;
     cape.rotation.y=-.075*m.step-.1*m.yaw;
@@ -312,12 +349,34 @@ export function createTarcit(scene) {
       sword.position.set(0,2.01-.045*land,.95);
       sword.rotation.set(0,0,0,'YXZ');
     }
+    if(ascending){
+      const u=ease(t,.02,.88);
+      sword.position.y=mix(1.92,sword.position.y,u);
+      sword.position.z=mix(.59,sword.position.z,u);
+    }
     weaponPose(m,sword);
+    if(divine){
+      lift=raised;
+      const p=sword.position;
+      // Keep the guard ahead of the crown until the edge clears the face.
+      const strike=phase==='divineFlight'?ease(t,.78,1):phase==='divineImpact'?1:0;
+      const pitch=-3.54*raised-.67*(1-raised)*(1-strike);
+      p.set(p.x*(1-overhead),mix(p.y,mix(2.0116,3.055-m.dip,raised),overhead),
+        mix(p.z,mix(.80+.15*land,.32+.65*sin(chest.rotation.x),raised)+.14*sin(PI*raised),overhead));
+      sword.rotation.set(mix(sword.rotation.x,pitch,overhead),sword.rotation.y*(1-overhead),0,'YXZ');
+      sword.rotateY(PI*.5*overhead);
+    }else if(grab){
+      const p=sword.position;
+      p.set(mix(p.x,-.78,free),mix(p.y,2.02,free)-.32*reach+.31*held-.30*slam,mix(p.z,.39,free)-.43*reach);
+      sword.rotation.set(mix(sword.rotation.x,-1.26,free),mix(sword.rotation.y,-1.82,free),0,'YXZ');
+    }
     // Local -Y runs through both grips. Roll X (cutting edge) into the YZ swing plane.
     if(draw||leap||hit){
       const roll=draw?ease(t,.02,.88):hit?1-m.guard:1;
       sword.rotateY(PI*.5*roll);
     }
+    runClip.weapon(sword);
+    drawRig.sample(phase,t);
     const intensity=1.4*(m.lift+m.arm)+.36+.94*pull+1.8*land+.1*sin(time*5);
     if(rune)rune.emissiveIntensity=intensity;
     for(const limb of limbs){
@@ -333,12 +392,22 @@ export function createTarcit(scene) {
       if(foot&&thigh&&calf){
         foot.rotation.set(.09*sit+.48*flight-.07*step,s*.194,0);
         footTarget(m,s,end,foot);
+        runClip.leg(s,start,end,foot);
         foot.position.copy(end);
         chain(thigh,calf,.792,s*.235,.08,1);
       }
-      if(!hand||!upper||!arm||!gripTarget(grip,sword,s,grips[s<0?0:1]))continue;
+      if(!hand||!upper||!arm||!drawRig.grip(grip,s,grips[s<0?0:1]))continue;
       start.set(s*.449,.651,0).applyQuaternion(chest.quaternion).add(chest.position);
       end.copy(grip);
+      if(grab&&s>0){
+        // Interpolate grip, windup and target once so the wrist clears the knee on release.
+        const windup=free-reach;
+        end.x=end.x*(1-free)+.52*windup;
+        end.y=end.y*(1-free)+2.12*windup+1.50*reach+held-1.18*slam;
+        end.z=end.z*(1-free)+.77*windup+1.30*reach;
+        // Keep a small elbow bend as the shoulder turns back towards the sword.
+        end.sub(start).clampLength(0,1.035).add(start);
+      }
       if(roar){
         const spread=1.26+.08*sin(PI*t);
         end.x+=(s*spread-end.x)*open;
@@ -346,15 +415,16 @@ export function createTarcit(scene) {
         end.z+=(.26-end.z)*open;
       }
       hand.position.copy(end);
-      hand.quaternion.copy(sword.quaternion);
+      hand.quaternion.copy(drawRig.rotation);
       chain(upper,arm,.52,s*(.67+.34*lift),-1+.66*lift,-.52+.77*lift);
+      if(grab&&s>0)hand.quaternion.slerp(arm.quaternion,free);
     }
     knight.pose(intensity);
   }
   pose('seated',0,0);
   function dispose() {
     root.removeFromParent();
-    knight.dispose();
+    runClip.dispose();drawRig.dispose();blend.dispose();knight.dispose();
   }
   return { root,pose,dispose,ready:knight.ready,sword,shieldHand:limbs[1]?.hand??sword };
 }

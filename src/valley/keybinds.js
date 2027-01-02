@@ -1,7 +1,7 @@
 const groups=[
  ['Hareket',[
  ['w','İleri','w'],['s','Geri','s'],['a','Sol','a'],['d','Sağ','d'],
- ['shift','Koş','shift'],['control','Kaçın','z'],['jump','Zıpla',' '],['c','Çömel','c']]],
+ ['shift','Kaçın (dokun) / Koş (basılı tut)','shift'],['jump','Zıpla',' '],['c','Çömel','c']]],
  ['Savaş',[
  ['attack','Saldır','mouse0'],['knife','Bıçak','mouse2'],
  ['q','Güçlü atış','q'],['e','Atılma','e'],['r','Hançer','r']]],

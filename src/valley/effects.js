@@ -18,6 +18,7 @@ export class Effects{
   this.cone=new T.ConeGeometry(1,.2,4).translate(0,.1,0);
   this.strip=new T.PlaneGeometry(1,1).rotateX(-Math.PI/2);
   this.matrix=new T.Matrix4();
+  this.primeTrail=true;
   this.reserve(1);
  }
  reserve(n){
@@ -36,6 +37,12 @@ export class Effects{
  dispose(){for(const a of this.pool){this.scene.remove(a);a.traverse(m=>{if(m.isMesh){m.geometry.dispose();m.material.dispose()}})}this.release();this.ball.dispose();this.cone.dispose();this.strip.dispose();this.mat.dispose()}
  begin(){for(let i=0;i<3;i++)this.batches[i].count=0}
  end(){
+  // Compile the instanced trail with the real scene lighting on the first
+  // render. A strip with no area produces no fragments or visible flash.
+  if(this.primeTrail){
+   this.primeTrail=false;
+   if(!this.batches[2].count)this.put(2,0,0,0,0,1,0,0xf0d392);
+  }
   for(let i=0;i<3;i++){
    flushInstances(this.batches[i]);
   }

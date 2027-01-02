@@ -1,3 +1,4 @@
+import {turnToward} from './TarcitMotion.js';
 import {wave} from '../../shared/tarcit.js';
 import {constrain} from '../valley/path.js';
 
@@ -6,21 +7,22 @@ const valid=p=>p.hp>0&&Math.hypot(X(p),Z(p))<=wave.limit;
 const separation=.65+.4; // Kangal and player cylinder radii, in metres.
 const durations={spawn:.65,flank:0,bite:.45,pounce:.46,roar:.85,recover:.8,dead:.8};
 
-function project(body,x,z){
+function project(body,x,z,out={}){
  const scale=wave.limit/Math.max(wave.limit,Math.hypot(x,z));
- const point=constrain(600+body.x*20,360+body.z*20,600+20*x*scale,360+20*z*scale);
- return {x:X(point),z:Z(point)};
+ const point=constrain(600+body.x*20,360+body.z*20,600+20*x*scale,360+20*z*scale,out);
+ out.x=X(point);out.z=Z(point);return out;
 }
 
 export class TarcitKangalMiniboss {
  body=null;
+ scratch={};
 
  spawn({state,f,now}){
-  if(this.body||f.kangal||state.isDead||state.hp>state.max*.5||state.hp<=0||!(state.max>0))return false;
+  if(this.body||f.kangal||state.isDead||(!state.phase2&&state.hp>state.max*.5)||state.hp<=0||!(state.max>0))return false;
   this.state=state;
   this.f=f;
   this.now=now;
-  this.attacks=0;
+  this.attacks=0;this.bearing=f.angle??0;this.vx=this.vz=0;
   const angle=f.angle??0,max=state.max*.25;
   const {x,z}=project(f,f.x+2*Math.cos(angle),f.z-2*Math.sin(angle));
   this.body=f.kangal={start:now,x,z,angle,hp:max,max,deadAt:0,ex:x,ez:z};
@@ -32,6 +34,7 @@ export class TarcitKangalMiniboss {
 
  enter(phase){
   const b=this.body;
+  if(phase!=='flank')this.vx=this.vz=0;
   b.phase=phase;
   b.duration=durations[phase];
   b.phaseTime=0;
@@ -73,11 +76,12 @@ export class TarcitKangalMiniboss {
   }
   if(!target)return;
   const x=X(target),z=Z(target);
-  b.angle=Math.atan2(x-b.x,z-b.z);
+  b.angle=turnToward(b.angle,Math.atan2(x-b.x,z-b.z),dt,16,9);
   // Reach a lateral lane before committing. Do not jump straight through
   // the knight when both opponents are pursuing the same archer.
-  const bearing=Math.atan2(x-f.x,z-f.z);
-  const flank=bearing+(this.attacks%2?-1:1)*1.76;
+  if(Math.hypot(x-f.x,z-f.z)>.5)
+   this.bearing=turnToward(this.bearing,Math.atan2(x-f.x,z-f.z),dt,7,4);
+  const flank=this.bearing+(this.attacks%2?-1:1)*1.76;
   const dx=x+3.05*Math.sin(flank)-b.x,dz=z+3.05*Math.cos(flank)-b.z;
   const offset=Math.hypot(dx,dz);
   const clear=offset<1.15||b.phaseTime>2.45;
@@ -97,8 +101,17 @@ export class TarcitKangalMiniboss {
     vx=side*(z-b.z)+(b.x-x)*.28;
     vz=-side*(x-b.x)+(b.z-z)*.28;
    }
-   const k=Math.min(1,dt*6.4/Math.max(.001,Math.hypot(vx,vz)));
-   Object.assign(b,project(b,b.x+k*vx,b.z+k*vz));
+   // Steer out of the knight's lane without changing the committed bite or pounce.
+   const rx=b.x-f.x,rz=b.z-f.z,gap=Math.hypot(rx,rz);
+   if(gap<3.2&&gap>.001&&!(f.lift>2)){
+    const pressure=(3.2-gap)/3.2,side=this.attacks%2?-1:1;
+    const strength=pressure*(Math.hypot(vx,vz)+2)/gap;
+    vx+=strength*(rx-.78*side*rz);vz+=strength*(rz+.78*side*rx);
+   }
+   const k=Math.min(5,6.4/Math.max(.001,Math.hypot(vx,vz))),blend=1-Math.exp(-12*dt);
+   this.vx+=(k*vx-this.vx)*blend;this.vz+=(k*vz-this.vz)*blend;
+   const point=project(b,b.x+dt*this.vx,b.z+dt*this.vz,this.scratch);
+   b.x=point.x;b.z=point.z;
   }
  }
 
@@ -153,7 +166,7 @@ export class TarcitKangalMiniboss {
    delete this.state.damageMultiplier;
    delete this.state.holyAuraActive;
   }
-  this.body=this.f=this.state=null;
+  this.vx=this.vz=this.bearing=0;this.body=this.f=this.state=null;
  }
  dispose(){this.reset()}
 }

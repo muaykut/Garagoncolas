@@ -1,5 +1,5 @@
 // Local metres. Playback rate follows travelled distance, not the render clock.
-export const strideLength=2.40;
+export const strideLength=2.40,sideStride=1.02;
 const tau=Math.PI*2;
 const ease=x=>{const t=Math.min(1,Math.max(0,x));return t*t*(3-2*t)};
 export function locomotion(m,phase,t,time){
@@ -17,7 +17,7 @@ export function locomotion(m,phase,t,time){
  const mix=ease((time-m.transition)/.115);
  m.lastTime=time;
  m.run=m.from+((moving?1:0)-m.from)*mix;
- if(moving)m.cycle=dash?t*2:t/(side?1.02:strideLength);
+ if(moving)m.cycle=dash?t*2:t/(side?sideStride:strideLength);
  const a=(m.cycle||0)*tau;
  m.step=Math.cos(a)*m.run;
  m.shift=Math.sin(a)*m.run;
@@ -27,14 +27,23 @@ export function locomotion(m,phase,t,time){
  m.sway=.041*m.shift;
 }
 export function footTarget(m,s,end,foot){
- if(!m.run||!foot)return;
+ if(!foot)return;
+ if(m.plant){
+  // Load the trailing leg and lift the advancing boot during each impulse.
+  const front=s*m.plant>0;
+  const weight=Math.abs(m.plant);
+  end.z+=weight*(front?.39:-.32);
+  if(front)end.y+=.18*weight;
+  foot.rotation.x+=weight*(front?-.2:.32);
+ }
+ if(!m.run)return;
  const p=((m.cycle+(s>0?.5:0))%1+1)%1;
  const swing=Math.max(0,(p-.5)*2);
  // In stance the local heel travels backwards exactly as far as the root advances.
  // A cubic return matches the contact speed at both ends of the swing.
  const u=.25-p+ease(swing);
  const lift=Math.sin(Math.PI*swing);
- const x=m.side?s*.265+u*1.02:s*.256;
+ const x=m.side?s*.265+u*sideStride:s*.256;
  const z=m.side?s*.105:u*strideLength;
  end.x+=(x-end.x)*m.run;
  end.z+=(z-end.z)*m.run;

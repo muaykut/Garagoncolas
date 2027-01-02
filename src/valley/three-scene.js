@@ -194,7 +194,7 @@ export class RealmScene{
   let best=null,dist=Infinity;
   for(const m of mobs){
    if(m.hp<=0)continue;
-   const a=m.x/20-30,b=m.y/20-18,h=landHeight(a,b);
+   const a=m.x/20-30,b=m.y/20-18,h=landHeight(a,b)+(m.kind==='tarcit'?(m.lift||0):0);
    const head=this.screenPoint(a,h+(m.kind==='kangal'?2.4+m.lift:m.kind==='tarcit'?3.25:m.kind==='lamb'?1.1:2.35*parpaliScale(m)),b);if(!head)continue;
    const hx=head[0],hy=head[1],feet=this.screenPoint(a,h,b);if(!feet)continue;
    const r=Math.max(12,Math.abs(feet[1]-hy)*.35),cy=clamp(y,Math.min(hy,feet[1]),Math.max(hy,feet[1]));

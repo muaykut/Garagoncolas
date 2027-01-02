@@ -104,8 +104,9 @@ test('Tarcıt – iki istemci, ortak zaman, kaçış, serbest ve otomatik ok, ye
  await a.send('move',{x:0,y:0});
  await a.send('attack_enemy',{skillSlot:'basic',aimPoint:{x:600+20*a.frame.tarcit.fight.x,y:360+20*a.frame.tarcit.fight.z,h:36.62}});
  step(32);
- const hp=a.frame.tarcit.hp;assert.ok(hp<1200);
- assert.equal(a.frame.me.safe,false);assert.equal(a.frame.tarcit.damageEvent.amount,1200-hp);
+ const {hp,max}=a.frame.tarcit;
+ assert.equal(max,Math.max(a.frame.me.maxHp,b.frame.me.maxHp)*20);assert.ok(hp<max);
+ assert.equal(a.frame.me.safe,false);assert.equal(a.frame.tarcit.damageEvent.amount,max-hp);
  await a.send('attack_enemy',{skillSlot:'q',target:'tarcit',autoAim:true,damage:99999});
  step(34);
  assert.ok(a.frame.tarcit.hp<hp&&a.frame.tarcit.hp>0);

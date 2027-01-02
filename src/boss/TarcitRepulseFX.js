@@ -1,3 +1,4 @@
+import { prepareGround, groundY } from './TarcitGround.js';
 import * as T from 'three';
 import { elevation } from '../valley/path.js';
 import { repulseRadius, repulseDuration } from '../../shared/tarcit-repulse.js';
@@ -81,6 +82,7 @@ function mesh(group, uniforms, columns, levels, motes) {
   });
   const object = new T.Mesh(geometry, material);
   object.frustumCulled = false;
+  if(!motes)prepareGround(object);
   group.add(object);
   return geometry;
 }
@@ -130,7 +132,7 @@ export class TarcitRepulseFX {
       for (let j = 0; j <= rows; j++) {
         const distance = radius + width * (1 - 2 * j / rows);
         const x = event.x + dx * distance, z = event.z + dz * distance;
-        ring.setXYZ(j * (segments + 1) + i, x, elevation(x,z) + .16, z);
+        ring.setXYZ(j * (segments + 1) + i, x, groundY(x,z) + .16, z);
       }
     }
     ring.needsUpdate = true;

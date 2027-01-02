@@ -1,3 +1,4 @@
+import {grabHeight} from '../../shared/tarcit-phase2.js';
 import {createHalysPool} from './halys.js';
 import {isInsect} from './ballistics.js';
 import {ParpaliPool} from './parpali.js';
@@ -165,8 +166,21 @@ export class Actors{
   (player?this.players:this.mobs).push(q);
  }
  smooth(q,x,y,alpha,clock,motion){
-  const dx=x-q.x,dy=y-q.y,e=q.src.effect;
-  if(dx*dx+dy*dy>4225||e?.kind==='dodge'&&e.until>clock)alpha=1;
+  const e=q.src.effect;
+  // The server resolves a dodge instantly. Ease out its visual displacement
+  // from the last rendered position, including the camera's follow anchor.
+  if(e?.kind==='dodge'&&e.until>clock&&!q.src.grab){
+   if(q.dodgeStamp!==e.start){
+    q.dodgeStamp=e.start;q.dodgeAt=clock;
+    q.dodgeX=x-q.x;q.dodgeY=y-q.y;
+   }
+   const u=Math.min(1,Math.max(0,(clock-q.dodgeAt)/185));
+   const left=(1-u)*(1-u)*(1+2*u);
+   x-=q.dodgeX*left;y-=q.dodgeY*left;
+   alpha+=(1-alpha)*left;
+  }
+  const dx=x-q.x,dy=y-q.y;
+  if(q.src.grab||dx*dx+dy*dy>4225)alpha=1;
   // Reconcile position even after key-up, but don't animate a backwards
   // step when a late snapshot corrects local prediction.
   const advancing=!motion||dx*motion.x+dy*motion.y>0;
@@ -292,17 +306,30 @@ export class Actors{
    pose.dodge=e?.kind==='dodge'&&e.until>clock?Math.sin(Math.PI*clamp((clock-e.start)/(e.until-e.start),0,1)):0;
    pose.crouch=s.crouch;pose.block=s.block;pose.cls=s.cls;pose.weapon=blade?null:s.weapon;pose.offhand=s.cls==='ranger'&&!blade?null:s.offhand;pose.jump=4*jump*(1-jump);
    if(evade)pose.jump=Math.sin(Math.PI*clamp((clock-e.start)/(e.until-e.start),0,1));
+   const held=s.grab;
+   if(held){
+    q.angle=held.angle;pose.walk=false;pose.crouch=false;
+    pose.jump=grabHeight((clock-held.start)*.001,held.impact);
+    pose.react=.7;
+   }
+   const down=e?.kind==='knockdown'&&clock<e.until;
+   if(down){pose.walk=false;pose.react=1;pose.crouch=false;pose.jump=0}
    m.obj.visible=true;
    const floor=m.locomotion?terrainHeight(q.a,q.b):q.h;
    m.obj.position.set(q.a+m.offset[0],floor+m.offset[1]-(work&&!work.chopping&&!m.locomotion ? .23 : 0)
-     +(evade?.14*pose.jump:3.8*jump*(1-jump))-(s.crouch?.32:0),q.b+m.offset[2]);
+     +(held?pose.jump:(evade?.14*pose.jump:3.8*jump*(1-jump))-(s.crouch?.32:0)),q.b+m.offset[2]);
    if(m.updateLOD)m.updateLOD(view.camera.position.distanceTo(m.obj.position));
    if(!m.locomotion)m.obj.rotation.set(s.crouch?.14:0,q.angle,0,'YXZ');
    pose.fishing=!!cast;
    pose.swing=cast?Math.max(0,1-(view.snapshot.serverNow+performance.now()-view.receivedAt-cast.castTime)/450):0;
-   pose.directed=!!(hit||shot||evade||cast||work||blade);
+   pose.directed=!!(held||hit||shot||evade||cast||work||blade);
    if(m.locomotion)m.locomotion.step(q,pose,dt,now,view.sprinting,view.yaw+Math.PI);
    else animateHero(m.bones,pose,now);
+   if(down){
+    const tilt=Math.max(0,Math.min(1,(clock-e.start)/105,(e.until-clock)/300));
+    m.obj.rotateX(-1.53*tilt);
+    m.obj.position.y+=.22*tilt;
+   }
    if(m.locomotion?.hands){
     m.locomotion.hands.L((cast||q.bow?.visible||work?.chopping) ? .96 : .06);
     m.locomotion.hands.R((cast||blade||work?.chopping) ? .96 : .06);

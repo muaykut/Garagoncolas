@@ -91,7 +91,7 @@ socket.on('connect',()=>socket.emit('select_class',{...character,zone:'valley'},
 socket.on('connect_error',err=>joinStatus(err.message==='Davet gecersiz.'?'Davet geçersiz. Güncel bağlantıyı aç.':'Sunucuya ulaşılamadı. Bağlantını kontrol et.'));
 socket.on('game:error',toast);
 socket.on('game:toast',toast);
-socket.on('disconnect',()=>{loot.close(false);release();if(activeTab)closePanel(false);held.clear();discardDialog.close();active=false;meta=null;keys.clear();dest=pendingService=null;
+socket.on('disconnect',()=>{loot.close(false);release();if(activeTab)closePanel(false);held.clear();discardDialog.close();active=false;meta=null;cancelSprintKey();keys.clear();dest=pendingService=null;
  pendingRoute.length=0;block=crouch=false;motion.x=motion.y=0;$('overlay').classList.remove('hidden');joinStatus('Yeniden bağlanılıyor…')});
 socket.on('state_snapshot',snapshot=>{
  if(!meta)return;
@@ -417,8 +417,23 @@ $('ultimate').onclick=()=>hit(true,'r');
 $('hit').onclick=()=>hit(false);$('skill').onclick=()=>hit(true);
 const editor=setupBindings(()=>refreshKeys());
 const held=new Map();
+const sprintThreshold=180;
+let sprintTimer,sprintStart;
+function cancelSprintKey(){
+ clearTimeout(sprintTimer);
+ sprintStart=null;
+}
+function beginSprintKey(key,time){
+ if(held.has(key))return;
+ held.set(key,'shift');
+ sprintStart=time;
+ sprintTimer=setTimeout(()=>{
+  if(held.get(key)!=='shift'||!active||activeTab)return;
+  keys.add('shift');sendMovement();
+ },sprintThreshold);
+}
 function stopInput(){
- keys.clear();held.clear();dest=pendingService=orbit=null;pendingRoute=[];block=false;
+ cancelSprintKey();keys.clear();held.clear();dest=pendingService=orbit=null;pendingRoute=[];block=false;
  sendMovement();
 }
 function typing(target){
@@ -484,7 +499,7 @@ window.addEventListener('keydown',e=>{
  if(k==='3')return action('eatChop');
  if(k==='1'||k==='2')return potion(k==='1'?'healthPotion':'manaPotion');
  if(k==='t'&&data.me.nearStorage)return openService('storage');
- if(k==='control')return dodge();
+ if(k==='shift')return beginSprintKey(key,e.timeStamp);
  if(k==='g')return loot.interact()||interact(socket,data.me,openPanel,openService);
  if(k==='c'){crouch=!crouch;sendMovement();return}
  if(k==='x'){if(aiming)release();else lock();return}
@@ -500,13 +515,20 @@ window.addEventListener('keydown',e=>{
 function dodge(){
  let x=+(keys.has('d'))-+(keys.has('a'));
  let y=+(keys.has('s'))-+(keys.has('w'));
- if(x||y){let s=Math.sin(scene.yaw),c=Math.cos(scene.yaw);action('dodge',{x:c*x+s*y,y:-s*x+c*y})}else toast('Kaçınmak için bir yön seç.');
+ if(!x&&!y)y=-1;
+ const s=Math.sin(scene.yaw),c=Math.cos(scene.yaw);
+ action('dodge',{x:c*x+s*y,y:-s*x+c*y});
 }
 $('dodge').onclick=dodge;
 window.addEventListener('keyup',e=>{
  const key=physical(e),k=held.get(key);
  if(!k)return;
  held.delete(key);keys.delete(k);
+ if(k==='shift'){
+  const tap=sprintStart!==null&&e.timeStamp-sprintStart<sprintThreshold;
+  cancelSprintKey();
+  if(tap&&active&&!activeTab&&!editor.waiting&&!typing(e.target)&&!discardDialog.open&&!$('saleDialog').open)dodge();
+ }
  if(movementKeys.has(k))sendMovement();
 });
 window.addEventListener('blur',()=>{editor.cancel();stopInput()});
@@ -530,7 +552,7 @@ interfaceUI=new GameInterface(async text=>{
 let restoreChatLock=false;
 $('chatInput').addEventListener('focus',()=>{
  restoreChatLock=!scene.tactical&&aiming;
- release();keys.clear();sendMovement();
+ release();cancelSprintKey();keys.clear();held.clear();sendMovement();
 });
 $('chatInput').addEventListener('keydown',e=>{
  if(e.key!=='Escape')return;
@@ -551,7 +573,7 @@ function setControlsHint(){
 }
 function refreshKeys(){
  const iso=scene?.tactical;
- const hud={hit:'attack',skill:'q',support:'e',ultimate:'r',dodge:'control',healthQuick:'1',manaQuick:'2'};
+ const hud={hit:'attack',skill:'q',support:'e',ultimate:'r',dodge:'shift',healthQuick:'1',manaQuick:'2'};
  for(const [id,key] of Object.entries(hud))$(id).querySelector('kbd').textContent=keyLabel(key);
  for(const el of document.querySelectorAll('[data-open]')){
   const id={kit:'i',workbench:'f',growth:'l',atlas:'m'}[el.dataset.open];
@@ -573,7 +595,7 @@ function refreshKeys(){
 function setMode(next){
  if(!scene||next===mode)return;
  if(mode)cameras[mode]={yaw:scene.yaw,pitch:scene.pitch,distance:scene.distance};
- release();keys.clear();held.clear();pendingRoute=[];dest=pendingService=target=mouse=orbit=null;
+ release();cancelSprintKey();keys.clear();held.clear();pendingRoute=[];dest=pendingService=target=mouse=orbit=null;
  crouch=false;mode=next;
  const iso=next==='iso';
  Object.assign(scene,cameras[next]||modes[next],{tactical:iso});

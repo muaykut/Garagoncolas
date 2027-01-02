@@ -1,3 +1,5 @@
+import { prepareGround, placeGround } from './TarcitGround.js';
+import {turnToward} from './TarcitMotion.js';
 import * as T from 'three';
 import {createSpirit} from './kangal-spirit.js';
 import {elevation} from '../valley/path.js';
@@ -181,8 +183,8 @@ export class TarcitKangalSkill {
   fire.translate(0,1.83,0);
   this.fire=add(this.group,fire,'FIRE');
   this.mantle=add(this.halo,new T.PlaneGeometry(3.8,4.42).translate(0,2.21,0),'MANTLE');
-  this.seal=add(this.halo,new T.PlaneGeometry(4.04,4.04).rotateX(-Math.PI/2),'SEAL');
-  this.seal.position.y=.052;
+  this.seal=add(this.group,new T.PlaneGeometry(4.04,4.04,24,24).rotateX(-Math.PI/2),'SEAL');
+  prepareGround(this.seal);
   this.edge=add(this.halo,new T.PlaneGeometry(.94,1.87).translate(0,-1.145,0),'EDGE');
   const seeds=new Float32Array(96*3);
   for(let i=0;i<96;i++){
@@ -192,7 +194,8 @@ export class TarcitKangalSkill {
   dust.setAttribute('position',new T.BufferAttribute(seeds,3));
   dust.boundingSphere=new T.Sphere(new T.Vector3(0,2,0),3);
   this.dust=add(this.halo,dust,'DUST',true);
-  this.warning=add(this.group,new T.PlaneGeometry(2,2).rotateX(-Math.PI/2),'WARNING');
+  this.warning=add(this.group,new T.PlaneGeometry(2,2,32,32).rotateX(-Math.PI/2),'WARNING');
+  prepareGround(this.warning);
   this.embers=add(this.group,dust.clone(),'DUST',true);
   this.reset();
  }
@@ -211,6 +214,7 @@ export class TarcitKangalSkill {
   this.time+=dt;
   this.halo.position.copy(this.king.root.position);
   this.mantle.material.uniforms.power.value=.86+.05*Math.sin(4*t);
+  placeGround(this.seal,this.halo.position.x,this.halo.position.z);
   this.seal.material.uniforms.power.value=.93;
   this.edge.visible=!!this.king.sword;
   if(this.edge.visible){
@@ -235,11 +239,16 @@ export class TarcitKangalSkill {
   const snap=bite?smooth(p,.56,.93):0;
   const head=bite?1.28*snap-.32*Math.sin(Math.PI*p):roar?-.8*smooth(p,0,.6):leap?.85*p:0;
   this.motion.value.set(run?1:leap?.28:.055,head,dead?p:0);
-  root.rotation.set(pitch,angle,0,'YXZ');
+  const follow=run&&this.tracking&&dt<.2&&Math.hypot(x-root.position.x,z-root.position.z)<2.5;
+  this.tracking=run;
+  const blend=follow?1-Math.exp(-26*dt):1;
+  root.rotation.set(pitch,follow?turnToward(root.rotation.y,angle,dt,28,12):angle,0,'YXZ');
   root.scale.set(.48,.48*(1-.11*snap+.015*Math.sin(t*5)),.48);
-  root.position.set(x,y+.045+jump+(run?.065*Math.abs(Math.sin(t*12)):0),z);
+  const height=y+.045+jump+(run?.065*Math.abs(Math.sin(t*12)):0);
+  root.position.set(root.position.x+(x-root.position.x)*blend,root.position.y+(height-root.position.y)*blend,
+   root.position.z+(z-root.position.z)*blend);
   this.spirit.pose(t,spawn?smooth(p,0,.7):dead?1-smooth(p,.55,1):1);
-  this.embers.position.set(x,y+jump,z);
+  this.embers.position.set(root.position.x,y+jump,root.position.z);
   this.embers.scale.set(.78,dead?.7+p:.68,1.32);
   this.embers.rotation.y=angle;
   this.embers.material.uniforms.power.value=dead?3*(1-p):spawn||leap?1.7:.52;
@@ -249,14 +258,13 @@ export class TarcitKangalSkill {
   }
   if(this.warning.visible){
    const cx=leap?ex:x,cz=leap?ez:z;
-   this.warning.position.set(cx,elevation(cx,cz)+.062,cz);
-   this.warning.scale.setScalar(roar?3.6:1.9);
+   placeGround(this.warning,cx,cz,roar?3.6:1.9);
    this.warning.material.uniforms.progress.value=p;
    this.warning.material.uniforms.power.value=.8+.35*p;
   }
  }
  reset(){
-  this.event=null;this.group.visible=false;this.time=this.clock.value=0;
+  this.tracking=false;this.event=null;this.group.visible=false;this.time=this.clock.value=0;
  }
  dispose(){
   this.reset();this.spirit.dispose();this.group.removeFromParent();

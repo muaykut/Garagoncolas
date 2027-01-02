@@ -151,7 +151,11 @@ export function createIsland(scene,renderer){
   if(cos(a)>.92)continue
   cliff(r*sin(a),r*cos(a),1+rand()*4,rand()**3*9,1+rand()*4,a,.22)
  }
- for(let z=73;z<121;z+=3.1){
+ const [,dockEnd,dockY]=path[0],dockStart=path[1][1],dockLen=dockEnd-dockStart,dockMid=(dockEnd+dockStart)/2
+ const [,archZ,archY]=landings[0]
+ // Keep the gallery's decorative seed independent of the shorter approach.
+ const approachSeed=seed
+ for(let z=69;z<dockStart;z+=3.1){
   const h=elevation(centre(z),z)
   cliff(centre(z),z,6,h-4.7,5)
   for(const side of [-1,1]){
@@ -163,22 +167,22 @@ export function createIsland(scene,renderer){
 
  // The dock rests on paired piers with stone lintels and weathered capstones.
  const ash=0x969899,trim=0xffedc5,iron=0x575964
- add(box,stone,0,1.17,135,6,.59,22,0,iron)
- for(let i=0;i<22;i++){
+ add(box,stone,0,dockY-.33,dockMid,6,.59,dockLen,0,iron)
+ for(let i=0;i<dockLen;i++){
   for(let j=0;j<3;j++){
-   add(cube,slab,-2+j*2,1.24,145.5-i,1.99,.52,.994,0,rand()<.3?0xc9c2b0:0xffffff)
+   add(cube,slab,-2+j*2,dockY-.26,dockEnd-.5-i,1.99,.52,.994,0,rand()<.3?0xc9c2b0:0xffffff)
   }
  }
  for(const s of [-1,1]){
   const x=2.8*s
-  add(box,stone,x,.86,135,.52,.52,22,0,iron)
-  for(let j=0;j<5;j++){
-   const z=145.5-5.25*j,h=j%2===0?1.42:.45
-   add(cube,stone,x,.15,z,.89,2.7,1.08,0,ash)
-   add(cube,stone,x,1.5+h/2,z,.68,h,.7)
-   add(cube,slab,x,1.53+h,z,.89,.21,.89,0,trim)
-   add(cube,stone,x,1.33+h,z,.78,.12,.78,0,iron)
-   if(j!==4)for(const side of [-1,1])add(cube,stone,x,.27,z-2.625+side*1.56,.48,.4,1.75,0,ash,-0,side*.58)
+  add(box,stone,x,dockY-.64,dockMid,.52,.52,dockLen,0,iron)
+  for(let j=0;j<3;j++){
+   const z=dockEnd-.5-5*j,h=j%2===0?1.42:.45
+   add(cube,stone,x,(dockY-2)/2,z,1.1,dockY+2,1.3,0,ash)
+   add(cube,stone,x,dockY+h/2,z,.68,h,.7)
+   add(cube,slab,x,dockY+.03+h,z,.89,.21,.89,0,trim)
+   add(cube,stone,x,dockY-.17+h,z,.78,.12,.78,0,iron)
+   if(j!==2)for(const side of [-1,1])add(cube,stone,x,dockY-1.23,z-2.5+side*1.46,.48,.4,1.75,0,ash,-0,side*.58)
   }
  }
  // Square landings with flush coping and a continuous foundation under the joints.
@@ -201,12 +205,15 @@ export function createIsland(scene,renderer){
  for(let k=2;k<path.length-1;k++){
   const [x,z,y]=path[k-1],[,bz,by]=path[k]
   if(landings.some(([lx,lz])=>lx===x&&lz===(z+bz)/2))continue
-  const len=z-bz,n=Math.ceil(Math.max((by-y)/.17,len/.68)),d=len/n
+  const lower=z>path[6][1]
+  const len=z-bz,n=Math.ceil(Math.max((by-y)/(lower?.215:.17),len/.68)),d=len/n
+
   const span=4.8,side=.53
   for(let i=0;i<n;i++){
    const t=(i+.5)/n,xx=x,zz=z-len*t,yy=y+(by-y)*t
    add(box,stone,xx,yy-3.59,zz,span,6.8,d,0,ash)
    add(cube,slab,xx,yy-.13,zz,span,.26,d,0,rand()<.25?0xd6cebd:0xfffceb)
+   if(lower)continue
    for(const s of [-1,1]){
     const px=xx+s*(span/2-side/2)
     add(cube,stone,px,yy-.12,zz,side,.59,d,0,ash)
@@ -219,10 +226,13 @@ export function createIsland(scene,renderer){
  }
  // Carved sea arch straddling the first landing.
  for(const s of [-1,1]){
-  cliff(s*5.8,111,2.8,14.5,4,0,-s*.08)
-  add(crags[2],rock,s*3.8,14.45,111,2.2,5.7,3.1,0,0xddd8c5,s*.76,0,tunnel)
+  cliff(s*5.8,archZ,2.8,archY+9.2,4,0,-s*.08)
+  add(crags[2],rock,s*3.8,archY+9.15,archZ,2.2,5.7,3.1,0,0xddd8c5,s*.76,0,tunnel)
  }
- add(crags[3],rock,0,16.38,111,3.5,2.72,3.2,0,0xddd8c5,0,0,tunnel)
+ add(crags[3],rock,0,archY+11.08,archZ,3.5,2.72,3.2,0,0xddd8c5,0,0,tunnel)
+ seed=approachSeed
+ // Original random draws: 16 rock groups, dock tiles, lower and upper steps, arch.
+ for(let i=0;i<16*20+66+181+21+4;i++)rand()
  // Select a local radial frame once for each gallery bay.
  function radial(angle,radius){
   const sa=sin(angle),ca=cos(angle)
@@ -330,7 +340,7 @@ export function createIsland(scene,renderer){
  for(const s of [-1,1]){
   torch(s*3.83,32,62.35)
   flameAt(s*3.93,38.04,-46.99,.55)
-  torch(s*3.47,1.4,124)
+  torch(s*3.47,dockY-.1,dockStart)
   torch(s*3.68,landings[1][2],landings[1][1])
  }
  sparks.setAttribute('position',new T.Float32BufferAttribute(seeds,3));root.add(new T.Points(sparks,embers))
@@ -349,7 +359,7 @@ export function createIsland(scene,renderer){
  function update(time,player,camera){
   updateSky(time,player,camera);embers.uniforms.clock.value=time
   gateway.visible=!(camera.position.z>57&&camera.position.z<64&&Math.abs(camera.position.x)<5)
-  tunnel.visible=!(camera.position.z>106&&camera.position.z<116&&Math.abs(camera.position.x)<6)
+  tunnel.visible=!(Math.abs(camera.position.z-archZ)<5&&Math.abs(camera.position.x)<6)
   for(let i=0;i<flames.length;i++){
    const f=flames[i],t=time*9+i*11
    f.scale.set(.39,.84+.13*sin(t)+.11*cos(t*2.4),.38).multiplyScalar(f.userData.size)

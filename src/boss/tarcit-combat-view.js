@@ -1,3 +1,4 @@
+import {TarcitPlayback,drive,meleeTravel} from './TarcitMotion.js';
 import {TarcitKangalSkill} from './TarcitKangalSkill.js';
 import {TarcitSpecialAttacks} from './TarcitSpecialAttacks.js';
 import {elevation} from '../valley/path.js';
@@ -9,27 +10,30 @@ const labels={charge:'Kutsal Hücum',blade:'Gök Kılıçları',cleave:'Rünlü 
 export function combatView(scene,king){
  let kangal=null;
  const effects=new TarcitSpecialAttacks(scene,king),ctx={};
- let active=null,walk=0;
+ const playback=new TarcitPlayback();
+ let active=null;
  function cancel(){
   if(active!==null)effects.cancel();
   active=null;
  }
+ function reset(){
+  cancel();playback.reset();king.root.rotation.y=0;
+  kangal?.dispose();kangal=null;ctx.targets=null;
+ }
  function apply(f,now,pose,time,camera,player){
+  pose.plant=0;
+  if(!f){reset();return}
   if(f?.kangal){
    kangal??=new TarcitKangalSkill(scene,king);
    kangal.sync(f,now,pose);
   }else if(kangal){kangal.dispose();kangal=null}
-  if(!f){cancel();walk=0;king.root.rotation.y=0;return}
+
   const a=f.attack,lag=Math.max(0,Math.min(.125,(now-f.stamp)*.001));
-  let x=f.x,z=f.z;
-  king.root.rotation.y=f.angle;
+  pose.x=f.x;pose.z=f.z;
+  playback.sample(f,pose,time,lag);
+  king.root.rotation.y=playback.yaw;
+  let x=pose.x,z=pose.z;
   if(!a)cancel();
-  if(f.moving){
-    const d=(f.strafe?1.15:4.3)*lag,heading=f.angle+(f.strafe?Math.PI/2:0);
-    x+=d*Math.sin(heading);z+=d*Math.cos(heading);
-    walk=Math.max(walk,f.walk+d);
-    pose.phase=f.strafe?'strafe':'chase';pose.t=walk;
-   }
   if(a){
    const pt=Math.min(a.duration,a.phaseTime+lag),t=pt/a.duration;
    if(a.phase==='prep'){pose.phase=prep[a.type];pose.t=t}
@@ -37,8 +41,11 @@ export function combatView(scene,king){
     if(a.type!=='cleave'){pose.phase=cast[a.type];pose.t=t}
     else if(pt<.36){pose.phase='cleaveSwing';pose.t=pt/.36}
     else if(pt<.68){pose.phase='recover';pose.t=(pt-.36)/.32}
-    if(a.type==='charge'){
-     x=a.x+(a.ex-a.x)*t;z=a.z+(a.ez-a.z)*t;
+    if(a.type==='charge'||a.type==='melee'){
+     const u=a.type==='charge'?drive(t):meleeTravel(pt);
+     x=a.x+(a.ex-a.x)*u;z=a.z+(a.ez-a.z)*u;
+     if(a.type==='charge')pose.t=u;
+     else pose.plant=Math.hypot(a.ex-a.x,a.ez-a.z)*Math.sin(Math.PI*u);
     }
    }
    if(a.phase==='impact'||a.phase==='cleanup'){
@@ -80,5 +87,5 @@ export function combatView(scene,king){
   if(!a)return '';
   return labels[a.type]+(a.phase==='prep'?'  ·  '+(a.duration-a.phaseTime).toFixed(1).replace('.',',')+' sn':'');
  }
- return {apply,render,hint,dispose(){cancel();kangal?.dispose();effects.dispose()}};
+ return {apply,render,hint,reset,dispose(){reset();playback.dispose();effects.dispose()}};
 }

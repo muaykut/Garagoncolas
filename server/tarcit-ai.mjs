@@ -1,3 +1,7 @@
+import {TarcitCombatDirector} from '../src/boss/TarcitCombatDirector.js';
+import {TarcitMotion,drive,meleeTravel,meleeContact,windup} from '../src/boss/TarcitMotion.js';
+import {PhaseTwo} from './tarcit-phase2.mjs';
+import {MeteorStrike} from './tarcit-meteor.mjs';
 import {TarcitRepulse} from '../src/boss/TarcitRepulse.js';
 import {TarcitKangalMiniboss} from '../src/boss/TarcitKangalMiniboss.js';
 import {phases,phaseDuration,fallTime,speed,crescentHit,segmentDistance} from '../shared/tarcit-special.js';
@@ -6,20 +10,23 @@ import {constrain,elevation} from '../src/valley/path.js';
 
 const X=p=>(p.x-600)/20,Z=p=>(p.y-360)/20;
 const valid=p=>p.hp>0&&Math.hypot(X(p),Z(p))<=wave.limit;
-const cycle=['charge','cleave','blade'];
+
 const guarded=(p,now)=>(p.effect?.kind==='dash'||p.effect?.kind==='dodge')&&now<p.effect.until;
 
-export function createHunter(state,target){
- let focus=null,f,last,serial=0,next=0,delay=0,melee=false,phaseIndex=0,fallen=0;
- const repulse=new TarcitRepulse();
+export function createHunter(state,target,random=Math.random){
+ let focus=null,f,last,serial=0,phaseIndex=0,fallen=0;
+ const repulse=new TarcitRepulse(),storm=new MeteorStrike();
+ const motion=new TarcitMotion();
+ const director=new TarcitCombatDirector();
+ const phaseTwo=new PhaseTwo();
  const spirit=new TarcitKangalMiniboss();
  const hit=new Set(),point={};
  function cancel(){
-  repulse.reset();
+  motion.reset();phaseTwo.reset();repulse.reset();storm.reset();delete target.lift;delete state.phase2;
   if(state.isDead)spirit.onTarcitDeath();else spirit.reset();
   delete state.damageMultiplier;delete state.holyAuraActive;
   focus=null;phaseIndex=fallen=0;
-  delete state.fight;f=null;last=null;next=delay=0;melee=false;hit.clear();
+  delete state.fight;f=null;last=null;director.reset();hit.clear();
   target.x=600;target.y=360;target.h=35+bossAim;target.angle=0;
  }
  function position(x,z){
@@ -39,6 +46,10 @@ export function createHunter(state,target){
     if(Math.hypot(X(point)-nx,Z(point)-nz)>.02)break;
     a.ex=nx;a.ez=nz;
    }
+  }else if(type==='melee'){
+   const reach=Math.min(.58,Math.max(0,dist-1.35));
+   constrain(target.x,target.y,target.x+20*reach*dx,target.y+20*reach*dz,point);
+   a.ex=X(point);a.ez=Z(point);
   }else if(type==='cleave'){
    const b=x*dx+z*dz;
    const reach=Math.max(2,Math.sqrt(Math.max(0,b*b+58*58-x*x-z*z))-b);
@@ -50,13 +61,16 @@ export function createHunter(state,target){
     a.targets.push({x:X(point),z:Z(point)});
    }
   }
-  hit.clear();fallen=phaseIndex=0;a.duration=phaseDuration(a,0);
+  hit.clear();fallen=phaseIndex=0;a.duration=type==='melee'?windup(motion.swing++,state.phase2):phaseDuration(a,0);
   f.moving=false;f.strafe=false;
  }
  function hurt(p,now,damage,push,x,z,stun=0){
-  if(hit.has(p)||!valid(p))return;
-  hit.add(p);
-  if(guarded(p,now))return;
+  if(!valid(p))return;
+  if(!f.meteor){
+   if(hit.has(p))return;
+   hit.add(p);
+  }
+  if(guarded(p,now)&&(p.effect.start??0)<=now)return;
   const dx=X(p)-x,dz=Z(p)-z,d=Math.hypot(dx,dz);
   damage*=state.damageMultiplier??1;
   p.hp=Math.max(0,p.hp-damage);p.damageEvent={id:now,start:now,amount:damage};
@@ -66,7 +80,7 @@ export function createHunter(state,target){
  function cast(a,from,to,players,now){
   const dx=Math.sin(a.angle),dz=Math.cos(a.angle);
   if(a.type==='charge'){
-   const ox=f.x,oz=f.z,t=to/a.duration;
+   const ox=f.x,oz=f.z,t=drive(to/a.duration);
    position(a.x+(a.ex-a.x)*t,a.z+(a.ez-a.z)*t);
    for(const p of players){
     if(segmentDistance(X(p),Z(p),ox,oz,f.x,f.z)<=1.5)hurt(p,now,28,3,a.x,a.z);
@@ -77,24 +91,37 @@ export function createHunter(state,target){
     const q=a.targets[fallen++];
     for(const p of players)if(Math.hypot(X(p)-q.x,Z(p)-q.z)<=2.25)hurt(p,now,26,1.6,q.x,q.z,450);
    }
-  }else for(const p of players){
-   const x=X(p)-a.x,z=Z(p)-a.z,forward=x*dx+z*dz;
-   if(a.type==='cleave'){
-    if(crescentHit(x*dz-z*dx,forward,from*speed,to*speed))hurt(p,now,24,1,a.x,a.z);
-   }else if(from<.18&&to>=.18&&Math.hypot(x,z)<=2.8&&forward>=0)hurt(p,now,17,.65,a.x,a.z);
+  }else{
+   if(a.type==='melee'){
+    // Evaluate the strike at contact even when a slow tick crosses the whole cut.
+    const at=from<meleeContact&&to>=meleeContact?meleeContact:to;
+    const u=meleeTravel(at);
+    position(a.x+(a.ex-a.x)*u,a.z+(a.ez-a.z)*u);
+   }
+   for(const p of players){
+    const x=X(p)-a.x,z=Z(p)-a.z,forward=x*dx+z*dz;
+    if(a.type==='cleave'){
+     if(crescentHit(x*dz-z*dx,forward,from*speed,to*speed))hurt(p,now,24,1,a.x,a.z);
+    }else if(from<meleeContact&&to>=meleeContact&&Math.hypot(X(p)-f.x,Z(p)-f.z)<=2.8&&forward>=0)hurt(p,now,17,.65,f.x,f.z);
+   }
+   if(a.type==='melee'&&from<meleeContact&&to>meleeContact){
+    const u=meleeTravel(to);
+    position(a.x+(a.ex-a.x)*u,a.z+(a.ez-a.z)*u);
+   }
   }
  }
  function initialize(now){
   if(!f){
    f=state.fight={x:0,z:0,angle:0,walk:0,moving:false,stamp:now,attack:null};
-   last=now;delay=.42;
+   last=now;director.nextAt=now+420;
   }
  }
  function summon(now){
-  if(state.isDead||!(state.hp>0&&state.hp<=state.max*.5)||state.holyAuraActive||repulse.active)return;
+  if(state.phase2||state.isDead||!(state.hp>0&&state.hp<=state.max*.5)||state.holyAuraActive||repulse.active)return;
   initialize(now);
-  focus=null;fallen=phaseIndex=0;hit.clear();delay=0;melee=false;
-  repulse.start(f,now);
+  focus=null;fallen=phaseIndex=0;hit.clear();director.reset();
+  state.phase2=true;state.hp=state.max;
+  motion.stop(f);repulse.start(f,now);
  }
  function update(now,players,openingWave=false){
   if(!state.hp||state.isDead)return cancel();
@@ -105,10 +132,20 @@ export function createHunter(state,target){
    if(repulse.update(now,players)){
     delete f.repulse;repulse.reset();
     spirit.spawn({state,f,now});
+    director.record('meteor',now,true);
+    storm.start(f,now,players);
    }
    return;
   }
   if(f.kangal)spirit.update(dt,{now,players,f});
+  if(f.meteor){
+   if(storm.update(f,target,now,players,hurt))director.finish(now,true);
+   return;
+  }
+  if(f.divine){
+   if(phaseTwo.update(f,target,now,players,hurt,hit)){director.finish(now,true);hit.clear()}
+   return;
+  }
   if(openingWave)return;
   const moveDt=Math.min(.15,dt);
   const a=f.attack;
@@ -119,7 +156,7 @@ export function createHunter(state,target){
     if(a.phase==='cast')cast(a,from,a.phaseTime,players,now);
     if(a.phaseTime<a.duration-1e-8)break;
     if(++phaseIndex===phases.length){
-     f.attack=null;delay=0;melee=a.type!=='melee';break;
+     f.attack=null;focus=null;director.finish(now,state.phase2);break;
     }
     a.phase=phases[phaseIndex];a.phaseTime=0;a.duration=a.type==='melee'&&phaseIndex>=2
      ? (phaseIndex===2 ? .22 : .14) : phaseDuration(a,phaseIndex);
@@ -141,31 +178,25 @@ export function createHunter(state,target){
    const r=Math.hypot(X(q)-f.x,Z(q)-f.z);
    if(r<d){p=q;d=r}
   }
-  if(!p){f.moving=false;return}
+  if(!p){motion.stop(f);return}
   const dx=X(p)-f.x,dz=Z(p)-f.z;
-  if(d>.001)target.angle=f.angle=Math.atan2(dx,dz);
-  if(!f.attack){
-   delay-=dt;
-   if(melee&&d<=2.35)return begin('melee',p,d);
-   if(delay<=0)return begin(cycle[next++%3],p,d);
-  }
-  // Keep the guard mobile while a detached projectile crosses the arena.
-  // The projectile retains its launch angle and collision coordinates.
-  f.strafe=false;
-  if(f.attack?.type==='cleave'&&d>.2&&d<=1.96){
-   const angle=1.15*moveDt/d,c=Math.cos(angle),s=Math.sin(angle);
-   const x=f.x,z=f.z;
-   position(x+dz*s+dx*(1-c),z-dx*s+dz*(1-c));
-   const actual=Math.hypot(f.x-x,f.z-z);
-   f.strafe=f.moving=actual>.001;f.walk+=actual;
-   target.angle=f.angle=Math.atan2(X(p)-f.x,Z(p)-f.z);
+  const aligned=motion.face(f,target,dx,dz,moveDt,state.phase2);
+  const due=!f.attack&&director.availableWeight(d,now,state.phase2)>0;
+  if(due&&aligned&&motion.speed<.38){
+   const type=director.pick(d,now,state.phase2,random);
+   if(type){
+    motion.stop(f);director.record(type,now,state.phase2);
+    hit.clear();focus=null;
+    if(type==='meteor')return storm.start(f,now,players);
+    if(type==='combo'||type==='grab'||type==='lunge'||type==='leap')
+     return phaseTwo.start(type,f,now,d,p);
+    return begin(type,p,d);
+   }
+   // Empty pool: keep closing distance while cooldowns elapse.
+   motion.advance(f,dx,dz,d,moveDt,state.phase2,false,position);
    return;
   }
-  const step=Math.min(Math.max(0,d-1.9),4.3*moveDt);
-  f.moving=step>.001;
-  if(f.moving){
-   position(f.x+step*dx/d,f.z+step*dz/d);f.walk+=step;
-  }
+  motion.advance(f,dx,dz,d,moveDt,state.phase2,due||!f.attack&&director.nextAt>now&&director.nextAt-now<130,position);
  }
- return {update,cancel,summon,spirit,repulse};
+ return {update,cancel,reset:cancel,dispose(){cancel();director.dispose();phaseTwo.dispose();motion.dispose();spirit.dispose()},summon,spirit,repulse};
 }

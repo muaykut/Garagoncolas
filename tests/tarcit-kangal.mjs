@@ -8,7 +8,7 @@ import {selectedTarget} from '../src/valley/controls.js';
 import {Scene,Group,AdditiveBlending} from 'three';
 const player=(z,x=0)=>({x:600+20*x,y:360+20*z,hp:140});
 test('Kangal: one summon at half health, after standing repulse, permanent aura and doubled damage',()=>{
- const s={hp:601,max:1200},ai=createHunter(s,{x:600,y:360}),p=player(12);
+ const s={hp:601,max:1200},ai=createHunter(s,{x:600,y:360},()=>0),p=player(12);
  ai.update(0,[p]);ai.update(450,[p]);const attack=s.fight.attack;
  assert.equal(s.fight.kangal,undefined);assert.equal(attack.type,'charge');
  s.hp=600;ai.update(500,[p]);
@@ -19,8 +19,11 @@ test('Kangal: one summon at half health, after standing repulse, permanent aura 
  assert.notEqual(s.fight.attack,attack);assert.equal(s.damageMultiplier,2);assert.ok(s.holyAuraActive);
  assert.equal(ai.spirit.applyDamageToKangal(500,2710),300);
  assert.equal(k.phase,'dead');assert.equal(ai.spirit.applyDamageToKangal(10),0);
- ai.update(2750,[p]);assert.equal(s.fight.attack.type,'cleave');
- ai.update(4750,[p]);assert.equal(p.hp,140-2*24);assert.equal(s.fight.kangal,k);
+ assert.ok(s.fight.meteor);
+ p.effect={kind:'dash',until:10351};
+ ai.update(10350,[p]);assert.equal(s.fight.meteor,undefined);
+ ai.update(10550,[p]);assert.equal(s.fight.divine.type,'leap');
+ ai.update(12550,[p]);assert.equal(p.hp,140-2*23);assert.equal(s.fight.kangal,k);
  assert.equal(k.hp,0);assert.ok(s.holyAuraActive);assert.equal(s.damageMultiplier,2);
  ai.cancel();assert.equal(s.damageMultiplier,undefined);assert.equal(s.holyAuraActive,undefined);
 });
@@ -32,11 +35,12 @@ test('Kangal: independent arrow target, no immunity, no respawn until reset',()=
  const k=boss.state.fight.kangal,aim=boss.aim(10300,'kangal');
  assert.ok(aim);assert.equal(selectedTarget({me:p,mobs:[{...aim,id:'kangal',hp:k.hp}]},null,true),'kangal');
  const dogShot=(amount)=>boss.strike(10350,{x:k.x,y:36.15,z:k.z+3},{x:k.x,y:36.15,z:k.z-1},amount);
- assert.ok(dogShot(70));assert.equal(k.hp,230);assert.equal(boss.state.hp,600);
- assert.ok(shot(10400,45));assert.equal(boss.state.hp,555);
+ assert.ok(dogShot(70));assert.equal(k.hp,230);assert.equal(boss.state.hp,1200);
+ assert.ok(shot(10400,45));assert.equal(boss.state.hp,1155);
  assert.ok(dogShot(230));assert.equal(boss.aim(10450,'kangal'),null);
  boss.update(11200,[p]);assert.equal(k.hp,0);assert.equal(boss.state.damageMultiplier,2);
- assert.ok(shot(11200,555));assert.equal(boss.state.hp,0);
+ const h=boss.aim(11200).h;
+ assert.ok(boss.strike(11200,{x:0,y:h,z:4},{x:0,y:h,z:-1},1155));assert.equal(boss.state.hp,0);
  assert.equal(boss.state.fight,undefined);assert.equal(boss.state.damageMultiplier,undefined);
  boss.update(11300,[]);assert.deepEqual(boss.state,{start:null,hp:1200,max:1200});
 });

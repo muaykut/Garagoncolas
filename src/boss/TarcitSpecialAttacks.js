@@ -1,3 +1,4 @@
+import { prepareGround, groundShader } from './TarcitGround.js';
 import * as T from 'three';
 import { elevation } from '../valley/path.js';
 
@@ -11,6 +12,7 @@ const palette = {
 
 // Instance attributes carry brightness, charge progress and the age of the strike.
 const vertex = `
+${groundShader}
 attribute vec3 params;
 varying vec3 fx;
 varying vec2 p;
@@ -22,7 +24,17 @@ void main(){
     center.xy+=position.xy*vec2(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz));
     gl_Position=projectionMatrix*center;
   #else
-    gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);
+    vec4 q=instanceMatrix*vec4(position,1.);
+    #ifdef SEAL
+      if(instanceMatrix[3].y<40.)q.y=groundY(q.xz)+.09;
+    #endif
+    #ifdef LANE
+      q.y=groundY(q.xz)+.1;
+    #endif
+    #ifdef WAVE
+      q.y=groundY(q.xz)+.21+position.y;
+    #endif
+    gl_Position=projectionMatrix*modelViewMatrix*q;
   #endif
 }`;
 
@@ -170,12 +182,12 @@ export class TarcitSpecialAttacks {
       this.group.add(mesh);
       return mesh;
     };
-    this.ring=pool('SEAL',12);
+    this.ring=prepareGround(pool('SEAL',12,new T.PlaneGeometry(2,2,24,24)));
     this.shield=pool('SHIELD',1);
-    this.lane=pool('LANE',1);
+    this.lane=prepareGround(pool('LANE',1,new T.PlaneGeometry(2,2,16,96)));
     this.glow=pool('FLASH',32,undefined,true);
     this.ribbon=pool('TRAIL',24);
-    this.wave=pool('WAVE',4,waveGeometry());
+    this.wave=prepareGround(pool('WAVE',4,waveGeometry()));
     this.blades=pool('METAL',9,bladeGeometry());
     this.chips=pool('CHIP',72,new T.DodecahedronGeometry(1));
     this.sparks=pool('SPARK',256,new T.OctahedronGeometry(1));

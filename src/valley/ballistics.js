@@ -146,7 +146,7 @@ export function trace(a,b,m,out={},mx=m.x,my=m.y,angle=m.angle){
   return out.t===Infinity?null:out;
  }
  if(m.kind==='tarcit'){
-  const h=landHeight(x,z);
+  const h=landHeight(x,z)+(m.lift||0);
   if(oval(out,'head',a,b,x,h+2.87,z,.32,.38,.32))return out;
   if(oval(out,'heart',a,b,x,h+2.12,z,.23,.21,.36))return out;
   oval(out,'body',a,b,x,h+1.81,z,.61,.83,.42);

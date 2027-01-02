@@ -1,5 +1,6 @@
+import { prepareGround, groundY } from '../boss/TarcitGround.js';
 import * as T from 'three'
-import { elevation } from './path.js'
+
 
 // Low horizontal glow and a vertical sheet of branching arcs share the hit radii.
 const segments = 1152
@@ -65,7 +66,7 @@ export function createWave(scene){
    mat.forceSinglePass=true
    const mesh=new T.Mesh(geo,mat)
    mesh.frustumCulled=false
-   mesh.renderOrder=4
+   prepareGround(mesh)
    root.add(mesh)
    return (inner,outer)=>{
      mesh.visible=outer>inner
@@ -74,8 +75,8 @@ export function createWave(scene){
        const radius=arc?(inner+outer)*.5:outer-(outer-inner)*j/8
        for(let i=0;i<=segments;i++,k++){
          const x=dirs[i*2]*radius,z=dirs[i*2+1]*radius
-         const y=radius<38||Math.abs(z)<38?35:elevation(x,z)
-         pos.setXYZ(k,x,y+(arc && !j ? .55 : .038),z)
+         const y=groundY(x,z)
+         pos.setXYZ(k,x,y+(arc && !j ? .55 : .088),z)
        }
      }
      pos.needsUpdate=true
@@ -101,7 +102,8 @@ export function createWave(scene){
  geo.setAttribute('position',new T.Float32BufferAttribute(cracks,3))
  const scar=new T.Mesh(geo,new T.MeshBasicMaterial({color:0x20150e,transparent:true,
    side:T.DoubleSide,depthWrite:false}))
- scar.position.y=35.029
+ prepareGround(scar,3)
+ scar.position.y=groundY(0,0)+.022
  scar.material.forceSinglePass=true
  root.add(scar)
  const dummy=new T.Object3D()
@@ -115,6 +117,7 @@ export function createWave(scene){
  const rocks=batch(new T.DodecahedronGeometry(1),new T.MeshStandardMaterial({color:0x665341,roughness:1}),36)
  const shadow=batch(new T.CircleGeometry(1,9).rotateX(-Math.PI/2),
    new T.MeshBasicMaterial({color:0x120e0a,transparent:true,depthWrite:false}),rocks.count)
+ prepareGround(shadow,3)
  const sparks=batch(new T.OctahedronGeometry(1),new T.MeshBasicMaterial({color:0xffb837,
    blending:T.AdditiveBlending,transparent:true,depthWrite:false,toneMapped:false}),84)
  const dust=batch(new T.PlaneGeometry(),new T.ShaderMaterial({
@@ -154,7 +157,7 @@ export function createWave(scene){
      const p=particles[k++], t=Math.min(age,p.life),r=.23+p.speed*t
      const x=p.x*r,z=p.z*r,h=4.905*t*(p.life-t),s=p.size*Math.min(1,(4.2-age)*2)
      put(rocks,i,x,35.014+h+s*.62,z,s,s*.67,s*1.34,t*p.spin)
-     put(shadow,i,x,35.025,z,s*1.45,1,s*1.12)
+     put(shadow,i,x,groundY(x,z)+.018,z,s*1.45,1,s*1.12)
    }
    rocks.instanceMatrix.needsUpdate=shadow.instanceMatrix.needsUpdate=true
    for(let i=0;i<sparks.count;i++){

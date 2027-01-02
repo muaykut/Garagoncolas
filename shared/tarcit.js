@@ -34,3 +34,11 @@ export function bossPose(start,now,out={}){
  }
  return out;
 }
+
+// Block only outbound crossings through the southern doorway.
+export function lockExit(py,out,state){
+ const lip=360+54*20;
+ if(state?.start!=null&&!state.isDead&&state.hp>0&&py<=lip&&out.y>lip&&Math.abs(out.x-600)<40)
+  out.y=lip;
+ return out;
+}

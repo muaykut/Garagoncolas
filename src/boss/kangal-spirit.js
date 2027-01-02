@@ -3,10 +3,11 @@ import {AdditiveBlending, BufferGeometry, CatmullRomCurve3, Float32BufferAttribu
 
 // Cross sections are [lateral, height, forward, half width, half depth] in metres.
 // Build a single indexed surface batch. The last attribute tracks limb attachment.
-function spiritGeometry() {
+function spiritGeometry(headOnly) {
   const xyz=[], traits=[], indices=[];
   let limb=0;
   function sweep(rows, light=1, sides=12, steps=3) {
+    if(headOnly&&(limb||rows[0][2]<0||rows[0][1]<2.9))return;
     const path=new CatmullRomCurve3(rows.map(r=>new Vector3(...r.slice(0,3))));
     const profile=new CatmullRomCurve3(rows.map(r=>new Vector3(r[3],r[4]??r[3],0)),false,'catmullrom');
     const n=(rows.length-1)*steps, u=new Vector3(1,0,0), v=new Vector3();
@@ -117,7 +118,7 @@ function spiritGeometry() {
   return geometry;
 }
 
-export function createSpirit(parent) {
+export function createSpirit(parent,headOnly=false) {
   const root=new Group();
   root.name='Kutsal Kangal';
   const uniforms={time:{value:0},fade:{value:0}};
@@ -163,7 +164,15 @@ export function createSpirit(parent) {
         #include <colorspace_fragment>
       }`
   });
-  const mesh=new Mesh(spiritGeometry(),material);
+  if(headOnly){
+    uniforms.bite={value:0};
+    material.vertexShader='uniform float bite;\n'+material.vertexShader.replace('p=position;',`
+      p=position;
+      float jaw=smoothstep(3.04,3.78,p.z)*(1.-smoothstep(3.43,3.6,p.y));
+      p.y+=jaw*mix(-.62,.13,bite);
+    `);
+  }
+  const mesh=new Mesh(spiritGeometry(headOnly),material);
   root.add(mesh);
   parent.add(root);
   root.visible=false;
